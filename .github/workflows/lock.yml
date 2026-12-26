@@ -1,5 +1,9 @@
 name: Fijar dependencias
 on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
   workflow_dispatch:
 permissions:
   contents: write
