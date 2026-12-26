@@ -3,15 +3,30 @@ import Dexie, { type Table } from 'dexie'
 export const estados = ['pendiente', 'revisado', 'corregido', 'validado', 'descartado'] as const
 export type Estado = (typeof estados)[number]
 
-export type Ficha = {
+type Comun = {
   id: string
-  titulo: string
-  contenido: string
   origen: 'manual' | 'articulo' | 'ia'
   estado: Estado
   creada: string
   modificada: string
 }
 
-export const db = new Dexie('nkb') as Dexie & { fichas: Table<Ficha, string> }
+export type Ficha = Comun & { titulo: string; contenido: string }
+
+export const camposArticulo = [
+  ['titulo', 'Título'], ['autores', 'Autores'], ['anio', 'Año'], ['revista', 'Revista'],
+  ['doi', 'DOI'], ['pmid', 'PMID'], ['url', 'URL'], ['tipoEstudio', 'Tipo de estudio'],
+  ['objetivo', 'Objetivo'], ['poblacion', 'Población'], ['metodologia', 'Metodología'],
+  ['resultados', 'Resultados principales'], ['limitaciones', 'Limitaciones'],
+  ['sesgo', 'Riesgo de sesgo'], ['conclusiones', 'Conclusiones'],
+  ['relevancia', 'Relevancia para enfermería'],
+] as const
+export type CampoArticulo = (typeof camposArticulo)[number][0]
+export type Articulo = Comun & Record<CampoArticulo, string>
+
+export const db = new Dexie('nkb') as Dexie & {
+  fichas: Table<Ficha, string>
+  articulos: Table<Articulo, string>
+}
 db.version(1).stores({ fichas: 'id, modificada' })
+db.version(2).stores({ articulos: 'id, modificada' })
