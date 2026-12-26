@@ -12,13 +12,11 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   const [vista, setVista] = useState<Vista | null>(null)
   const [foto, setFoto] = useState('')
   const [guardada, setGuardada] = useState(false)
-  const [reemplazar, setReemplazar] = useState(false)
 
   function limpiar() {
     setVista(null)
     setFoto('')
     setGuardada(false)
-    setReemplazar(false)
   }
 
   async function alExportar() {
@@ -48,9 +46,9 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   async function alRestaurarCopia() {
     if (!vista) return
     try {
-      await restaurar(vista.copia, foto, reemplazar)
+      const resultado = await restaurar(vista.copia, foto)
       limpiar()
-      setAviso('Restauración completada.')
+      setAviso(`Restauración completada. Fichas nuevas: ${resultado.fichasNuevas}; fichas ya existentes: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; artículos omitidos por conflicto: ${resultado.articulosEnConflicto}. Las versiones existentes del teléfono se conservaron.`)
       alRestaurar()
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No se pudo restaurar.'
@@ -89,8 +87,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
                   </p>
                   {plan.cambian.map(({ copia, telefono }) => (
                     <p key={copia.id}>
-                      «{telefono.titulo}» se sustituirá por la versión de la copia.
-                      {telefono.modificada > copia.modificada && ' La del teléfono es más reciente.'}
+                      «{telefono.titulo}»: hay dos versiones. Por ahora se conservará la del teléfono y la versión de la copia no se importará hasta que exista un historial recuperable.
                     </p>
                   ))}
                 </>
@@ -106,13 +103,9 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
               {' '}Vi la copia nueva en Descargas
             </label>
           )}
-          <label style={campo}>
-            <input type="checkbox" checked={reemplazar}
-              onChange={(e) => setReemplazar(e.target.checked)} />
-            {' '}Reemplazar todo (borra lo que solo está en el teléfono)
-          </label>
+          <p>La restauración solo añadirá registros nuevos. Nunca borrará ni sobrescribirá registros del teléfono. Las versiones en conflicto se omitirán temporalmente hasta implementar la papelera.</p>
           <button style={campo} disabled={!foto || !guardada} onClick={alRestaurarCopia}>
-            {reemplazar ? 'Reemplazar todo' : 'Combinar sin borrar'}
+            Combinar sin borrar
           </button>
           <button style={campo} onClick={() => { limpiar(); setAviso('Restauración cancelada.') }}>
             Cancelar
