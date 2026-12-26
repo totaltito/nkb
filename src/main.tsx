@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { db, estados, type Estado, type Ficha } from './db'
+import Respaldo from './Respaldo'
 
 const vacia = { id: '', titulo: '', contenido: '', estado: 'pendiente' as Estado }
 const campo = {
@@ -52,7 +53,7 @@ function App() {
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: 16, maxWidth: 640, margin: '0 auto' }}>
       <h1>NKB</h1>
-      <p>Versión 0.3.0</p>
+      <p>Versión 0.4.0</p>
 
       <h2>{borrador.id ? 'Editar ficha' : 'Nueva ficha'}</h2>
       <input style={campo} placeholder="Título" value={borrador.titulo}
@@ -76,6 +77,8 @@ function App() {
           {f.estado} · {new Date(f.modificada).toLocaleString('es-CL')}
         </button>
       ))}
+
+      <Respaldo />
     </main>
   )
 }
