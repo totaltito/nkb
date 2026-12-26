@@ -24,9 +24,27 @@ export const camposArticulo = [
 export type CampoArticulo = (typeof camposArticulo)[number][0]
 export type Articulo = Comun & Record<CampoArticulo, string>
 
+export type MotivoPapelera =
+  | 'conflicto-id'
+  | 'conflicto-doi'
+  | 'conflicto-pmid'
+  | 'version-anterior'
+  | 'eliminado'
+
+export type RegistroPapelera = {
+  id: string
+  tipo: 'ficha' | 'articulo'
+  registroId: string
+  motivo: MotivoPapelera
+  fecha: string
+  registro: Ficha | Articulo
+}
+
 export const db = new Dexie('nkb') as Dexie & {
   fichas: Table<Ficha, string>
   articulos: Table<Articulo, string>
+  papelera: Table<RegistroPapelera, string>
 }
 db.version(1).stores({ fichas: 'id, modificada' })
 db.version(2).stores({ articulos: 'id, modificada' })
+db.version(3).stores({ papelera: 'id, tipo, registroId, motivo, fecha' })
