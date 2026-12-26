@@ -1,46 +1,52 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { z } from 'zod'
-import { db, estados, type Ficha } from './db'
+import { db, estados, camposArticulo, type Articulo, type CampoArticulo, type Ficha } from './db'
 
-export const VERSION = '0.5.0'
 export class ErrorCopia extends Error {}
+
+const comun = {
+  id: z.string().min(1),
+  origen: z.enum(['manual', 'articulo', 'ia']),
+  estado: z.enum(estados),
+  creada: z.string(),
+  modificada: z.string(),
+}
+const textos = Object.fromEntries(
+  camposArticulo.map(([k]) => [k, z.string()]),
+) as Record<CampoArticulo, z.ZodString>
 
 const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
-  versionEsquema: z.literal(1),
+  versionEsquema: z.union([z.literal(1), z.literal(2)]),
   fecha: z.string(),
-  conteos: z.object({ fichas: z.number() }),
+  conteos: z.object({ fichas: z.number(), articulos: z.number().optional() }),
   archivos: z.object({ 'datos.json': z.string() }),
 })
-
 const esquemaDatos = z.object({
-  fichas: z.array(z.object({
-    id: z.string().min(1),
-    titulo: z.string(),
-    contenido: z.string(),
-    origen: z.enum(['manual', 'articulo', 'ia']),
-    estado: z.enum(estados),
-    creada: z.string(),
-    modificada: z.string(),
-  })),
+  fichas: z.array(z.object({ ...comun, titulo: z.string(), contenido: z.string() })),
+  articulos: z.array(z.object({ ...comun, ...textos })).optional(),
 })
 
-export async function huella(datos: Uint8Array) {
+async function huella(datos: Uint8Array) {
   const hash = await crypto.subtle.digest('SHA-256', datos)
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+async function actual() {
+  return { fichas: await db.fichas.toArray(), articulos: await db.articulos.toArray() }
+}
+
 export async function exportar() {
-  const fichas = await db.fichas.toArray()
-  const datos = strToU8(JSON.stringify({ fichas }))
+  const todo = await db.transaction('r', db.fichas, db.articulos, actual)
+  const datos = strToU8(JSON.stringify(todo))
   const fecha = new Date().toISOString()
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 1,
+    versionEsquema: 2,
     fecha,
-    conteos: { fichas: fichas.length },
+    conteos: { fichas: todo.fichas.length, articulos: todo.articulos.length },
     archivos: { 'datos.json': await huella(datos) },
   }
   const zip = zipSync({
@@ -54,7 +60,7 @@ export async function exportar() {
   enlace.download = nombre
   enlace.click()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
-  return { nombre, total: fichas.length, foto: JSON.stringify(fichas) }
+  return { nombre, conteos: manifiesto.conteos, foto: JSON.stringify(todo) }
 }
 
 export async function leerCopia(archivo: File) {
@@ -66,37 +72,58 @@ export async function leerCopia(archivo: File) {
   if ((await huella(datos)) !== manifiesto.archivos['datos.json']) {
     throw new ErrorCopia('La copia está dañada o fue alterada.')
   }
-  const { fichas } = esquemaDatos.parse(JSON.parse(strFromU8(datos)))
-  const unicas = new Set(fichas.map((f) => f.id)).size
-  if (fichas.length !== manifiesto.conteos.fichas || unicas !== fichas.length) {
-    throw new ErrorCopia('Las cantidades de la copia no coinciden.')
+  const leido = esquemaDatos.parse(JSON.parse(strFromU8(datos)))
+  const fichas = leido.fichas as Ficha[]
+  const articulos = (leido.articulos ?? null) as Articulo[] | null
+  const sinRepetir = (l: { id: string }[]) => new Set(l.map((x) => x.id)).size === l.length
+  if (
+    (manifiesto.versionEsquema === 2 && !articulos) ||
+    fichas.length !== manifiesto.conteos.fichas ||
+    (articulos?.length ?? 0) !== (manifiesto.conteos.articulos ?? 0) ||
+    !sinRepetir(fichas) || !sinRepetir(articulos ?? [])
+  ) {
+    throw new ErrorCopia('El contenido de la copia no coincide.')
   }
-  return { fecha: manifiesto.fecha, fichas: fichas as Ficha[] }
+  return { fecha: manifiesto.fecha, fichas, articulos }
 }
 
-export function comparar(telefono: Ficha[], copia: Ficha[]) {
-  const actuales = new Map(telefono.map((f) => [f.id, f]))
-  const enCopia = new Set(copia.map((f) => f.id))
-  const claves = ['titulo', 'contenido', 'origen', 'estado', 'creada', 'modificada'] as const
-  const nuevas: Ficha[] = []
-  const cambian: { copia: Ficha; telefono: Ficha }[] = []
+type Registro = { id: string; titulo: string; modificada: string }
+
+export function comparar<T extends Registro>(telefono: T[], copia: T[]) {
+  const actuales = new Map(telefono.map((x) => [x.id, x]))
+  const enCopia = new Set(copia.map((x) => x.id))
+  const nuevas: T[] = []
+  const cambian: { copia: T; telefono: T }[] = []
   let iguales = 0
-  for (const f of copia) {
-    const actual = actuales.get(f.id)
-    if (!actual) nuevas.push(f)
-    else if (claves.every((k) => actual[k] === f[k])) iguales++
-    else cambian.push({ copia: f, telefono: actual })
+  for (const x of copia) {
+    const a = actuales.get(x.id)
+    if (!a) nuevas.push(x)
+    else if ((Object.keys(x) as (keyof T)[]).every((k) => a[k] === x[k])) iguales++
+    else cambian.push({ copia: x, telefono: a })
   }
-  const soloTelefono = telefono.filter((f) => !enCopia.has(f.id))
-  return { nuevas, cambian, iguales, soloTelefono }
+  return { nuevas, cambian, iguales, soloTelefono: telefono.filter((x) => !enCopia.has(x.id)) }
 }
 
-export async function restaurar(fichas: Ficha[], foto: string, reemplazar: boolean) {
-  await db.transaction('rw', db.fichas, async () => {
-    if (JSON.stringify(await db.fichas.toArray()) !== foto) {
-      throw new ErrorCopia('Las fichas cambiaron. Vuelve a elegir el archivo.')
+export async function planificar(copia: Awaited<ReturnType<typeof leerCopia>>) {
+  const hoy = await actual()
+  return {
+    fichas: comparar(hoy.fichas, copia.fichas),
+    articulos: copia.articulos ? comparar(hoy.articulos, copia.articulos) : null,
+  }
+}
+
+export async function restaurar(
+  copia: Awaited<ReturnType<typeof leerCopia>>, foto: string, reemplazar: boolean,
+) {
+  await db.transaction('rw', db.fichas, db.articulos, async () => {
+    if (JSON.stringify(await actual()) !== foto) {
+      throw new ErrorCopia('Los datos cambiaron. Guarda la copia actual y vuelve a elegir el archivo.')
     }
     if (reemplazar) await db.fichas.clear()
-    await db.fichas.bulkPut(fichas)
+    await db.fichas.bulkPut(copia.fichas)
+    if (copia.articulos) {
+      if (reemplazar) await db.articulos.clear()
+      await db.articulos.bulkPut(copia.articulos)
+    }
   })
 }
