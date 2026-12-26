@@ -33,6 +33,9 @@ async function huella(datos: Uint8Array) {
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+const normalizarDoi = (valor: string) => valor.trim().toLowerCase()
+  .replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '')
+
 async function actual() {
   return { fichas: await db.fichas.toArray(), articulos: await db.articulos.toArray() }
 }
@@ -128,11 +131,11 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
     if (copia.articulos) {
       const articulosActuales = await db.articulos.toArray()
       const ids = new Set(articulosActuales.map((a) => a.id))
-      const dois = new Set(articulosActuales.map((a) => a.doi.trim().toLowerCase()).filter(Boolean))
+      const dois = new Set(articulosActuales.map((a) => normalizarDoi(a.doi)).filter(Boolean))
       const pmids = new Set(articulosActuales.map((a) => a.pmid.trim()).filter(Boolean))
       const aceptados: Articulo[] = []
       for (const a of copia.articulos) {
-        const doi = a.doi.trim().toLowerCase().replace(/^(https?:\\/\\/(dx\\.)?doi\\.org\\/|doi:\\s*)/, '')
+        const doi = normalizarDoi(a.doi)
         const pmid = a.pmid.trim()
         if (ids.has(a.id) || (doi && dois.has(doi)) || (pmid && pmids.has(pmid))) {
           articulosEnConflicto++
