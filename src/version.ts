@@ -1,1 +1,3 @@
-export const VERSION = '0.7.0'
+import packageJson from '../package.json'
+
+export const VERSION = packageJson.version
