@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import Articulos from './Articulos'
 import Fichas from './Fichas'
 import Inicio from './Inicio'
 import Respaldo from './Respaldo'
 
-const secciones = { inicio: 'Inicio', fichas: 'Fichas', respaldo: 'Respaldo' } as const
+const secciones = {
+  inicio: 'Inicio', fichas: 'Fichas', articulos: 'Artículos', respaldo: 'Respaldo',
+} as const
 type Seccion = keyof typeof secciones
 
 function leer(): Seccion {
@@ -26,10 +29,10 @@ function App() {
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', padding: 16, maxWidth: 640, margin: '0 auto' }}>
       <h1>NKB</h1>
-      <nav style={{ display: 'flex', gap: 8 }}>
+      <nav style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {(Object.keys(secciones) as Seccion[]).map((s) => (
           <a key={s} href={`#${s}`} aria-current={s === seccion ? 'page' : undefined}
-            style={{ flex: 1, padding: 12, textAlign: 'center', border: '1px solid',
+            style={{ flex: 1, padding: 10, textAlign: 'center', border: '1px solid',
               borderRadius: 8, fontWeight: s === seccion ? 'bold' : 'normal' }}>
             {secciones[s]}
           </a>
@@ -39,6 +42,9 @@ function App() {
       {seccion === 'inicio' && <Inicio />}
       <div hidden={seccion !== 'fichas'}>
         <Fichas key={restauraciones} visible={seccion === 'fichas'} />
+      </div>
+      <div hidden={seccion !== 'articulos'}>
+        <Articulos key={restauraciones} visible={seccion === 'articulos'} />
       </div>
       {seccion === 'respaldo' && <Respaldo alRestaurar={() => setRestauraciones((n) => n + 1)} />}
     </main>
