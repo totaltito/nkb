@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - package.json
+      - .github/workflows/lock.yml
   workflow_dispatch:
 permissions:
   contents: write
