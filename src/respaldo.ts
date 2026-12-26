@@ -112,18 +112,45 @@ export async function planificar(copia: Awaited<ReturnType<typeof leerCopia>>) {
   }
 }
 
-export async function restaurar(
-  copia: Awaited<ReturnType<typeof leerCopia>>, foto: string, reemplazar: boolean,
-) {
-  await db.transaction('rw', db.fichas, db.articulos, async () => {
+export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string) {
+  return db.transaction('rw', db.fichas, db.articulos, async () => {
     if (JSON.stringify(await actual()) !== foto) {
       throw new ErrorCopia('Los datos cambiaron. Guarda la copia actual y vuelve a elegir el archivo.')
     }
-    if (reemplazar) await db.fichas.clear()
-    await db.fichas.bulkPut(copia.fichas)
+
+    const fichasActuales = await db.fichas.toArray()
+    const idsFichas = new Set(fichasActuales.map((f) => f.id))
+    const fichasNuevas = copia.fichas.filter((f) => !idsFichas.has(f.id))
+    await db.fichas.bulkAdd(fichasNuevas)
+
+    let articulosNuevos = 0
+    let articulosEnConflicto = 0
     if (copia.articulos) {
-      if (reemplazar) await db.articulos.clear()
-      await db.articulos.bulkPut(copia.articulos)
+      const articulosActuales = await db.articulos.toArray()
+      const ids = new Set(articulosActuales.map((a) => a.id))
+      const dois = new Set(articulosActuales.map((a) => a.doi.trim().toLowerCase()).filter(Boolean))
+      const pmids = new Set(articulosActuales.map((a) => a.pmid.trim()).filter(Boolean))
+      const aceptados: Articulo[] = []
+      for (const a of copia.articulos) {
+        const doi = a.doi.trim().toLowerCase().replace(/^(https?:\\/\\/(dx\\.)?doi\\.org\\/|doi:\\s*)/, '')
+        const pmid = a.pmid.trim()
+        if (ids.has(a.id) || (doi && dois.has(doi)) || (pmid && pmids.has(pmid))) {
+          articulosEnConflicto++
+          continue
+        }
+        aceptados.push(a)
+        ids.add(a.id)
+        if (doi) dois.add(doi)
+        if (pmid) pmids.add(pmid)
+      }
+      await db.articulos.bulkAdd(aceptados)
+      articulosNuevos = aceptados.length
+    }
+    return {
+      fichasNuevas: fichasNuevas.length,
+      fichasEnConflicto: copia.fichas.length - fichasNuevas.length,
+      articulosNuevos,
+      articulosEnConflicto,
     }
   })
 }
