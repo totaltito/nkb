@@ -2,7 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { z } from 'zod'
 import {
   db, estados, camposArticulo,
-  type Articulo, type CampoArticulo, type Ficha, type RegistroPapelera,
+  type Afirmacion, type Articulo, type CampoArticulo, type Ficha, type RegistroPapelera,
 } from './db'
 
 export class ErrorCopia extends Error {}
@@ -31,7 +31,7 @@ const esquemaPapelera = z.object({
 const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
-  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   fecha: z.string(),
   conteos: z.object({
     fichas: z.number(),
@@ -44,6 +44,15 @@ const esquemaDatos = z.object({
   fichas: z.array(esquemaFicha),
   articulos: z.array(esquemaArticulo).optional(),
   papelera: z.array(esquemaPapelera).optional(),
+  afirmaciones: z.array(z.object({
+    id: z.string().min(1), fichaId: z.string().optional(), texto: z.string(),
+    naturaleza: z.enum(['extraccion', 'interpretacion']),
+    estado: z.enum(['pendiente', 'revisada', 'validada']),
+    respaldos: z.array(z.object({
+      articuloId: z.string().optional(), ubicacion: z.string(), fragmento: z.string(),
+      relacion: z.enum(['directa', 'indirecta', 'extrapolada', 'sin-respaldo']),
+    })), creada: z.string(), modificada: z.string(),
+  })).optional(),
 })
 
 async function huella(datos: Uint8Array) {
@@ -55,26 +64,27 @@ const normalizarDoi = (valor: string) => valor.trim().toLowerCase()
   .replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '')
 
 async function actual() {
-  const [fichas, articulos, papelera] = await Promise.all([
-    db.fichas.toArray(), db.articulos.toArray(), db.papelera.toArray(),
+  const [fichas, articulos, papelera, afirmaciones] = await Promise.all([
+    db.fichas.toArray(), db.articulos.toArray(), db.papelera.toArray(), db.afirmaciones.toArray(),
   ])
-  return { fichas, articulos, papelera }
+  return { fichas, articulos, papelera, afirmaciones }
 }
 
 export async function crearPaqueteRespaldo(
-  todo: { fichas: Ficha[]; articulos: Articulo[]; papelera: RegistroPapelera[] },
+  todo: { fichas: Ficha[]; articulos: Articulo[]; papelera: RegistroPapelera[]; afirmaciones: Afirmacion[] },
   fecha = new Date().toISOString(),
 ) {
   const datos = strToU8(JSON.stringify(todo))
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 3,
+    versionEsquema: 4,
     fecha,
     conteos: {
       fichas: todo.fichas.length,
       articulos: todo.articulos.length,
       papelera: todo.papelera.length,
+      afirmaciones: todo.afirmaciones.length,
     },
     archivos: { 'datos.json': await huella(datos) },
   }
@@ -86,7 +96,7 @@ export async function crearPaqueteRespaldo(
 }
 
 export async function exportar() {
-  const todo = await db.transaction('r', db.fichas, db.articulos, db.papelera, actual)
+  const todo = await db.transaction('r', db.fichas, db.articulos, db.papelera, db.afirmaciones, actual)
   const fecha = new Date().toISOString()
   const { zip, manifiesto } = await crearPaqueteRespaldo(todo, fecha)
   const nombre = `nkb-respaldo-${fecha.slice(0, 19).replace(/:/g, '-')}.zip`
@@ -112,18 +122,21 @@ export async function leerCopia(archivo: File) {
   const fichas = leido.fichas as Ficha[]
   const articulos = (leido.articulos ?? null) as Articulo[] | null
   const papelera = (leido.papelera ?? []) as RegistroPapelera[]
+  const afirmaciones = (leido.afirmaciones ?? []) as Afirmacion[]
   const sinRepetir = (l: { id: string }[]) => new Set(l.map((x) => x.id)).size === l.length
   if (
     (manifiesto.versionEsquema >= 2 && !articulos) ||
     (manifiesto.versionEsquema >= 3 && !leido.papelera) ||
+    (manifiesto.versionEsquema >= 4 && !leido.afirmaciones) ||
     fichas.length !== manifiesto.conteos.fichas ||
     (articulos?.length ?? 0) !== (manifiesto.conteos.articulos ?? 0) ||
     (manifiesto.versionEsquema >= 3 && papelera.length !== (manifiesto.conteos.papelera ?? -1)) ||
-    !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera)
+    (manifiesto.versionEsquema >= 4 && afirmaciones.length !== (manifiesto.conteos.afirmaciones ?? -1)) ||
+    !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera) || !sinRepetir(afirmaciones)
   ) {
     throw new ErrorCopia('El contenido de la copia no coincide.')
   }
-  return { fecha: manifiesto.fecha, fichas, articulos, papelera }
+  return { fecha: manifiesto.fecha, fichas, articulos, papelera, afirmaciones }
 }
 
 type Registro = { id: string; titulo: string; modificada: string }
@@ -167,8 +180,11 @@ function archivar(
 }
 
 export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string) {
-  return db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
-    if (JSON.stringify(await actual()) !== foto) {
+  return db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, async () => {
+    const estadoActual = await actual()
+    let estadoEsperado: Record<string, unknown>
+    try { estadoEsperado = JSON.parse(foto) as Record<string, unknown> } catch { estadoEsperado = {} }
+    if (JSON.stringify({ ...estadoEsperado, afirmaciones: estadoEsperado.afirmaciones ?? [] }) !== JSON.stringify(estadoActual)) {
       throw new ErrorCopia('Los datos cambiaron. Guarda la copia actual y vuelve a elegir el archivo.')
     }
 
@@ -232,12 +248,29 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
     }
     await db.papelera.bulkAdd([...nuevosUnicos.values()])
 
+    const afirmacionesActuales = await db.afirmaciones.toArray()
+    const idsAfirmaciones = new Set(afirmacionesActuales.map((a) => a.id))
+    const nuevasAfirmaciones: Afirmacion[] = []
+    for (const a of copia.afirmaciones ?? []) {
+      if (!idsAfirmaciones.has(a.id)) {
+        nuevasAfirmaciones.push(a)
+        idsAfirmaciones.add(a.id)
+      } else {
+        const existente = afirmacionesActuales.find((x) => x.id === a.id)
+        if (existente && JSON.stringify(existente) !== JSON.stringify(a)) {
+          nuevasAfirmaciones.push({ ...a, id: crypto.randomUUID() })
+        }
+      }
+    }
+    await db.afirmaciones.bulkAdd(nuevasAfirmaciones)
+
     return {
       fichasNuevas: fichasNuevas.length,
       fichasEnConflicto: copia.fichas.length - fichasNuevas.length,
       articulosNuevos,
       articulosEnConflicto,
       versionesGuardadas: nuevosUnicos.size,
+      afirmacionesNuevas: nuevasAfirmaciones.length,
     }
   })
 }
