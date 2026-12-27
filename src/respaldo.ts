@@ -143,15 +143,19 @@ export async function planificar(copia: Awaited<ReturnType<typeof leerCopia>>) {
   }
 }
 
-async function archivar(
+function archivar(
   tipo: 'ficha' | 'articulo',
   registro: Ficha | Articulo,
   motivo: RegistroPapelera['motivo'],
-): Promise<RegistroPapelera> {
-  const registroId = registro.id
-  const clave = JSON.stringify({ tipo, registroId, motivo, registro })
-  const id = `conflicto-${await huella(strToU8(clave))}`
-  return { id, tipo, registroId, motivo, fecha: new Date().toISOString(), registro }
+): RegistroPapelera {
+  return {
+    id: crypto.randomUUID(),
+    tipo,
+    registroId: registro.id,
+    motivo,
+    fecha: new Date().toISOString(),
+    registro,
+  }
 }
 
 export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string) {
@@ -165,7 +169,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
     const fichasNuevas: Ficha[] = []
     const archivosNuevos: RegistroPapelera[] = []
     for (const f of copia.fichas) {
-      if (idsFichas.has(f.id)) archivosNuevos.push(await archivar('ficha', f, 'conflicto-id'))
+      if (idsFichas.has(f.id)) archivosNuevos.push(archivar('ficha', f, 'conflicto-id'))
       else {
         fichasNuevas.push(f)
         idsFichas.add(f.id)
@@ -189,7 +193,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
         else if (doi && dois.has(doi)) motivo = 'conflicto-doi'
         else if (pmid && pmids.has(pmid)) motivo = 'conflicto-pmid'
         if (motivo) {
-          archivosNuevos.push(await archivar('articulo', a, motivo))
+          archivosNuevos.push(archivar('articulo', a, motivo))
           articulosEnConflicto++
           continue
         }
@@ -202,11 +206,17 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       articulosNuevos = aceptados.length
     }
 
-    const existentesPapelera = new Set((await db.papelera.toCollection().primaryKeys()).map(String))
-    const importadosPapelera = (copia.papelera ?? []).filter((p) => !existentesPapelera.has(p.id))
+    const papeleraActual = await db.papelera.toArray()
+    const firma = (p: RegistroPapelera) =>
+      JSON.stringify({ tipo: p.tipo, registroId: p.registroId, motivo: p.motivo, registro: p.registro })
+    const firmasExistentes = new Set(papeleraActual.map(firma))
     const nuevosUnicos = new Map<string, RegistroPapelera>()
-    for (const p of [...importadosPapelera, ...archivosNuevos]) {
-      if (!existentesPapelera.has(p.id)) nuevosUnicos.set(p.id, p)
+    for (const p of [...(copia.papelera ?? []), ...archivosNuevos]) {
+      const clave = firma(p)
+      if (!firmasExistentes.has(clave)) {
+        nuevosUnicos.set(p.id, p)
+        firmasExistentes.add(clave)
+      }
     }
     await db.papelera.bulkAdd([...nuevosUnicos.values()])
 
