@@ -4,6 +4,7 @@ import Biblioteca from './Biblioteca'
 import Estudio from './Estudio'
 import Conocimientos from './Conocimientos'
 import Inicio from './Inicio'
+import Tutorial from './Tutorial'
 import Respaldo from './Respaldo'
 import Papelera from './Papelera'
 import Patologias from './Patologias'
@@ -14,7 +15,7 @@ import { db } from './db'
 import { activarClaveCifrado, aHexadecimal, crearSalCifrado, derivarClaveCifrado, desdeHexadecimal } from './seguridadLocal'
 import './app.css'
 
-type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
+type Seccion = 'inicio' | 'tutorial' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
 type Tema = 'cientifico' | 'elegante'
 type Modo = 'claro' | 'oscuro'
 
@@ -29,6 +30,7 @@ const seccionesPrincipales: { id: Seccion; nombre: string; icono: string }[] = [
 
 const titulos: Record<Seccion, string> = {
   inicio: 'Tu espacio de aprendizaje',
+  tutorial: 'Ruta guiada de aprendizaje',
   patologias: 'Patologías',
   biblioteca: 'Biblioteca científica',
   estudio: 'Estudio y autoevaluación',
@@ -200,6 +202,7 @@ function App() {
       <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
 
       {seccion === 'inicio' && <Inicio onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} />}
+      {seccion === 'tutorial' && <Tutorial onNavigate={(destino) => { location.hash = destino }} />}
       {seccion === 'patologias' && <Patologias initialTarget={resultadoBusqueda?.destino==='patologias'?resultadoBusqueda:null} />}
       {seccion === 'biblioteca' && <div className="legacy-page"><Biblioteca key={restauraciones} visible initialTarget={resultadoBusqueda?.destino==='biblioteca'?resultadoBusqueda:null} /></div>}
       {seccion === 'estudio' && <Estudio />}
