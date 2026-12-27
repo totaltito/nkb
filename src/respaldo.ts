@@ -185,7 +185,7 @@ export async function crearPaqueteRespaldo(
     archivos: { 'datos.json': await huella(datos), ...Object.fromEntries(await Promise.all(documentos.map(async (doc, i) => [`documentos-pdf/${i}.pdf`, await huella(new Uint8Array(doc.contenido))] as const))) },
   }
   const archivosZip: Record<string, Uint8Array> = { 'manifest.json': strToU8(JSON.stringify(manifiesto)), 'datos.json': datos }
-  for (let i = 0; i < documentos.length; i++) archivosZip[`documentos-pdf/${i}.pdf`] = new Uint8Array(await documentos[i].contenido.arrayBuffer())
+  for (let i = 0; i < documentos.length; i++) archivosZip[`documentos-pdf/${i}.pdf`] = new Uint8Array(documentos[i].contenido)
   const zip = zipSync(archivosZip)
   return { zip, manifiesto }
 }
