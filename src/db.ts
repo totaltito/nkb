@@ -32,6 +32,7 @@ export type Caso = {
   objetivo: string
   estado: EstadoCaso
   etapaActual: number
+  versionRestaurada?: boolean
   creada: string
   modificada: string
 }
@@ -44,6 +45,7 @@ export type PreguntaCaso = {
   texto: string
   categoria: CategoriaPregunta
   estado: EstadoPregunta
+  versionRestaurada?: boolean
   creada: string
   modificada: string
 }
