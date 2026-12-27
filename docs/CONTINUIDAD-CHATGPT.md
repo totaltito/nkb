@@ -119,3 +119,22 @@ Hallazgos y cambios propuestos en PR #60:
 - Cardiac Cycle: https://www.ncbi.nlm.nih.gov/books/NBK459327/
 - Mitral Stenosis: https://www.ncbi.nlm.nih.gov/books/NBK430742/
 - Mitral Regurgitation: https://www.ncbi.nlm.nih.gov/books/NBK553135/
+
+
+## 8. Continuidad — ajuste de insuficiencia mitral y CI (27-12-2026)
+
+- PR #59 sigue abierto, en borrador y sin fusionar. Su HEAD actual al registrar esta nota: `2b221744b339e6600a2ff507d8633e83c08f5316`; la ejecución de validación de ese SHA terminó correctamente.
+- PR #60 sigue abierto, en borrador y sin fusionar: https://github.com/totaltito/nkb/pull/60.
+- HEAD actual de PR #60: `1d3cd27c3dbbd808f0a925bc4dec8dc79fdc5c0e`.
+- La comparación con `main` confirma 7 commits por delante, 0 por detrás y cambios limitados a `src/ModeloCardiovascular.tsx` y `tests/modelos.test.ts`.
+- La ejecución push #611 del SHA anterior estaba en curso al escribir esta nota: `npm ci` y `npm test` habían terminado correctamente; `npm run build` seguía ejecutándose. La ejecución pull_request #612 también estaba en curso. Consultar ambos estados antes de afirmar CI completo.
+- La revisión de la insuficiencia mitral detectó que el reflujo estaba representado solo durante la eyección. Se amplió a contracción isovolumétrica (fase 4) y eyección (fase 5), y se adaptaron la descripción de válvulas y el texto del flujo en fase 4. Se añadieron aserciones unitarias para ambas fases.
+- La preferencia `prefers-reduced-motion` desactiva la reproducción automática; los controles manuales de avance y selección de fase siguen disponibles.
+- No se ha hecho prueba física en Android ni una auditoría con lector de pantalla. Esos puntos siguen pendientes; CI no los sustituye.
+- No se ha fusionado ningún PR ni desplegado cambios de estas ramas.
+
+### Próximo paso al retomar
+1. Consultar ejecución push #611 y pull_request #612 del PR #60; si fallan, leer logs y corregir en la misma rama.
+2. Revisar accesibilidad del modelo con lector de pantalla y teclado, además de prueba visual en Android real.
+3. Mantener las afirmaciones clínicas y los modelos como contenido introductorio pendiente de revisión científica completa.
+4. Mantener PR #59 y #60 en borrador hasta aprobación expresa del usuario.
