@@ -4,16 +4,22 @@ import { strToU8, zipSync } from 'fflate'
 import { comparar, leerCopia, restaurar } from '../src/respaldo'
 import { db, type Articulo } from '../src/db'
 
-async function crearArchivo(datos: unknown) {
+async function crearArchivo(
+  datos: { fichas: unknown[]; articulos?: unknown[]; papelera?: unknown[] },
+  versionEsquema = 2,
+) {
   const bytes = strToU8(JSON.stringify(datos))
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+  const conteos: Record<string, number> = { fichas: datos.fichas.length }
+  if (versionEsquema >= 2) conteos.articulos = datos.articulos?.length ?? 0
+  if (versionEsquema >= 3) conteos.papelera = datos.papelera?.length ?? 0
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 2,
+    versionEsquema,
     fecha: '2026-12-26T12:00:00.000Z',
-    conteos: { fichas: 1, articulos: 0 },
+    conteos,
     archivos: { 'datos.json': hash },
   }
   const zip = zipSync({
@@ -82,6 +88,43 @@ describe('leer copia de seguridad', () => {
   it('rechaza fichas con identificadores repetidos', async () => {
     const archivo = await crearArchivo({ fichas: [ficha, ficha], articulos: [] })
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
+  })
+
+  it('lee el esquema 1 sin artículos ni papelera', async () => {
+    const archivo = await crearArchivo({ fichas: [ficha] }, 1)
+    const resultado = await leerCopia(archivo)
+    expect(resultado.fichas).toEqual([ficha])
+    expect(resultado.articulos).toBeNull()
+    expect(resultado.papelera).toEqual([])
+  })
+
+  it('lee el esquema 2 con artículos y sin papelera', async () => {
+    const articuloAntiguo = articulo({ id: 'articulo-esquema-2' })
+    const archivo = await crearArchivo({ fichas: [ficha], articulos: [articuloAntiguo] }, 2)
+    const resultado = await leerCopia(archivo)
+    expect(resultado.fichas).toEqual([ficha])
+    expect(resultado.articulos).toEqual([articuloAntiguo])
+    expect(resultado.papelera).toEqual([])
+  })
+
+  it('lee el esquema 3 conservando fichas, artículos y papelera', async () => {
+    const articuloNuevo = articulo({ id: 'articulo-esquema-3' })
+    const papelera = [{
+      id: 'papelera-1',
+      tipo: 'ficha',
+      registroId: 'ficha-antigua',
+      motivo: 'eliminado',
+      fecha: '2026-12-25T10:00:00.000Z',
+      registro: { ...ficha, id: 'ficha-antigua' },
+    }]
+    const archivo = await crearArchivo(
+      { fichas: [ficha], articulos: [articuloNuevo], papelera },
+      3,
+    )
+    const resultado = await leerCopia(archivo)
+    expect(resultado.fichas).toEqual([ficha])
+    expect(resultado.articulos).toEqual([articuloNuevo])
+    expect(resultado.papelera).toEqual(papelera)
   })
 })
 
