@@ -27,6 +27,10 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   const [guardada, setGuardada] = useState(false)
   const [documentosPdf, setDocumentosPdf] = useState<DocumentoPdf[]>([])
   const [seleccionados, setSeleccionados] = useState<string[]>([])
+  const [proteger, setProteger] = useState(false)
+  const [claveExportacion, setClaveExportacion] = useState('')
+  const [confirmacionClave, setConfirmacionClave] = useState('')
+  const [claveImportacion, setClaveImportacion] = useState('')
 
   useEffect(() => { void db.documentosPdf.orderBy('titulo').toArray().then(setDocumentosPdf).catch(() => setDocumentosPdf([])) }, [])
 
@@ -37,8 +41,11 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   }
 
   async function alExportar(documentosIds: string[] = []) {
+    if (proteger && claveExportacion.length < 8) { setAviso('La contraseña debe tener al menos 8 caracteres.'); return }
+    if (proteger && claveExportacion !== confirmacionClave) { setAviso('Las contraseñas no coinciden.'); return }
     try {
-      const r = await exportar(documentosIds)
+      const r = await exportar(documentosIds, proteger ? claveExportacion : undefined)
+      setClaveExportacion(''); setConfirmacionClave('')
       setFoto(r.foto)
       setGuardada(false)
       setAviso(`Copia con ${r.conteos.documentosPdf ?? 0} PDF, ${r.conteos.objetivos ?? 0} objetivos, ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
@@ -77,8 +84,9 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     if (!archivo) return
     limpiar()
     try {
-      const copia = await leerCopia(archivo)
+      const copia = await leerCopia(archivo, claveImportacion || undefined)
       setVista({ copia, plan: await planificar(copia) })
+      setClaveImportacion('')
       setAviso('Copia verificada. Todavía no se ha modificado nada.')
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No es una copia válida de NKB.'
@@ -115,15 +123,22 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     <section>
       <h2>Copia de seguridad</h2>
       <p>Este ZIP es el respaldo principal: permite recuperar la biblioteca dentro de NKB. La opción habitual excluye PDF; puedes elegir algunos en una copia ampliada.</p>
-      <button style={campo} onClick={() => void alExportar()}>Exportar biblioteca (ZIP habitual, sin PDF)</button>
+      <label className="backup-protect-toggle"><input type="checkbox" checked={proteger} onChange={e=>setProteger(e.target.checked)} /> Proteger las copias nuevas con contraseña</label>
+      {proteger && <div className="backup-password-fields">
+        <label>Contraseña (mínimo 8 caracteres)<input type="password" autoComplete="new-password" value={claveExportacion} onChange={e=>setClaveExportacion(e.target.value)} /></label>
+        <label>Repetir contraseña<input type="password" autoComplete="new-password" value={confirmacionClave} onChange={e=>setConfirmacionClave(e.target.value)} /></label>
+        <p>La contraseña no se guarda en NKB. Si la pierdes, no será posible recuperar la copia. La protección cifra el archivo de respaldo, no los datos que permanecen en el teléfono.</p>
+      </div>}
+      <button style={campo} onClick={() => void alExportar()}>{proteger ? 'Exportar copia protegida' : 'Exportar biblioteca (ZIP habitual, sin PDF)'}</button>
       {documentosPdf.length > 0 && <div className="backup-pdf-select"><h3>Incluir documentos PDF en una copia ampliada</h3><p>Selecciona los documentos que quieres incluir. Los PDF pueden aumentar bastante el tamaño del ZIP.</p>
         <label><input type="checkbox" checked={seleccionados.length===documentosPdf.length} onChange={e=>setSeleccionados(e.target.checked?documentosPdf.map(d=>d.id):[])} /> Seleccionar todos</label>
         {documentosPdf.map(d=><label key={d.id}><input type="checkbox" checked={seleccionados.includes(d.id)} onChange={e=>setSeleccionados(v=>e.target.checked?[...v,d.id]:v.filter(id=>id!==d.id))} /> {d.titulo} · {(d.tamano/1024/1024).toFixed(1)} MB</label>)}
-        <button style={campo} disabled={seleccionados.length===0} onClick={()=>void alExportar(seleccionados)}>Exportar ZIP con {seleccionados.length} PDF seleccionados</button>
+        <button style={campo} disabled={seleccionados.length===0} onClick={()=>void alExportar(seleccionados)}>Exportar copia con {seleccionados.length} PDF seleccionados</button>
       </div>}
+      <label>Contraseña de la copia (solo si está protegida)<input type="password" autoComplete="current-password" value={claveImportacion} onChange={e=>setClaveImportacion(e.target.value)} /></label>
       <label>
-        Restaurar desde un ZIP
-        <input style={campo} type="file" accept=".zip"
+        Restaurar desde una copia ZIP o protegida
+        <input style={campo} type="file" accept=".zip,.enc,.nkb.enc"
           onChange={(e) => { alElegir(e.target.files?.[0]); e.target.value = '' }} />
       </label>
 

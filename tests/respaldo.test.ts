@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { strToU8, unzipSync, zipSync } from 'fflate'
-import { comparar, crearPaqueteRespaldo, leerCopia, restaurar } from '../src/respaldo'
+import { comparar, crearPaqueteRespaldo, leerCopia, restaurar, cifrarRespaldo, descifrarRespaldo } from '../src/respaldo'
 import { db, type Articulo, type Caso, type PreguntaCaso, type RegistroPapelera } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
 
@@ -196,6 +196,25 @@ describe('leer copia de seguridad', () => {
       patologiaId:'patologia-evaluacion',historial:[{resultado:'requiere-revision'}],
     })
     expect(copia.preguntasEstudio?.[0].opciones).toHaveLength(2)
+  })
+
+  it('cifra y descifra una copia con contraseña sin guardarla en el archivo', async () => {
+    const original = new Uint8Array([78,75,66,1,2,3,4,5])
+    const protegida = await cifrarRespaldo(original,'clave-segura-123')
+    expect(protegida.slice(0,8)).toEqual(new TextEncoder().encode('NKBENC01'))
+    expect(await descifrarRespaldo(protegida,'clave-segura-123')).toEqual(original)
+    await expect(descifrarRespaldo(protegida,'clave-incorrecta')).rejects.toThrow('Contraseña incorrecta')
+    await expect(descifrarRespaldo(protegida)).rejects.toThrow('Introduce su contraseña')
+    await expect(cifrarRespaldo(original,'corta')).rejects.toThrow('al menos 8 caracteres')
+  })
+
+  it('abre una copia ZIP cifrada solo con la contraseña correcta', async () => {
+    const {zip}=await crearPaqueteRespaldo({fichas:[],articulos:[],papelera:[],afirmaciones:[]})
+    const protegida=await cifrarRespaldo(zip,'mi-clave-de-respaldo')
+    const archivo=new File([protegida],'nkb.nkb.enc')
+    await expect(leerCopia(archivo,'otra-clave')).rejects.toThrow('Contraseña incorrecta')
+    const copia=await leerCopia(archivo,'mi-clave-de-respaldo')
+    expect(copia.fichas).toEqual([])
   })
 
   it('rechaza un PDF del ZIP cuya huella no coincide', async () => {
