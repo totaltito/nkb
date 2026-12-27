@@ -285,7 +285,7 @@ type ResultadoRestauracion = {
 
 export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string): Promise<ResultadoRestauracion> {
   const resultado = await db.transaction(
-    'rw', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos],
+    'rw', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf],
     async () => {
       const estadoActual = await actual()
       let estadoEsperado: Record<string, unknown>
