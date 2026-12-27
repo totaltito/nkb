@@ -160,7 +160,7 @@ async function actual() {
     db.afirmaciones.toArray(), db.casos.toArray(), db.preguntas.toArray(),
     db.patologias.toArray(), db.sistemasPatologias.toArray(), db.estudiosArticulos.toArray(), db.conceptos.toArray(), db.preguntasEstudio.toArray(), db.objetivos.toArray(), db.documentosPdf.toArray(), db.bitacora.toArray(),
   ])
-  return { fichas, articulos, papelera, afirmaciones, casos, preguntas, patologias, sistemasPatologias, estudiosArticulos, conceptos, preguntasEstudio, objetivos, documentosPdf, bitacora }
+  return { fichas, articulos, papelera, afirmaciones, casos, preguntas, patologias, sistemasPatologias, estudiosArticulos, conceptos, preguntasEstudio, objetivos, documentosPdf: documentosPdf.map(({textoExtraido,...documento})=>documento), bitacora }
 }
 
 export async function crearPaqueteRespaldo(
