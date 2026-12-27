@@ -59,7 +59,7 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
   const filtrados=useMemo(()=>filtrarResultadosBusqueda(resultados,tipo,sistemaFiltro,fechaFiltro),[resultados,tipo,sistemaFiltro,fechaFiltro])
   const visibles=filtrados.slice(0,60)
 
-  function abrirResultado(r:Resultado){if(r.tipo==='bitacora'){try{sessionStorage.setItem('nkb-estudio-vista','bitacora')}catch{}}setAbierto(false);setConsulta('');setTipo('todos');setSistemaFiltro('todos');setFechaFiltro('todos');onNavigate(r.destino)}
+  function abrirResultado(r:Resultado){if(r.tipo==='bitacora'){try{sessionStorage.setItem('nkb-estudio-vista','bitacora');window.dispatchEvent(new Event('nkb:abrir-bitacora'))}catch{}}setAbierto(false);setConsulta('');setTipo('todos');setSistemaFiltro('todos');setFechaFiltro('todos');onNavigate(r.destino)}
 
   return <div className="global-search">
     <button className="global-search-toggle" aria-label={abierto?'Cerrar búsqueda':'Buscar en NKB'} aria-expanded={abierto} onClick={()=>setAbierto(v=>!v)}>⌕</button>
