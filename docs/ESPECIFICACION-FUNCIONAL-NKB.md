@@ -24,6 +24,8 @@ NKB será una biblioteca científica personal y un entorno de aprendizaje para e
 8. **Progreso sin presión:** no habrá rachas, calificaciones obligatorias, rankings ni fechas límite impuestas.
 9. **Privacidad clínica:** no almacenar datos identificables de pacientes ni enviar casos, notas o PDFs a servicios externos sin acción explícita del usuario.
 10. **Evolución conservadora:** cada etapa se implementa y valida por separado, preservando datos y funciones existentes.
+11. **Estudio antes que tecnología:** antes de desarrollar cualquier función, preguntar si facilita encontrar información, comprenderla, relacionarla, aprenderla o retomar el estudio. Si no mejora claramente alguno de esos objetivos, no se implementa.
+12. **Amplitud útil antes que profundidad innecesaria:** priorizar una experiencia de estudio completa y coherente por sobre perfeccionar indefinidamente un único módulo o crear herramientas complejas de uso marginal.
 
 ## 2. Usuarios, dispositivos y restricciones
 
@@ -199,27 +201,21 @@ Las explicaciones deben construirse a partir de artículos seleccionados, conser
 - Opción de reiniciar la lectura.
 - Funcionamiento offline para el contenido guardado.
 
-### 6.3 Anatomía, fisiología y recursos interactivos
+### 6.3 Anatomía, fisiología y recursos visuales
 
-Los modelos incluirán esquemas anatómicos interactivos. Al tocar una estructura se podrá consultar su nombre, función y explicación.
+El objetivo de los recursos visuales es facilitar la comprensión, no aumentar la complejidad técnica de NKB. El modelo cardiovascular especializado existente se conserva como recurso diferencial, sujeto a validación y a los límites didácticos ya documentados. Para los demás sistemas no se desarrollarán simuladores ni modelos interactivos especializados por defecto.
 
-Las animaciones fisiológicas deberán permitir:
+Se priorizarán diagramas, ilustraciones, fotografías educativas y animaciones breves cuando aporten una ventaja clara para comprender una estructura o proceso. Se podrán enlazar recursos externos fiables o mostrar recursos ligeros seleccionados; no se construirá una plataforma compleja de gestión de medios.
 
-- Iniciar, pausar, repetir y controlar velocidad.
-- Avanzar y retroceder paso a paso.
-- Seleccionar estructuras y consultar explicaciones.
-- Activar/desactivar etiquetas.
-- Comparar funcionamiento normal y alterado.
+Criterios para cada recurso:
+- Debe explicar o aclarar un concepto concreto del tema estudiado.
+- Debe proceder de una fuente identificable y contar con permiso/licencia de uso compatible; registrar atribución y enlace.
+- Debe cargarse bajo demanda, con carga diferida y formatos/tamaños adecuados para móvil.
+- No debe aumentar de forma relevante el paquete inicial ni bloquear el uso de la aplicación.
+- Si el recurso externo deja de estar disponible, el contenido de estudio y la referencia deben seguir siendo comprensibles.
+- No se descargará ni almacenará en caché offline automáticamente salvo que exista una necesidad de estudio clara y una decisión explícita.
 
-Procesos de referencia:
-
-- Cardiovascular: ciclo cardíaco, válvulas y circulación pulmonar/sistémica.
-- Renal: filtración glomerular, reabsorción y formación de orina.
-- Respiratorio: ventilación, intercambio gaseoso y transporte de oxígeno.
-- Digestivo: digestión, absorción y motilidad.
-- Inmunológico: inflamación y respuesta inmunitaria.
-
-Los recursos visuales deben ser educativos, precisos y revisables. No sustituirán protocolos clínicos. Se priorizarán recursos locales ligeros y compatibles con Android; evitar dependencias pesadas que impidan el uso offline.
+No añadir imágenes decorativas ni recursos por completar un catálogo. Si un texto o esquema sencillo explica mejor el concepto, no hace falta una imagen.
 
 ## 7. Conocimientos, apuntes, etiquetas y glosario
 
