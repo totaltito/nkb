@@ -27,7 +27,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   const [guardada, setGuardada] = useState(false)
   const [documentosPdf, setDocumentosPdf] = useState<DocumentoPdf[]>([])
   const [seleccionados, setSeleccionados] = useState<string[]>([])
-  const [proteger, setProteger] = useState(false)
+  const [proteger, setProteger] = useState(true)
   const [claveExportacion, setClaveExportacion] = useState('')
   const [confirmacionClave, setConfirmacionClave] = useState('')
   const [claveImportacion, setClaveImportacion] = useState('')
@@ -127,7 +127,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
       {proteger && <div className="backup-password-fields">
         <label>Contraseña (mínimo 8 caracteres)<input type="password" autoComplete="new-password" value={claveExportacion} onChange={e=>setClaveExportacion(e.target.value)} /></label>
         <label>Repetir contraseña<input type="password" autoComplete="new-password" value={confirmacionClave} onChange={e=>setConfirmacionClave(e.target.value)} /></label>
-        <p>La contraseña no se guarda en NKB. Si la pierdes, no será posible recuperar la copia. La protección cifra el archivo de respaldo, no los datos que permanecen en el teléfono.</p>
+        <p>La contraseña no se guarda en NKB. Si la pierdes, no será posible recuperar la copia. La contraseña del respaldo es independiente de la contraseña maestra de NKB. El archivo ZIP se cifra antes de guardarse.</p>
       </div>}
       <button style={campo} onClick={() => void alExportar()}>{proteger ? 'Exportar copia protegida' : 'Exportar biblioteca (ZIP habitual, sin PDF)'}</button>
       {documentosPdf.length > 0 && <div className="backup-pdf-select"><h3>Incluir documentos PDF en una copia ampliada</h3><p>Selecciona los documentos que quieres incluir. Los PDF pueden aumentar bastante el tamaño del ZIP.</p>
