@@ -63,6 +63,7 @@ export type Caso = {
 
 export type CategoriaPregunta = 'fisiologia' | 'fisiopatologia' | 'farmacologia' | 'diagnostico' | 'tratamiento' | 'cuidados' | 'guias' | 'revisiones' | 'general'
 export type EstadoPregunta = 'abierta' | 'respondida' | 'en-espera'
+export type EntradaBitacora = { id:string; fecha:string; contenido:string; duracionMin?:number; articuloId?:string; casoId?:string; versionRestaurada?:boolean; creada:string; modificada:string }
 export type PreguntaCaso = {
   id: string
   casoId: string
@@ -230,6 +231,7 @@ export const db = new Dexie('nkb') as Dexie & {
   objetivos: Table<ObjetivoAprendizaje, string>
   documentosPdf: Table<DocumentoPdf, string>
   configuracionCifrado: Table<ConfiguracionCifradoLocal, string>
+  bitacora: Table<EntradaBitacora, string>
 }
 // El cifrado se instala antes de declarar el esquema. Los índices permanecen disponibles
 // para búsquedas; el resto de los campos de cada registro se cifra en IndexedDB.
@@ -247,6 +249,7 @@ applyEncryptionMiddleware(db, claveCifrado, {
   preguntasEstudio: NON_INDEXED_FIELDS,
   objetivos: NON_INDEXED_FIELDS,
   documentosPdf: NON_INDEXED_FIELDS,
+  bitacora: NON_INDEXED_FIELDS,
 }, async () => {
   // Nunca borrar tablas ante una contraseña incorrecta o una configuración distinta.
   throw new Error('No se pudo verificar la contraseña de cifrado. Los datos locales se conservaron.')
@@ -380,4 +383,24 @@ db.version(13).stores({
   objetivos: 'id, estado, modificada',
   documentosPdf: 'id, articuloId, modificada',
   configuracionCifrado: 'id',
+})
+
+
+// Versión 14: bitácora opcional de estudio, cifrada junto al resto de datos personales.
+db.version(14).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+  estudiosArticulos: 'id, articuloId, modificada',
+  conceptos: 'id, modificada',
+  preguntasEstudio: 'id, articuloId, estado, modificada',
+  objetivos: 'id, estado, modificada',
+  documentosPdf: 'id, articuloId, modificada',
+  configuracionCifrado: 'id',
+  bitacora: 'id, fecha, articuloId, casoId, modificada',
 })
