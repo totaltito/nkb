@@ -52,4 +52,42 @@ describe('cifrado local de NKB', () => {
     expect(almacenado.__encryptedData).toBeInstanceOf(Uint8Array)
     await db.fichas.delete(ficha.id)
   })
+
+  it('cifra también el nombre, el archivo y el contenido binario de los PDF', async () => {
+    const contenido = new Blob(['%PDF-1.4\\nTexto privado'], { type: 'application/pdf' })
+    const documento = {
+      id: 'pdf-prueba-cifrado',
+      titulo: 'Título PDF confidencial',
+      nombreArchivo: 'documento-privado.pdf',
+      mime: 'application/pdf' as const,
+      tamano: contenido.size,
+      contenido,
+      marcadores: [],
+      anotaciones: [],
+      creada: '2026-12-27T10:00:00.000Z',
+      modificada: '2026-12-27T10:00:00.000Z',
+    }
+    await db.documentosPdf.put(documento)
+    const lectura = await db.documentosPdf.get(documento.id)
+    expect(lectura?.titulo).toBe(documento.titulo)
+    expect(await lectura?.contenido.text()).toContain('Texto privado')
+
+    const conexion = await new Promise<IDBDatabase>((resolve, reject) => {
+      const solicitud = indexedDB.open('nkb')
+      solicitud.onsuccess = () => resolve(solicitud.result)
+      solicitud.onerror = () => reject(solicitud.error)
+    })
+    const almacenado = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const solicitud = conexion.transaction('documentosPdf', 'readonly').objectStore('documentosPdf').get(documento.id)
+      solicitud.onsuccess = () => resolve(solicitud.result)
+      solicitud.onerror = () => reject(solicitud.error)
+    })
+    conexion.close()
+    expect(almacenado.titulo).toBeUndefined()
+    expect(almacenado.nombreArchivo).toBeUndefined()
+    expect(almacenado.contenido).toBeUndefined()
+    expect(almacenado.__encryptedData).toBeInstanceOf(Uint8Array)
+    await db.documentosPdf.delete(documento.id)
+  })
+
 })
