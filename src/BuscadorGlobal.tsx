@@ -20,7 +20,7 @@ function fragmentoPdf(texto:string,consulta:string) {
   return '…'+texto.slice(Math.max(0,indice-55),Math.min(texto.length,indice+consulta.length+110)).trim()+'…'
 }
 
-export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)=>void}) {
+export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string,resultado?:{tipo:Tipo;id:string})=>void}) {
   const [abierto,setAbierto]=useState(false)
   const [consulta,setConsulta]=useState('')
   const [tipo,setTipo]=useState<'todos'|Tipo>('todos')
@@ -67,7 +67,7 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
   const filtrados=useMemo(()=>filtrarResultadosBusqueda(resultados,tipo,sistemaFiltro,fechaFiltro),[resultados,tipo,sistemaFiltro,fechaFiltro])
   const visibles=filtrados.slice(0,60)
 
-  function abrirResultado(r:Resultado){if(r.tipo==='bitacora'){try{sessionStorage.setItem('nkb-estudio-vista','bitacora');window.dispatchEvent(new Event('nkb:abrir-bitacora'))}catch{}}setAbierto(false);setConsulta('');setTipo('todos');setSistemaFiltro('todos');setFechaFiltro('todos');onNavigate(r.destino)}
+  function abrirResultado(r:Resultado){if(r.tipo==='bitacora'){try{sessionStorage.setItem('nkb-estudio-vista','bitacora');window.dispatchEvent(new Event('nkb:abrir-bitacora'))}catch{}}setAbierto(false);setConsulta('');setTipo('todos');setSistemaFiltro('todos');setFechaFiltro('todos');onNavigate(r.destino,{tipo:r.tipo,id:r.id})}
 
   return <div className="global-search">
     <button className="global-search-toggle" aria-label={abierto?'Cerrar búsqueda':'Buscar en NKB'} aria-expanded={abierto} onClick={()=>setAbierto(v=>!v)}>⌕</button>
