@@ -8,6 +8,7 @@ export type ModeloEducativo = {
   componente: 'ciclo-cardiaco'
   nivel: 'introductorio' | 'en-desarrollo' | 'revisado'
   estadoRevision: 'pendiente-de-verificar' | 'en-revision' | 'revisado'
+  variantes: ('normal' | 'estenosis' | 'insuficiencia')[]
   fuentes: { titulo: string; url: string }[]
 }
 
@@ -20,6 +21,7 @@ export const MODELOS_EDUCATIVOS: ModeloEducativo[] = [
     componente: 'ciclo-cardiaco',
     nivel: 'introductorio',
     estadoRevision: 'pendiente-de-verificar',
+    variantes: ['normal', 'estenosis', 'insuficiencia'],
     fuentes: [
       { titulo: 'NCBI Bookshelf — Physiology, Cardiac Cycle', url: 'https://www.ncbi.nlm.nih.gov/books/NBK459327/' },
       { titulo: 'NCBI Bookshelf — Mitral Stenosis', url: 'https://www.ncbi.nlm.nih.gov/books/NBK430742/' },
