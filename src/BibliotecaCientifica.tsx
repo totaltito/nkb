@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { db, type Articulo } from './db'
 import Articulos from './Articulos'
+import EntornoEstudio from './EntornoEstudio'
 
 type Grupo = 'fundamental' | 'reciente' | 'clinica'
 type Area = 'fisiologia' | 'fisiopatologia' | 'manifestaciones' | 'diagnostico' | 'tratamiento' | 'farmacologia' | 'enfermeria'
@@ -49,6 +50,7 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
   const [intencionesSeleccionadas, setIntencionesSeleccionadas] = useState<Intencion[]>([])
   const [aviso, setAviso] = useState('')
   const [gestion, setGestion] = useState(false)
+  const [estudiando, setEstudiando] = useState(false)
 
   async function cargar() {
     const [datos, temas] = await Promise.all([db.articulos.toArray(), db.patologias.toArray()])
@@ -66,7 +68,7 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
   }), [lista,busqueda,grupo,area,intencion])
 
   function abrir(a: Articulo) {
-    setSeleccion(a.id); setEditando(false)
+    setSeleccion(a.id); setEditando(false); setEstudiando(false)
     const e = a.evaluacion ?? vacio()
     setEvaluacion({ ...vacio(), ...e })
     setGruposSeleccionados(a.gruposBiblioteca ?? [])
@@ -126,6 +128,8 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
     {actual && <section className="library-detail">
       <div className="detail-head"><div><p className="eyebrow">ARTÍCULO SELECCIONADO</p><h3>{actual.titulo}</h3><p>{[actual.autores,actual.anio,actual.revista].filter(Boolean).join(' · ')}</p></div><button className="button button-secondary" onClick={()=>setEditando(!editando)}>{editando?'Cerrar edición':'Clasificar y evaluar'}</button></div>
       <div className="mode-options"><button className={vista==='rapida'?'mode-choice selected':'mode-choice'} onClick={()=>setVista('rapida')}>Vista rápida</button><button className={vista==='profunda'?'mode-choice selected':'mode-choice'} onClick={()=>setVista('profunda')}>Estudio en profundidad</button></div>
+      <div className="study-launch"><button className="button button-primary" onClick={()=>setEstudiando(v=>!v)}>{estudiando?'Ocultar entorno de estudio':'Abrir entorno de estudio'}</button><span className="muted">Lectura, síntesis, apuntes, conceptos y preguntas con guardado automático.</span></div>
+      {estudiando && <EntornoEstudio articulo={actual} cerrar={()=>setEstudiando(false)} />}
       {vista==='rapida' ? <div className="article-reading">
         <h4>Objetivo</h4><p>{actual.objetivo || 'No informado en los datos guardados.'}</p>
         <h4>Pregunta / población</h4><p>{actual.poblacion || 'No informado en los datos guardados.'}</p>
