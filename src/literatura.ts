@@ -6,7 +6,7 @@ export type ResultadoLiteratura = {
 export type ConsultaFuente = { fuente: string; consulta: string; descripcion: string }
 export type EstrategiaBusqueda = { pregunta: string; conceptos: string[][]; consultas: ConsultaFuente[]; fecha: string; advertencias: string[] }
 export type ResultadoBusqueda = { resultados: ResultadoLiteratura[]; estrategia: EstrategiaBusqueda; fuentes: { nombre: string; estado: 'completada' | 'sin-resultados' | 'error'; detalle: string }[] }
-type Base = Omit<ResultadoLiteratura, 'tipoEstudio' | 'relevanciaPregunta' | 'notaClasificacion'>
+type Base = Omit<ResultadoLiteratura, 'tipoEstudio' | 'relevanciaPregunta' | 'relevanciaCaso' | 'notaClasificacion'>
 type Grupo = { etiqueta: string; terminos: string[]; mesh?: string[] }
 
 const diccionario: { re: RegExp; grupo: Grupo }[] = [
