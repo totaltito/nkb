@@ -115,6 +115,8 @@ export default function Inicio({ onNavigate }: { onNavigate: (destino: string, r
         <span className="card-arrow" aria-hidden="true">→</span>
       </button>
 
+      <button className="guided-home-card" onClick={() => onNavigate('tutorial')}><span className="hub-card-icon">✦</span><span><strong>Estudio guiado: estenosis mitral</strong><small>Aprende a utilizar NKB con un recorrido práctico por sus módulos.</small></span><span aria-hidden="true">→</span></button>
+
       <div className="hub-customize-bar">
         <span>Organiza tu pantalla de inicio</span>
         <button className="progress-shortcut" onClick={()=>setPersonalizando(v=>!v)}>{personalizando?'Cerrar':'Personalizar'} <span>⚙</span></button>
