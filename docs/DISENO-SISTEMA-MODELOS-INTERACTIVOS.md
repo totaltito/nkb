@@ -1,8 +1,8 @@
 # Diseño del sistema reutilizable de modelos interactivos de NKB
 
-**Estado:** propuesta de diseño para revisión.  
-**Alcance:** arquitectura funcional y técnica; no modifica la aplicación ni sus datos.  
-**Punto de partida:** modelo interactivo de ciclo cardíaco y estenosis mitral implementado en la etapa 5.
+**Estado:** diseño parcialmente implementado; documento actualizado al 27-12-2026.  
+**Alcance:** arquitectura funcional y técnica, estado real y trabajo pendiente.  
+**Punto de partida:** el sistema reutilizable ya está integrado en la aplicación; los contenidos incluidos siguen siendo introductorios y pendientes de verificación científica.
 
 ## 1. Objetivo
 
@@ -12,11 +12,28 @@ Ejemplo: el modelo del ciclo cardíaco puede servir para estenosis mitral, insuf
 
 ## 2. Situación actual y problema
 
-Actualmente, `ModeloCardiovascular.tsx` contiene el esquema, las fases del ciclo, la comparación normal/estenosis y las explicaciones. `Patologias.tsx` lo muestra mediante una condición que comprueba que el sistema sea cardiovascular y que el nombre de la patología sea «Estenosis mitral».
+El sistema ya no depende de una condición específica para mostrar el modelo solo en estenosis mitral. El catálogo y la pantalla de vínculos están separados: `src/modelos.ts` define los modelos y `src/ModelosPatologia.tsx` permite vincularlos o desvincularlos desde cada patología. La relación se guarda dentro de `Patologia.relaciones` con el tipo `modelo`.
 
-Esta solución fue adecuada como primer prototipo, pero no escala: cada nueva patología o modelo exigiría agregar más condiciones en la pantalla de patologías, mezclar contenido con navegación y aumentar el riesgo de duplicaciones.
+El modelo cardiovascular compara el ciclo normal, la estenosis mitral y la insuficiencia mitral. Además, el catálogo contiene modelos introductorios secuenciales de ventilación/perfusión, nefrona, digestión/absorción y respuesta inmunitaria. Estos cuatro utilizan un componente secuencial genérico, no simulaciones fisiológicas cuantitativas.
 
-**Dirección propuesta:** separar el catálogo de modelos, sus vínculos con patologías, el contenido educativo y los componentes visuales reutilizables.
+**Dirección de evolución:** mantener separado el catálogo, los vínculos, el contenido educativo y los componentes visuales; completar progresivamente las referencias, la revisión científica y las visualizaciones específicas.
+
+## Estado de implementación
+
+| Elemento | Estado actual |
+|---|---|
+| Catálogo independiente | Implementado en `src/modelos.ts` |
+| Vínculos entre patologías y modelos | Implementados mediante relaciones locales de tipo `modelo` |
+| Ciclo cardíaco | Visualización propia con variantes normal, estenosis e insuficiencia mitral |
+| Ventilación/perfusión | Secuencia educativa introductoria |
+| Nefrona y formación de orina | Secuencia educativa introductoria |
+| Digestión y absorción | Secuencia educativa introductoria |
+| Respuesta inmunitaria | Secuencia educativa introductoria |
+| Componentes visuales | Registro básico por tipo de componente; visualización cardiovascular y secuencial |
+| Verificación científica | Pendiente en los cinco modelos; los enlaces de fuentes son punto de partida, no una validación completa |
+| Vínculos afirmación-fuente y revisión por secciones | Pendientes de ampliar |
+
+**Límite importante:** los modelos secuenciales son recursos didácticos cualitativos. No calculan resultados individuales, no sustituyen una simulación fisiológica validada ni sirven para diagnóstico o decisiones clínicas.
 
 ## 3. Conceptos principales
 
