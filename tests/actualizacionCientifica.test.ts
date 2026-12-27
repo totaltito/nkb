@@ -33,10 +33,11 @@ describe('historial de actualizaciones científicas', () => {
       titulo: 'Título corregido',
       autores: 'Pérez A; Soto B',
       resumen: 'Resumen actualizado',
-    }, 'PubMed', '2026-12-27T12:00:00.000Z')
+    }, 'PubMed', '2026-12-27T12:00:00.000Z', 'https://pubmed.ncbi.nlm.nih.gov/123456/')
     expect(cambios.map(c => c.campo)).toEqual(['titulo', 'autores', 'resumen'])
     expect(cambios[0].anterior).toBe('Estudio de válvula mitral')
     expect(cambios[0].nuevo).toBe('Título corregido')
+    expect(cambios[0].urlFuente).toBe('https://pubmed.ncbi.nlm.nih.gov/123456/')
     expect(articuloBase.titulo).toBe('Estudio de válvula mitral')
     expect(articuloBase.metodologia).toBe('Metodología escrita por el usuario')
   })
