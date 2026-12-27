@@ -34,7 +34,7 @@ describe('resultados de Europe PMC', () => {
   })
 
   it('valida la consulta y muestra errores de conexión', async () => {
-    await expect(buscarLiteratura('  ')).rejects.toThrow('demasiado breve')
+    expect(() => generarEstrategiaBusqueda('  ')).toThrow('demasiado breve')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     const resultado = await buscarLiteraturaMultifuente('estenosis mitral')
     expect(resultado.fuentes).toHaveLength(4)
