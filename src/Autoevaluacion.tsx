@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { db, type PreguntaEstudio, type TipoPreguntaEstudio } from './db'
+import { db, type IntentoPreguntaEstudio, type PreguntaEstudio, type TipoPreguntaEstudio } from './db'
 import { encontrarPalabrasClave, opcionEsCorrecta } from './evaluacion'
 
 const tipos: {id:TipoPreguntaEstudio;label:string}[] = [
@@ -89,7 +89,7 @@ export default function Autoevaluacion() {
     if(!esMultiple&&!respuesta.trim()){setAviso('Escribe tu respuesta antes de continuar.');return}
     const correcta=esMultiple?opcionEsCorrecta(seleccion,actual.respuestaCorrecta??''):false
     const claves=!esMultiple?encontrarPalabrasClave(respuesta,actual.palabrasClave??[]):[]
-    const estado=esMultiple?(correcta?'correcta':'requiere-revision'):'auto-revisada'
+    const estado:IntentoPreguntaEstudio['resultado']=esMultiple?(correcta?'correcta':'requiere-revision'):'auto-revisada'
     const textoRespuesta=esMultiple?actual.opciones?.find(x=>x.id===seleccion)?.texto??'':respuesta.trim()
     const intento={id:crypto.randomUUID(),respuesta:textoRespuesta,resultado:estado,coincidencias:claves,fecha:new Date().toISOString()}
     const actualizado:PreguntaEstudio={...actual,historial:[...(actual.historial??[]),intento],estado:esMultiple?(correcta?'resuelta':'en-revision'):'en-revision',modificada:new Date().toISOString()}
