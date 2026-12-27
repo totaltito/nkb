@@ -183,7 +183,7 @@ describe('leer copia de seguridad', () => {
       historial:[{id:'intento-1',respuesta:'Aumenta el paso',resultado:'requiere-revision' as const,coincidencias:[],fecha:'2026-12-27T10:00:00.000Z'}],
       creada:'2026-12-27T09:00:00.000Z',modificada:'2026-12-27T10:00:00.000Z',
     }
-    const caso = {id:'caso-evaluacion',titulo:'Caso mitral',contexto:'',objetivo:'',estado:'en-curso' as const,etapaActual:0,creada:'2026-12-27T08:00:00.000Z',modificada:'2026-12-27T08:00:00.000Z'}
+    const caso = {id:'caso-evaluacion',titulo:'Caso mitral',contexto:'',objetivo:'',estado:'en-curso' as const,etapaActual:1,creada:'2026-12-27T08:00:00.000Z',modificada:'2026-12-27T08:00:00.000Z'}
     const patologia = {id:'patologia-evaluacion',nombre:'Estenosis mitral',sistemaId:'cardiovascular',descripcion:'',nivelDesarrollo:'basico' as const,relaciones:[],creada:'2026-12-27T08:00:00.000Z',modificada:'2026-12-27T08:00:00.000Z'}
     const {zip}=await crearPaqueteRespaldo({
       fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],
