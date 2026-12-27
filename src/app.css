@@ -189,3 +189,64 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .study-question { grid-template-columns:minmax(0,1fr) minmax(130px,auto); align-items:center; }
 .study-question p { margin:0; }
 @media (max-width:520px) { .study-heading { flex-direction:column; } .study-question { grid-template-columns:1fr; } .study-inline { display:grid; } }
+
+
+/* Modelo cardiovascular interactivo */
+.cardiac-model{display:grid;gap:1rem;margin:1.25rem 0;padding:1rem;border:1px solid var(--border);border-radius:1rem;background:var(--surface-2)}
+.cardiac-model-heading{display:flex;justify-content:space-between;align-items:start;gap:.6rem}
+.cardiac-model-heading h3{margin:.1rem 0;font-size:1.2rem}
+.model-tag{flex:0 0 auto;padding:.35rem .6rem;border-radius:999px;background:var(--surface);color:var(--primary);font-size:.7rem;font-weight:700}
+.model-intro{margin:0;color:var(--text-muted);font-size:.88rem;line-height:1.55}
+.model-mode{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;padding:.25rem;border-radius:.8rem;background:var(--surface)}
+.model-mode button,.structure-buttons button{min-height:42px;padding:.55rem;border:1px solid transparent;border-radius:.65rem;background:transparent;color:var(--text);font-size:.78rem;font-weight:650}
+.model-mode button.selected,.structure-buttons button.selected{border-color:var(--primary);background:var(--surface-2);color:var(--primary)}
+.heart-diagram-wrap{padding:.7rem;border:1px solid var(--border);border-radius:.85rem;background:var(--surface);text-align:center}
+.heart-diagram{display:block;width:100%;max-height:290px;margin:auto}
+.diagram-chamber{stroke:var(--primary);stroke-width:2;fill:color-mix(in srgb,var(--primary) 13%,var(--surface))}
+.diagram-vessel{fill:none;stroke:#d36e72;stroke-width:8;stroke-linecap:round;opacity:.65}
+.diagram-septum{fill:none;stroke:var(--border);stroke-width:2}
+.diagram-valve{fill:none;stroke:#159b8b;stroke-width:5;stroke-linecap:round}
+.diagram-valve.narrow{stroke:#d18b31;stroke-width:7}
+.diagram-flow{fill:none;stroke:#159b8b;stroke-width:3;stroke-dasharray:5 4;animation:cardiac-flow 1s linear infinite}
+.diagram-flow.restricted{stroke:#d18b31;stroke-width:2;stroke-dasharray:2 5;animation-duration:1.8s}
+.diagram-label{fill:var(--text);font-size:10px;font-weight:700}
+.diagram-small-label{fill:var(--text-muted);font-size:8px}
+.diagram-warning-label{fill:#b7791f;font-size:9px;font-weight:700}
+@keyframes cardiac-flow{to{stroke-dashoffset:-18}}
+.diagram-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:.9rem;font-size:.68rem;color:var(--text-muted)}
+.diagram-legend span{display:flex;align-items:center;gap:.35rem}
+.diagram-legend i{display:inline-block;width:13px;height:5px;border-radius:5px}
+.legend-oxygen{background:#d36e72}.legend-flow{background:#159b8b}
+.diagram-caption{margin:.5rem 0 0;color:var(--text-muted);font-size:.65rem;line-height:1.4}
+.model-controls{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:.45rem}
+.model-controls .button{min-height:43px;padding:.45rem .3rem;font-size:.75rem}
+.model-options{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap}
+.model-options label{display:flex;align-items:center;gap:.4rem;font-size:.75rem}
+.model-options select{width:auto;min-height:36px;margin:0}
+.model-check input{width:17px;height:17px}
+.phase-progress{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.25rem}
+.phase-dot{display:grid;justify-items:center;gap:.3rem;min-width:0;padding:.4rem .1rem;border:1px solid var(--border);border-radius:.6rem;background:var(--surface);color:var(--text-muted)}
+.phase-dot span{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:var(--surface-2);font-size:.7rem;font-weight:750}
+.phase-dot small{font-size:.58rem;line-height:1.2;text-align:center;overflow-wrap:anywhere}
+.phase-dot.active{border-color:var(--primary);color:var(--primary);background:var(--surface-2)}
+.phase-dot.active span{background:var(--primary);color:white}
+.phase-explanation,.structure-explorer,.pathophysiology-note{display:grid;gap:.55rem;padding:.85rem;border:1px solid var(--border);border-radius:.8rem;background:var(--surface)}
+.phase-explanation .eyebrow{margin:0;font-size:.65rem}
+.phase-explanation h4,.structure-explorer h4,.pathophysiology-note h4{margin:0;font-size:1rem}
+.phase-explanation>p:not(.eyebrow),.structure-explorer>p,.pathophysiology-note p{margin:0;font-size:.82rem;line-height:1.55}
+.phase-facts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.phase-facts div{display:grid;gap:.25rem;padding:.6rem;border-radius:.6rem;background:var(--surface-2)}
+.phase-facts strong{font-size:.7rem;color:var(--primary)}
+.phase-facts span{font-size:.72rem;line-height:1.4}
+.structure-buttons{display:flex;gap:.35rem;overflow-x:auto;padding-bottom:.2rem}
+.structure-buttons button{flex:0 0 auto;border-color:var(--border);background:var(--surface-2)}
+.pathophysiology-note{border-left:4px solid #159b8b}
+.pathophysiology-note.altered{border-left-color:#d18b31}
+.pathophysiology-note small{font-size:.68rem;color:var(--text-muted);line-height:1.4}
+.model-references{padding:.8rem;border:1px solid var(--border);border-radius:.75rem;background:var(--surface);font-size:.78rem}
+.model-references summary{font-weight:700;cursor:pointer}
+.model-references li{margin:.5rem 0}
+.model-references p,.model-disclaimer{font-size:.7rem;line-height:1.45;color:var(--text-muted)}
+.model-disclaimer{margin:0}
+@media(max-width:420px){.cardiac-model{padding:.7rem;gap:.75rem}.cardiac-model-heading{flex-direction:column}.model-mode{grid-template-columns:1fr}.phase-dot small{font-size:.52rem}.model-controls{grid-template-columns:1fr 1.1fr 1fr}.phase-facts{grid-template-columns:1fr}.diagram-caption{font-size:.6rem}}
+@media(prefers-reduced-motion:reduce){.diagram-flow{animation:none}}
