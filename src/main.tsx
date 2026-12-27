@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import Articulos from './Articulos'
+import Casos from './Casos'
 import Fichas from './Fichas'
 import Inicio from './Inicio'
 import Respaldo from './Respaldo'
 import Papelera from './Papelera'
 
 const secciones = {
-  inicio: 'Inicio', fichas: 'Fichas', articulos: 'Artículos', papelera: 'Papelera', respaldo: 'Respaldo',
+  casos: 'Casos de estudio', inicio: 'Inicio', fichas: 'Fichas',
+  articulos: 'Artículos', papelera: 'Papelera', respaldo: 'Respaldo',
 } as const
 type Seccion = keyof typeof secciones
 
 function leer(): Seccion {
   const s = location.hash.slice(1)
-  return s in secciones ? (s as Seccion) : 'inicio'
+  return s in secciones ? (s as Seccion) : 'casos'
 }
 
 function App() {
@@ -40,6 +42,7 @@ function App() {
         ))}
       </nav>
 
+      {seccion === 'casos' && <Casos />}
       {seccion === 'inicio' && <Inicio />}
       <div hidden={seccion !== 'fichas'}>
         <Fichas key={restauraciones} visible={seccion === 'fichas'} />
