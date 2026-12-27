@@ -130,6 +130,18 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
     comparar:'Comparar artículos',relacionar:'Relacionar con otras patologías y enfermería',
     analizar:'Análisis crítico','crear-apuntes':'Proponer apuntes estructurados',
   }
+
+  async function copiarResumenOriginal(){
+    if(!articulo.resumen){setEstadoTraduccion('No hay resumen original disponible para copiar.');return}
+    try{await navigator.clipboard.writeText(articulo.resumen);setEstadoTraduccion('Resumen original copiado. Pégalo en el servicio de traducción que prefieras.')}
+    catch{setEstadoTraduccion('No se pudo copiar automáticamente. Selecciona y copia el resumen original desde la pestaña Fuente publicada.')}
+  }
+  function guardarTraduccion(){
+    if(!textoTraduccion.trim()){setEstadoTraduccion('Pega primero el texto traducido.');return}
+    const nueva:TraduccionResumen={texto:textoTraduccion.trim(),servicio:servicioTraduccion,fecha:new Date().toISOString()}
+    setTraduccion(nueva);setEstadoTraduccion('Traducción guardada por separado. El resumen original permanece intacto.')
+  }
+
   async function generarPromptIA(){
     const segundo=funcionIA==='comparar'&&articuloCompararId?await db.articulos.get(articuloCompararId):undefined
     const instrucciones:Record<FuncionAsistenteIA,string>={
