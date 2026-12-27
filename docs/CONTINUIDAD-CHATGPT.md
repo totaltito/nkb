@@ -289,3 +289,11 @@ La primera versión del tutorial se amplió dentro del mismo PR #62:
 - No se crea artículo ni PDF ficticio. La etapa de evidencia requiere una fuente real y verificable, añadida por el estudiante.
 - HEAD actualizado PR #62: `2ee2000cbd800f68f2bf70191595922b3f42c939`. CI de ese HEAD todavía no aparecía al registrar esta actualización; consultar antes de declararlo correcto.
 - La revisión manual de importación, edición y retirada sigue pendiente.
+
+
+### Corrección de compilación del tutorial
+- Una ejecución intermedia de CI para PR #62 falló en `tsc` por caracteres literales de salto de línea introducidos al editar `src/Tutorial.tsx`. Las pruebas unitarias sí pasaron (106/106).
+- Se corrigieron los caracteres en el import y en las declaraciones de estado.
+- HEAD actual PR #62: `8b49cfb18415cad074799b2b50cac348e0c4fe2c`.
+- GitHub Actions push #52122245884 estaba en ejecución y pull_request #52122251299 en cola al registrar este checkpoint. No declarar CI correcto hasta confirmar ambas ejecuciones.
+- PR #62 sigue en borrador y no se ha fusionado ni desplegado.
