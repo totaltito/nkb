@@ -13,6 +13,6 @@ La bitácora es un registro personal, breve y voluntario de las sesiones de apre
 
 ## Privacidad y respaldo
 
-Los registros se guardan en IndexedDB y quedan protegidos por el cifrado local de NKB. Se incluyen en el respaldo ZIP principal y se restauran sin sobrescribir registros existentes: ante un conflicto se conserva la versión del teléfono y se crea una versión alternativa de la copia.
+Los registros se guardan en IndexedDB y quedan protegidos por el cifrado local de NKB. Solo el identificador técnico de cada entrada permanece como índice; fecha, contenido, duración y vínculos se cifran. Se incluyen en el respaldo ZIP principal y se restauran sin sobrescribir registros existentes: ante un conflicto se conserva la versión del teléfono y se crea una versión alternativa de la copia.
 
 No registrar datos identificables de pacientes ni información clínica confidencial. La bitácora está destinada a reflexiones de aprendizaje, no a documentación asistencial.
