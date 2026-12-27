@@ -34,6 +34,8 @@ const nombresNivel: Record<Nivel, string> = { 'sin-evaluar': 'Sin evaluar', baja
 
 export default function BibliotecaCientifica({ visible = true }: { visible?: boolean }) {
   const [lista, setLista] = useState<Articulo[]>([])
+  const [patologias, setPatologias] = useState<{id:string;nombre:string}[]>([])
+  const [patologiasSeleccionadas, setPatologiasSeleccionadas] = useState<string[]>([])
   const [seleccion, setSeleccion] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [grupo, setGrupo] = useState<'todos' | Grupo>('todos')
@@ -49,7 +51,8 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
   const [gestion, setGestion] = useState(false)
 
   async function cargar() {
-    const datos = await db.articulos.toArray()
+    const [datos, temas] = await Promise.all([db.articulos.toArray(), db.patologias.toArray()])
+    setPatologias(temas.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(({id,nombre})=>({id,nombre})))
     setLista(datos.sort((a,b) => (b.anio || '').localeCompare(a.anio || '') || a.titulo.localeCompare(b.titulo, 'es')))
   }
   useEffect(() => { if (visible) void cargar() }, [visible])
@@ -69,6 +72,7 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
     setGruposSeleccionados(a.gruposBiblioteca ?? [])
     setAreasSeleccionadas(a.areas ?? [])
     setIntencionesSeleccionadas(a.intenciones ?? [])
+    void db.patologias.toArray().then(temas => setPatologiasSeleccionadas(temas.filter(p=>p.relaciones.some(r=>r.tipo==='articulo' && r.destinoId===a.id)).map(p=>p.id)))
     setAviso('')
   }
   function alternar<T extends string>(lista: T[], valor: T, set: (v:T[])=>void) {
@@ -76,11 +80,26 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
   }
   async function guardarClasificacion() {
     if (!actual) return
-    await db.articulos.put({
-      ...actual, gruposBiblioteca: gruposSeleccionados, areas: areasSeleccionadas,
-      intenciones: intencionesSeleccionadas, evaluacion, modificada: new Date().toISOString(),
+    await db.transaction('rw', db.articulos, db.patologias, async () => {
+      await db.articulos.put({
+        ...actual, gruposBiblioteca: gruposSeleccionados, areas: areasSeleccionadas,
+        intenciones: intencionesSeleccionadas, evaluacion, modificada: new Date().toISOString(),
+      })
+      const temas = await db.patologias.toArray()
+      for (const p of temas) {
+        const existentes = p.relaciones.filter(r => !(r.tipo === 'articulo' && r.destinoId === actual.id))
+        const estaba = p.relaciones.some(r => r.tipo === 'articulo' && r.destinoId === actual.id)
+        const debeEstar = patologiasSeleccionadas.includes(p.id)
+        if (debeEstar && !estaba) existentes.push({
+          id: crypto.randomUUID(), tipo: 'articulo', destinoId: actual.id,
+          etiqueta: actual.titulo, origen: 'manual', verificacion: 'pendiente',
+        })
+        if (existentes.length !== p.relaciones.length || debeEstar !== estaba) {
+          await db.patologias.put({ ...p, relaciones: existentes, modificada: new Date().toISOString() })
+        }
+      }
     })
-    setAviso('Clasificación y evaluación guardadas. No se modificó el contenido original del artículo.')
+    setAviso('Clasificación, evaluación y vínculos guardados. Las relaciones nuevas quedan pendientes de verificar; el contenido original no se modificó.')
     await cargar()
   }
   async function guardarEvaluacion() { await guardarClasificacion() }
@@ -129,6 +148,8 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
         {grupos.map(g=><label className="check-row" key={g.id}><input type="checkbox" checked={gruposSeleccionados.includes(g.id)} onChange={()=>alternar(gruposSeleccionados,g.id,setGruposSeleccionados)} />{g.nombre}</label>)}
         <h4>Áreas</h4>{areas.map(x=><label className="check-row" key={x.id}><input type="checkbox" checked={areasSeleccionadas.includes(x.id)} onChange={()=>alternar(areasSeleccionadas,x.id,setAreasSeleccionadas)} />{x.nombre}</label>)}
         <h4>Intenciones</h4>{intenciones.map(x=><label className="check-row" key={x.id}><input type="checkbox" checked={intencionesSeleccionadas.includes(x.id)} onChange={()=>alternar(intencionesSeleccionadas,x.id,setIntencionesSeleccionadas)} />{x.nombre}</label>)}
+        <h4>Patologías relacionadas</h4><p className="muted">Puedes vincular un artículo con varias patologías. Los vínculos nuevos quedan pendientes de verificar.</p>
+        {patologias.map(p=><label className="check-row" key={p.id}><input type="checkbox" checked={patologiasSeleccionadas.includes(p.id)} onChange={()=>alternar(patologiasSeleccionadas,p.id,setPatologiasSeleccionadas)} />{p.nombre}</label>)}
         <h4>Evaluación independiente</h4><p className="muted">No se calcula una puntuación global. Cada criterio necesita una valoración y puede incluir su razón.</p>
         {criterios.map(c=><div className="criterion" key={c.id}><strong>{c.nombre}</strong><select value={evaluacion[c.id]?.nivel ?? 'sin-evaluar'} onChange={e=>setEvaluacion(v=>({...v,[c.id]:{...v[c.id],nivel:e.target.value as Nivel}}))}>{Object.entries(nombresNivel).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select><textarea rows={2} value={evaluacion[c.id]?.razon ?? ''} onChange={e=>setEvaluacion(v=>({...v,[c.id]:{...v[c.id],razon:e.target.value}}))} placeholder="Razón de esta valoración (opcional)" /></div>)}
         <button className="button button-primary" onClick={()=>void guardarEvaluacion()}>Guardar clasificación y evaluación</button>
