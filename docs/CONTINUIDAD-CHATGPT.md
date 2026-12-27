@@ -491,3 +491,27 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 2. Reintentar la integración temporal cuando exista un entorno con acceso GitHub, sin cambiar las ramas originales.
 3. Seguir revisando el recorrido educativo y corregir solo defectos concretos; no ampliar módulos por razones tecnológicas.
 4. No marcar PR como listos, fusionar ni desplegar sin autorización expresa del usuario.
+
+
+## 24. Revisión de PR de Dependabot #65–#68 (27-12-2026)
+
+### Resultados CI
+- PR #65 `fake-indexeddb 6.0.0 → 6.2.9`: push #726 y pull_request #727 terminaron `success`.
+- PR #66 `react 18.3.1 → 19.3.1` y `@types/react 18.3.12 → 19.3.4`: push #728 y pull_request #729 terminaron `failure` durante `npm ci`; no llegaron a ejecutarse pruebas ni compilación.
+- PR #67 `tslib 2.8.1 → 2.9.1`: push #730 y pull_request #731 terminaron `success`.
+- PR #68 `vite-plugin-pwa 0.21.1 → 2.0.0`: push #732 y pull_request #733 terminaron `success`.
+
+### Hallazgo bloqueante en PR #66
+- El manifiesto actualiza `react` a 19.3.1 pero deja `react-dom` en 18.3.1. El log de npm es explícito: `react-dom@18.3.1` declara peer `react@^18.3.1`, incompatible con React 19.3.1; `npm ci` termina con `ERESOLVE`.
+- También conserva `@types/react-dom` 18.3.1 junto con `@types/react` 19.3.4. Para una migración real a React 19 se deben actualizar en conjunto `react`, `react-dom`, `@types/react` y `@types/react-dom`, y revisar compatibilidad de dependencias y tipos antes de aceptar el cambio.
+- No usar `--force` ni `--legacy-peer-deps` como solución: ocultaría el desajuste de versiones. PR #66 no está listo para integrar.
+
+### Consideraciones para los otros PR
+- PR #65: actualización de una dependencia de pruebas (fake-indexeddb); CI verde. La integración conjunta debe volver a ejecutar pruebas.
+- PR #67: actualización puntual de tslib; CI verde.
+- PR #68: actualización mayor de vite-plugin-pwa a 2.0.0; CI verde con Node 22 y Vite 6.4.6, versiones aceptadas por los metadatos de la dependencia. Aun así, antes de integrar comprobar en navegador instalación/actualización de la PWA, precache, navegación offline y recuperación de nuevas versiones; el build no demuestra esos comportamientos.
+
+### Decisión
+- PR #65, #67 y #68 son candidatos a revisión de integración, no aprobaciones automáticas. PR #68 requiere además comprobación funcional de PWA.
+- PR #66 debe corregirse en su rama Dependabot con el conjunto coherente de versiones React/React DOM y tipos, o mantenerse sin integrar.
+- Los PR #59–#68 permanecen abiertos y no fusionados. No se ha modificado `main`, no se ha desplegado y no se ha alterado ningún PR de Dependabot.
