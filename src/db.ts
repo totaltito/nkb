@@ -138,6 +138,8 @@ export type PreguntaEstudio = {
   casoId?: string
   patologiaId?: string
   historial?: IntentoPreguntaEstudio[]
+  intervaloDias?: number
+  proximaRevision?: string
   creada: string
   modificada: string
 }
