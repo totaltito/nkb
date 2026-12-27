@@ -90,7 +90,7 @@ async function actual() {
 export async function crearPaqueteRespaldo(
   todo: {
     fichas: Ficha[]; articulos: Articulo[]; papelera: RegistroPapelera[];
-    afirmaciones: Afirmacion[]; casos: Caso[]; preguntas: PreguntaCaso[];
+    afirmaciones: Afirmacion[]; casos?: Caso[]; preguntas?: PreguntaCaso[];
   },
   fecha = new Date().toISOString(),
 ) {
@@ -103,7 +103,7 @@ export async function crearPaqueteRespaldo(
     conteos: {
       fichas: todo.fichas.length, articulos: todo.articulos.length,
       papelera: todo.papelera.length, afirmaciones: todo.afirmaciones.length,
-      casos: todo.casos.length, preguntas: todo.preguntas.length,
+      casos: completo.casos.length, preguntas: completo.preguntas.length,
     },
     archivos: { 'datos.json': await huella(datos) },
   }
@@ -292,7 +292,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       const casosActuales = await db.casos.toArray()
       const idsCasos = new Set(casosActuales.map((c) => c.id))
       const casosNuevos: Caso[] = []
-      for (const c of copia.casos) {
+      for (const c of copia.casos ?? []) {
         if (!idsCasos.has(c.id)) { casosNuevos.push(c); idsCasos.add(c.id) }
       }
       await db.casos.bulkAdd(casosNuevos)
@@ -301,7 +301,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       const idsPreguntas = new Set(preguntasActuales.map((p) => p.id))
       const casosDisponibles = new Set([...casosActuales, ...casosNuevos].map((c) => c.id))
       const preguntasNuevas: PreguntaCaso[] = []
-      for (const p of copia.preguntas) {
+      for (const p of copia.preguntas ?? []) {
         if (!idsPreguntas.has(p.id) && casosDisponibles.has(p.casoId)) {
           preguntasNuevas.push(p); idsPreguntas.add(p.id)
         }
@@ -315,7 +315,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
         versionesGuardadas: nuevosUnicos.size,
         afirmacionesNuevas: nuevasAfirmaciones.length,
         casosNuevos: casosNuevos.length,
-        casosEnConflicto: copia.casos.length - casosNuevos.length,
+        casosEnConflicto: (copia.casos ?? []).length - casosNuevos.length,
         preguntasNuevas: preguntasNuevas.length,
       }
     },
