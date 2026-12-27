@@ -686,3 +686,15 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 - #64 requiere confirmar SciELO desde navegador normal o decidir mantener la fuente como experimental/no habilitada.
 - No fusionar PRs, cerrar PRs, modificar `main` ni desplegar sin autorización expresa.
 - No se ha modificado `main`, no se ha fusionado ningún PR y no se ha desplegado.
+
+
+## 32. Cierre de la verificación documental de esta etapa (27-12-2026)
+
+- La actualización de la sección 31 quedó en el commit `39cb8675ef49e38b611cb6f680ca4014b2163eff` de la rama de documentación.
+- GitHub Actions push #808 (run id `52184058475`) y pull_request #809 (run id `52184062774`) finalizaron `success` para ese commit.
+- PR #59 continúa abierto, en borrador, mergeable y sin fusionar.
+- Se reexaminaron los patches de #65 y #67: ambos se limitan a actualizar la versión directa y su entrada/resolución en package-lock; no contienen cambios de aplicación. CI individual verde y smoke integrado verde. Son candidatos de bajo riesgo, no se fusionaron.
+- Se reexaminó #68: actualiza vite-plugin-pwa 0.21.1 a 2.0.0, Workbox de 7.3.x a 7.4.1 y eleva Node mínimo del plugin a 20.19.0. El runner usa Node 22 y el smoke PWA pasa. Persisten hallazgos moderados en dependencias de build. La alternativa 1.1.0 probada en runner no elimina todo el riesgo; no aplicar override/downgrade sin lockfile reproducible y verificación completa.
+- Investigación de advisories: los reportes públicos identifican glob y minimatch transitivos en workbox-build 7.4.1; el upstream Workbox tiene seguimiento abierto sobre sus rangos de dependencias. No se aplicó workaround no verificado. Referencias: https://github.com/GoogleChrome/workbox/issues/3599 y https://github.com/GoogleChrome/workbox/issues/3580.
+- La etapa de auditoría automatizada y documentación queda cerrada: CI documental verde, integración automatizada verde, riesgos y pruebas manuales restantes registrados. La etapa de integración/publicación del producto **no** queda cerrada: requiere autorización expresa para merge/deploy y comprobaciones manuales de dispositivo, accesibilidad y SciELO.
+- Sin cambios en `main`; no se fusionó ni cerró ningún PR; no se desplegó.
