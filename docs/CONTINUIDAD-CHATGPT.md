@@ -544,16 +544,17 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 
 ### PWA: service worker y navegación offline
 - Se amplió el PR temporal #69 con un smoke test automatizado usando Chromium/Playwright 1.58 en runner Ubuntu 24.04 y el build integrado de #59–#65, #67 y #68.
-- HEAD de QA: 620bb295b85e84d06e2d7c09db15195ee303e1b4.
-- GitHub Actions push #784 (run id 52181130299) y pull_request #785 (run id 52181135346) terminaron success.
-- Evidencia del navegador:
-  - service worker activo;
-  - scope: http://127.0.0.1:4173/nkb/;
-  - script: http://127.0.0.1:4173/nkb/sw.js;
-  - recarga con el contexto offline: HTTP 200;
-  - contenido de la aplicación visible;
-  - cero errores JavaScript de página.
-- Esto confirma el arranque del service worker y la recuperación del shell de la aplicación sin red en un navegador Chromium de runner. No sustituye la prueba de instalación/actualización real en Android/iOS, recuperación de versiones nuevas, permisos ni comportamiento específico de cada navegador/dispositivo.
+- HEAD de QA: 6d8b6038e04bfdbe121f1ef17c6a464b64bf3aa0.
+- GitHub Actions push #790 (run id 52181667577) y pull_request #791 (run id 52181674397) terminaron success.
+- Recorrido automatizado completado en Chromium:
+  - creación y desbloqueo de biblioteca cifrada;
+  - mostrar y ocultar contraseña;
+  - abrir tutorial, añadir y retirar datos de demostración;
+  - búsqueda global del artículo y apertura de su entorno de estudio;
+  - retomar el artículo desde la tarjeta de Inicio con el entorno de estudio abierto;
+  - recarga sin conexión y nuevo desbloqueo de la biblioteca local.
+- Evidencia PWA: service worker activo; scope http://127.0.0.1:4173/nkb/; script http://127.0.0.1:4173/nkb/sw.js; recarga offline HTTP 200; contenido visible; cero errores JavaScript.
+- Esto valida el flujo principal integrado en Chromium de runner. No sustituye instalación/actualización real en Android/iOS, recuperación de versiones nuevas, permisos ni comportamiento específico de cada navegador/dispositivo.
 
 ### SciELO: resultado no concluyente por protección anti-bot
 - Desde el runner de GitHub Actions, la consulta RSS de prueba a search.scielo.org respondió HTTP 403 y devolvió HTML de desafío Bunny Shield, no XML/RSS.
