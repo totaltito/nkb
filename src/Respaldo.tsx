@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { ErrorCopia, exportar, leerCopia, planificar, restaurar } from './respaldo'
+import {
+  abrirVentanaImpresion, descargarZipMarkdown, htmlImpresion,
+  leerBibliotecaExportable, mostrarImpresion,
+} from './exportacion'
 import { campo } from './estilos'
 
 type Vista = {
@@ -28,6 +32,32 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     } catch {
       setAviso('No se pudo crear la copia.')
     }
+  }
+
+  async function exportarMarkdown() {
+    try {
+      const todo = await leerBibliotecaExportable()
+      descargarZipMarkdown(todo)
+      setAviso(`Documentos Markdown preparados: ${todo.fichas.length} fichas y ${todo.articulos.length} artículos. El ZIP contiene archivos separados.`)
+    } catch {
+      setAviso('No se pudieron preparar los documentos Markdown.')
+    }
+  }
+
+  function exportarPdf() {
+    const ventana = abrirVentanaImpresion()
+    if (!ventana) {
+      setAviso('Chrome bloqueó la ventana. Permite las ventanas emergentes para NKB e inténtalo otra vez.')
+      return
+    }
+    setAviso('Preparando el documento para imprimir o guardar como PDF…')
+    void leerBibliotecaExportable().then((todo) => {
+      mostrarImpresion(ventana, htmlImpresion(todo))
+      setAviso('Documento abierto. En la impresión de Chrome, elige «Guardar como PDF».')
+    }).catch(() => {
+      ventana.close()
+      setAviso('No se pudo preparar el documento PDF.')
+    })
   }
 
   async function alElegir(archivo?: File) {
@@ -64,12 +94,18 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   return (
     <section>
       <h2>Copia de seguridad</h2>
-      <button style={campo} onClick={alExportar}>Exportar biblioteca</button>
+      <p>Este ZIP es el respaldo principal: permite recuperar la biblioteca dentro de NKB.</p>
+      <button style={campo} onClick={alExportar}>Exportar biblioteca (ZIP de recuperación)</button>
       <label>
         Restaurar desde un ZIP
         <input style={campo} type="file" accept=".zip"
           onChange={(e) => { alElegir(e.target.files?.[0]); e.target.value = '' }} />
       </label>
+
+      <h2>Documentos para consultar y conservar</h2>
+      <p>Estas copias no reemplazan el ZIP de recuperación. Se generan en el teléfono y no necesitan Internet.</p>
+      <button style={campo} onClick={exportarPdf}>Preparar PDF de toda la biblioteca</button>
+      <button style={campo} onClick={exportarMarkdown}>Exportar biblioteca en Markdown (ZIP con archivos separados)</button>
       <p role="status">{aviso}</p>
 
       {vista && (
