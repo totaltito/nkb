@@ -19,7 +19,19 @@ const esquemaFicha = z.object({ ...comun, titulo: z.string(), contenido: z.strin
 const textos = Object.fromEntries(
   camposArticulo.map(([k]) => [k, z.string()]),
 ) as Record<CampoArticulo, z.ZodString>
-const esquemaArticulo = z.object({ ...comun, ...textos, resumen: z.string().optional(), preguntasRelacionadas: z.array(z.string()).optional() })
+const esquemaCriterio = z.object({ nivel: z.enum(['sin-evaluar','baja','media','alta']), razon: z.string() })
+const esquemaEvaluacion = z.object({
+  pertinencia: esquemaCriterio, aporteEducativo: esquemaCriterio,
+  calidadMetodologica: esquemaCriterio, actualidad: esquemaCriterio,
+  aplicabilidadClinica: esquemaCriterio,
+})
+const esquemaArticulo = z.object({
+  ...comun, ...textos, resumen: z.string().optional(), preguntasRelacionadas: z.array(z.string()).optional(),
+  gruposBiblioteca: z.array(z.enum(['fundamental','reciente','clinica'])).optional(),
+  areas: z.array(z.enum(['fisiologia','fisiopatologia','manifestaciones','diagnostico','tratamiento','farmacologia','enfermeria'])).optional(),
+  intenciones: z.array(z.enum(['fundamentos','mecanismo','reciente','comparar','guias','estudios','casos'])).optional(),
+  evaluacion: esquemaEvaluacion.optional(),
+})
 const esquemaCaso = z.object({
   id: z.string().min(1), titulo: z.string(), contexto: z.string(), objetivo: z.string(),
   estado: z.enum(['en-curso', 'pausado', 'completado']),
@@ -45,7 +57,7 @@ const esquemaSistemaPatologias = z.object({ id:z.string(), nombre:z.string(), or
 const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
-  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8)]),
+  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9)]),
   fecha: z.string(),
   conteos: z.object({
     fichas: z.number(),
@@ -108,7 +120,7 @@ export async function crearPaqueteRespaldo(
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 8,
+    versionEsquema: 9,
     fecha,
     conteos: {
       fichas: todo.fichas.length, articulos: todo.articulos.length,
