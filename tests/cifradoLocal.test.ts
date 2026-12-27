@@ -93,7 +93,7 @@ describe('cifrado local de NKB', () => {
   })
 
 
-  it('migra registros existentes sin cifrar y no los borra si se intenta abrir con otra clave', async () => {
+  it('migra registros y PDF antiguos antes de cifrarlos, y rechaza una clave incorrecta sin borrar datos', async () => {
     const nombre = 'nkb-cifrado-migracion-test'
     const original = {
       id: 'ficha-antigua',
@@ -101,21 +101,53 @@ describe('cifrado local de NKB', () => {
       titulo: 'Ficha previa a la protección',
       contenido: 'Este texto debe conservarse durante la migración.',
     }
+    const pdfAnterior = new Blob(['%PDF-1.4\\nPDF antiguo'], { type: 'application/pdf' })
+    const documentoPdf = {
+      id: 'pdf-antiguo',
+      titulo: 'Documento anterior',
+      nombreArchivo: 'anterior.pdf',
+      mime: 'application/pdf',
+      tamano: pdfAnterior.size,
+      contenido: pdfAnterior,
+      articuloId: 'articulo-antiguo',
+      marcadores: [],
+      anotaciones: [],
+      creada: '2026-12-27T09:00:00.000Z',
+      modificada: '2026-12-27T10:00:00.000Z',
+    }
+    const esquema = { fichas: 'id, modificada', documentosPdf: 'id, articuloId, modificada' }
     const antigua = new Dexie(nombre)
-    antigua.version(1).stores({ fichas: 'id, modificada' })
+    antigua.version(1).stores(esquema)
     await antigua.open()
     await antigua.table('fichas').put(original)
+    await antigua.table('documentosPdf').put(documentoPdf)
     antigua.close()
 
     const clave = new Uint8Array(32).fill(81)
     const protegida = new Dexie(nombre)
-    applyEncryptionMiddleware(protegida, clave, { fichas: NON_INDEXED_FIELDS }, async () => {
+    applyEncryptionMiddleware(protegida, clave, {
+      fichas: NON_INDEXED_FIELDS,
+      documentosPdf: NON_INDEXED_FIELDS,
+    }, async () => {
       throw new Error('Clave incorrecta: no se borran datos.')
     })
-    protegida.version(1).stores({ fichas: 'id, modificada' })
-    protegida.version(2).stores({})
+    protegida.version(1).stores(esquema)
+    protegida.version(2).stores({}).upgrade(async (tx) => {
+      const documentos = await tx.table('documentosPdf').toArray()
+      for (const documento of documentos) {
+        if (documento.contenido instanceof Blob) {
+          await tx.table('documentosPdf').put({
+            ...documento,
+            contenido: new Uint8Array(await documento.contenido.arrayBuffer()),
+          })
+        }
+      }
+    })
     await protegida.open()
     expect(await protegida.table('fichas').get(original.id)).toEqual(original)
+    const pdfLeido = await protegida.table('documentosPdf').get(documentoPdf.id)
+    expect(pdfLeido.contenido).toBeInstanceOf(Uint8Array)
+    expect(await new Blob([pdfLeido.contenido]).text()).toContain('PDF antiguo')
 
     const conexion = await new Promise<IDBDatabase>((resolve, reject) => {
       const solicitud = indexedDB.open(nombre)
@@ -127,21 +159,32 @@ describe('cifrado local de NKB', () => {
       solicitud.onsuccess = () => resolve(solicitud.result)
       solicitud.onerror = () => reject(solicitud.error)
     })
+    const pdfAlmacenado = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const solicitud = conexion.transaction('documentosPdf', 'readonly').objectStore('documentosPdf').get(documentoPdf.id)
+      solicitud.onsuccess = () => resolve(solicitud.result)
+      solicitud.onerror = () => reject(solicitud.error)
+    })
     conexion.close()
     expect(almacenado.titulo).toBeUndefined()
     expect(almacenado.contenido).toBeUndefined()
     expect(almacenado.__encryptedData).toBeInstanceOf(Uint8Array)
+    expect(pdfAlmacenado.titulo).toBeUndefined()
+    expect(pdfAlmacenado.nombreArchivo).toBeUndefined()
+    expect(pdfAlmacenado.contenido).toBeUndefined()
+    expect(pdfAlmacenado.__encryptedData).toBeInstanceOf(Uint8Array)
 
     const claveIncorrecta = new Dexie(nombre)
-    applyEncryptionMiddleware(claveIncorrecta, new Uint8Array(32).fill(12), { fichas: NON_INDEXED_FIELDS }, async () => {
+    applyEncryptionMiddleware(claveIncorrecta, new Uint8Array(32).fill(12), {
+      fichas: NON_INDEXED_FIELDS,
+      documentosPdf: NON_INDEXED_FIELDS,
+    }, async () => {
       throw new Error('Clave incorrecta: no se borran datos.')
     })
-    claveIncorrecta.version(1).stores({ fichas: 'id, modificada' })
-    claveIncorrecta.version(2).stores({})
+    claveIncorrecta.version(1).stores(esquema)
+    claveIncorrecta.version(2).stores({}).upgrade(async () => {})
     await expect(claveIncorrecta.open()).rejects.toThrow()
     expect(await protegida.table('fichas').get(original.id)).toEqual(original)
     protegida.close()
     claveIncorrecta.close()
   })
-
 })
