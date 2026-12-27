@@ -218,3 +218,22 @@ No hay archivos estáticos de imagen/GIF identificados que deban retirarse. No c
 3. Mantener PR #59, #60 y #61 en borrador hasta revisión y autorización expresa. No fusionar ni desplegar.
 4. Continuar la auditoría de experiencia priorizando que la búsqueda, la lectura, las relaciones, la autoevaluación y la continuidad permitan estudiar con menos pasos. Ampliar el acceso directo a otros tipos de resultados solo si la implementación mantiene un alcance pequeño y verificable.
 5. No añadir simuladores ni infraestructura de imágenes/GIF por defecto. Cada mejora debe justificar cómo facilita encontrar, comprender, relacionar, aprender o retomar el estudio.
+
+
+## 13. Mejora de continuidad del estudio desde Inicio (27-12-2026)
+
+PR #61 se amplió para aprovechar el guardado automático que ya existe en `EstudioArticulo`:
+- Inicio consulta los registros locales de estudio y localiza el artículo existente con modificación más reciente.
+- La tarjeta «Retomar tu aprendizaje» muestra el título, la sección y el punto aproximado de lectura.
+- Al seleccionarla, navega a Biblioteca científica, abre el artículo y muestra directamente el Entorno de estudio. El entorno recupera su sección y punto de lectura guardados.
+- Si no existe un artículo estudiado válido, se conserva el acceso anterior a casos y preguntas.
+- No se añade tabla, migración ni servicio remoto; se reutilizan los registros locales existentes.
+- El porcentaje es un punto aproximado de lectura controlado por el usuario, no una medición automática del contenido leído.
+
+HEAD actual PR #61: `5a7593afac3941b1137912297affcc1fcd4d6ff8`.
+- GitHub Actions push #649 terminó correctamente: instalación, pruebas y compilación.
+- GitHub Actions pull_request #650 estaba en ejecución al registrar este checkpoint.
+- PR #61 permanece abierto, en borrador y sin fusionar. La validación manual de navegación y recuperación de estado sigue pendiente.
+- No hay cambios en `main` ni nuevo despliegue.
+
+Criterio de continuidad: no añadir una función genérica de historial de sesiones. La tarjeta actual debe resolver el caso concreto de retomar la lectura sin duplicar datos ni añadir pantallas.
