@@ -225,27 +225,60 @@ function App() {
 
 const CLAVE_CONFIG_CIFRADO = 'nkb-cifrado-local-v1'
 type ConfigCifrado = { version: 1; sal: string }
+type EstadoConfigCifrado = { config: ConfigCifrado | null; error: string }
 
-function leerConfigCifrado(): ConfigCifrado | null {
+function leerConfigCifrado(): EstadoConfigCifrado {
   try {
     const valor = localStorage.getItem(CLAVE_CONFIG_CIFRADO)
-    if (!valor) return null
+    if (!valor) return { config: null, error: '' }
     const config = JSON.parse(valor) as ConfigCifrado
-    if (config.version !== 1 || typeof config.sal !== 'string') return null
+    if (config.version !== 1 || typeof config.sal !== 'string') {
+      return { config: null, error: 'La configuración de cifrado está dañada. No se crearán claves nuevas ni se modificarán tus datos.' }
+    }
     desdeHexadecimal(config.sal)
-    return config
+    return { config, error: '' }
   } catch {
-    return null
+    return { config: null, error: 'No se pudo leer la configuración de cifrado. No se modificarán tus datos.' }
   }
 }
 
 function AccesoCifrado({ children }: { children: ReactNode }) {
-  const [config] = useState<ConfigCifrado | null>(() => leerConfigCifrado())
+  const [estadoInicial] = useState<EstadoConfigCifrado>(() => leerConfigCifrado())
+  const config = estadoInicial.config
   const [password, setPassword] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(estadoInicial.error)
   const [cargando, setCargando] = useState(false)
   const [listo, setListo] = useState(false)
+  const [verificando, setVerificando] = useState(!config && !estadoInicial.error)
+  const [cifradoSinConfig, setCifradoSinConfig] = useState(false)
+
+  useEffect(() => {
+    if (config || estadoInicial.error) return
+    let activo = true
+    try {
+      const solicitud = indexedDB.open('nkb')
+      solicitud.onsuccess = () => {
+        const existente = solicitud.result
+        const protegido = existente.objectStoreNames.contains('_encryptionSettings')
+        existente.close()
+        if (activo) {
+          setCifradoSinConfig(protegido)
+          setVerificando(false)
+        }
+      }
+      solicitud.onerror = () => {
+        if (activo) {
+          setError('No se pudo comprobar el almacenamiento local. No se cambiará ningún dato.')
+          setVerificando(false)
+        }
+      }
+    } catch {
+      setError('Este navegador no permite comprobar el almacenamiento local.')
+      setVerificando(false)
+    }
+    return () => { activo = false }
+  }, [config, estadoInicial.error])
 
   async function desbloquear() {
     setError('')
@@ -261,16 +294,13 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
     try {
       const sal = config ? desdeHexadecimal(config.sal) : crearSalCifrado()
       const nuevaConfig: ConfigCifrado = { version: 1, sal: aHexadecimal(sal) }
-      if (!config) {
-        // La sal no es secreta; se conserva para poder derivar la misma clave al volver.
-        localStorage.setItem(CLAVE_CONFIG_CIFRADO, JSON.stringify(nuevaConfig))
-      }
+      if (!config) localStorage.setItem(CLAVE_CONFIG_CIFRADO, JSON.stringify(nuevaConfig))
       const clave = await derivarClaveCifrado(password, sal)
       activarClaveCifrado(clave)
       await db.open()
       setListo(true)
     } catch {
-      setError('No se pudo abrir la biblioteca. Puede que la contraseña no sea correcta. No se borraron intencionalmente tus datos. Recarga la página para volver a intentarlo y comprueba la contraseña.')
+      setError('No se pudo abrir la biblioteca. Comprueba la contraseña. No se borró intencionalmente ningún dato. Recarga NKB para volver a intentarlo.')
     } finally {
       setCargando(false)
       setPassword('')
@@ -286,26 +316,33 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
         <span className="brand-mark">N</span>
         <p className="eyebrow">PROTECCIÓN DE TU BIBLIOTECA</p>
         <h1>{config ? 'Desbloquear NKB' : 'Protege tus datos locales'}</h1>
-        <p>{config
-          ? 'Introduce tu contraseña maestra para descifrar tu biblioteca en este dispositivo.'
-          : 'Crea una contraseña maestra para cifrar tus apuntes, fichas, artículos guardados, preguntas y documentos PDF en este teléfono.'}</p>
-        {!config && <p className="encryption-warning">Si esta biblioteca ya estaba cifrada, introduce la contraseña que usabas. No crees una nueva. La contraseña no se guarda ni se envía a Internet.</p>}
-        <label>Contraseña maestra
-          <input type="password" autoComplete={config ? 'current-password' : 'new-password'} value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && config)void desbloquear()}} placeholder="Mínimo 12 caracteres" />
-        </label>
-        {!config && <label>Repetir contraseña
-          <input type="password" autoComplete="new-password" value={confirmacion} onChange={e=>setConfirmacion(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="Repite la contraseña" />
-        </label>}
-        <button className="button button-primary" disabled={cargando} onClick={()=>void desbloquear()}>{cargando ? 'Protegiendo y abriendo…' : config ? 'Desbloquear biblioteca' : 'Cifrar y proteger mi biblioteca'}</button>
+        {verificando
+          ? <p>Comprobando el almacenamiento de este dispositivo…</p>
+          : cifradoSinConfig
+            ? <div className="encryption-warning"><strong>No se encuentra la clave de esta biblioteca</strong><p>El almacenamiento indica que NKB ya fue cifrada, pero falta la sal necesaria para derivar la contraseña. No crees una clave nueva ni borres los datos del sitio. Si tienes una copia de seguridad, podrás recuperarla en un almacenamiento nuevo.</p></div>
+            : <p>{config
+              ? 'Introduce tu contraseña maestra para descifrar la biblioteca en este dispositivo.'
+              : 'Crea una contraseña maestra para cifrar tus apuntes, fichas, artículos guardados, preguntas y documentos PDF en este teléfono.'}</p>}
+        {!config && !cifradoSinConfig && !verificando && <p className="encryption-warning">Si esta biblioteca ya estaba cifrada, introduce la contraseña que usabas. No crees una nueva. La contraseña no se guarda ni se envía a Internet.</p>}
+        {!cifradoSinConfig && !verificando && <>
+          <label>Contraseña maestra
+            <input type="password" autoComplete={config ? 'current-password' : 'new-password'} value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && config)void desbloquear()}} placeholder="Mínimo 12 caracteres" />
+          </label>
+          {!config && <label>Repetir contraseña
+            <input type="password" autoComplete="new-password" value={confirmacion} onChange={e=>setConfirmacion(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="Repite la contraseña" />
+          </label>}
+          <button className="button button-primary" disabled={cargando} onClick={()=>void desbloquear()}>{cargando ? 'Protegiendo y abriendo…' : config ? 'Desbloquear biblioteca' : 'Cifrar y proteger mi biblioteca'}</button>
+        </>}
         <p role="alert">{error}</p>
+        {error && <button className="button button-secondary" onClick={()=>location.reload()}>Recargar e intentar de nuevo</button>}
         <div className="encryption-warning">
           <strong>Muy importante</strong>
           <p>Si olvidas esta contraseña, NKB no puede recuperarla. La biblioteca cifrada no podrá abrirse sin ella. Guárdala en un lugar seguro y conserva copias de seguridad protegidas con contraseña.</p>
-          <p>El cifrado se realiza en este dispositivo. No se envía tu biblioteca a GitHub ni a ningún servidor.</p>
+          <p>No borres los datos del sitio en Chrome: ahí se conserva la sal necesaria para derivar tu clave. El cifrado se realiza en este dispositivo; tu biblioteca no se envía a GitHub ni a ningún servidor.</p>
         </div>
       </section>
     </main>
   )
 }
 
-\ncreateRoot(document.getElementById('root')!).render(<AccesoCifrado><App /></AccesoCifrado>)
+createRoot(document.getElementById('root')!).render(<AccesoCifrado><App /></AccesoCifrado>)
