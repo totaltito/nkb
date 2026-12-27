@@ -15,7 +15,8 @@ async function crearArchivo(
   const conteos: Record<string, number> = { fichas: datos.fichas.length }
   if (versionEsquema >= 2) conteos.articulos = datos.articulos?.length ?? 0
   if (versionEsquema >= 3) conteos.papelera = datos.papelera?.length ?? 0
-  if (versionEsquema >= 4) conteos.afirmaciones = datos.afirmaciones?.length ?? 0\n  if (versionEsquema >= 5) { conteos.casos = datos.casos?.length ?? 0; conteos.preguntas = datos.preguntas?.length ?? 0 }
+  if (versionEsquema >= 4) conteos.afirmaciones = datos.afirmaciones?.length ?? 0
+  if (versionEsquema >= 5) { conteos.casos = datos.casos?.length ?? 0; conteos.preguntas = datos.preguntas?.length ?? 0 }
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
