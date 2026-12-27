@@ -234,7 +234,6 @@ export default function Casos() {
         await db.articulos.put({ ...existente, preguntasRelacionadas: [...new Set([...(existente.preguntasRelacionadas ?? []), preguntaBusqueda.id])], modificada: ahora })
         setAvisoLiteratura('El artículo ya estaba en tu biblioteca; se vinculó a esta pregunta.')
       } else {
-        const campos = Object.fromEntries(categorias.map(() => []))
         const registro = {
           id: crypto.randomUUID(), origen: 'articulo' as const, estado: 'pendiente' as const, creada: ahora, modificada: ahora,
           titulo: resultado.titulo, autores: resultado.autores, anio: resultado.anio, revista: resultado.revista,
