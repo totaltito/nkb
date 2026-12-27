@@ -312,3 +312,8 @@ El conjunto de demostración de PR #62 ahora incorpora una revisión real de acc
 - El registro `EstudioArticulo` queda vinculado al artículo; conceptos, autoevaluación, objetivo, bitácora y patología también quedan relacionados.
 - El botón de retirada elimina el artículo y su registro de estudio junto a los demás IDs reservados de demostración.
 - HEAD actual PR #62: `3c959b0a62268a63b909ce65f23c0a4fd6b4a389`. CI aún pendiente al registrar esta actualización.
+### Validación final del tutorial (27-12-2026)
+- HEAD PR #62: `3c959b0a62268a63b909ce65f23c0a4fd6b4a389`.
+- GitHub Actions push #52122439697 y pull_request #52122445031 terminaron correctamente: `npm ci`, `npm test` (106 pruebas) y `npm run build`.
+- PR #62 permanece abierto, en borrador, sin fusionar ni desplegar.
+- Sigue pendiente la prueba manual real de la interfaz: importar y retirar el paquete de demostración, revisar vínculos entre registros, navegar a módulos, retomar etapa y comprobar diseño móvil.
