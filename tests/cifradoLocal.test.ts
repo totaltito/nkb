@@ -61,7 +61,7 @@ describe('cifrado local de NKB', () => {
       nombreArchivo: 'documento-privado.pdf',
       mime: 'application/pdf' as const,
       tamano: contenido.size,
-      contenido,
+      contenido: new Uint8Array(await contenido.arrayBuffer()),
       marcadores: [],
       anotaciones: [],
       creada: '2026-12-27T10:00:00.000Z',
@@ -70,7 +70,7 @@ describe('cifrado local de NKB', () => {
     await db.documentosPdf.put(documento)
     const lectura = await db.documentosPdf.get(documento.id)
     expect(lectura?.titulo).toBe(documento.titulo)
-    expect(await lectura?.contenido.text()).toContain('Texto privado')
+    expect(await new Blob([lectura!.contenido]).text()).toContain('Texto privado')
 
     const conexion = await new Promise<IDBDatabase>((resolve, reject) => {
       const solicitud = indexedDB.open('nkb')
