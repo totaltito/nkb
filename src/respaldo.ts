@@ -182,7 +182,7 @@ export async function crearPaqueteRespaldo(
       patologias: completo.patologias.length, sistemasPatologias: completo.sistemasPatologias.length,
       estudiosArticulos: completo.estudiosArticulos.length, conceptos: completo.conceptos.length, preguntasEstudio: completo.preguntasEstudio.length, objetivos: completo.objetivos.length, documentosPdf: documentos.length,
     },
-    archivos: { 'datos.json': await huella(datos), ...Object.fromEntries(await Promise.all(documentos.map(async (doc, i) => [`documentos-pdf/${i}.pdf`, await huella(new Uint8Array(await doc.contenido.arrayBuffer()))] as const))) },
+    archivos: { 'datos.json': await huella(datos), ...Object.fromEntries(await Promise.all(documentos.map(async (doc, i) => [`documentos-pdf/${i}.pdf`, await huella(new Uint8Array(doc.contenido))] as const))) },
   }
   const archivosZip: Record<string, Uint8Array> = { 'manifest.json': strToU8(JSON.stringify(manifiesto)), 'datos.json': datos }
   for (let i = 0; i < documentos.length; i++) archivosZip[`documentos-pdf/${i}.pdf`] = new Uint8Array(await documentos[i].contenido.arrayBuffer())
@@ -238,7 +238,7 @@ export async function leerCopia(archivo: File, password?: string) {
     const bytes = zip[meta.archivo]
     if (!bytes || (await huella(bytes)) !== manifiesto.archivos[meta.archivo]) throw new ErrorCopia('Un documento PDF está dañado o no coincide con su huella.')
     const { archivo: _archivo, ...registro } = meta
-    documentosPdf.push({ ...registro, contenido: new Blob([bytes], { type: 'application/pdf' }) })
+    documentosPdf.push({ ...registro, contenido: new Uint8Array(bytes) })
   }
   const sinRepetir = (l: { id: string }[]) => new Set(l.map((x) => x.id)).size === l.length
   const idsArticulos = new Set((articulos ?? []).map(a => a.id))
@@ -326,6 +326,17 @@ type ResultadoRestauracion = {
   casosNuevos: number; casosEnConflicto: number; preguntasNuevas: number; preguntasEnConflicto: number;
 }
 
+
+function serializarEstable(valor: unknown): string {
+  if (Array.isArray(valor)) return `[${valor.map(serializarEstable).join(',')}]`
+  if (valor && typeof valor === 'object') {
+    const registro = valor as Record<string, unknown>
+    const campos = Object.keys(registro).filter(clave => registro[clave] !== undefined).sort()
+    return `{${campos.map(clave => `${JSON.stringify(clave)}:${serializarEstable(registro[clave])}`).join(',')}}`
+  }
+  return JSON.stringify(valor) ?? 'null'
+}
+
 export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string): Promise<ResultadoRestauracion> {
   const resultado = await db.transaction(
     'rw', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf],
@@ -341,7 +352,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
         patologias: estadoEsperado.patologias ?? [], sistemasPatologias: estadoEsperado.sistemasPatologias ?? [],
         estudiosArticulos: estadoEsperado.estudiosArticulos ?? [], conceptos: estadoEsperado.conceptos ?? [], preguntasEstudio: estadoEsperado.preguntasEstudio ?? [], objetivos: estadoEsperado.objetivos ?? [], documentosPdf: estadoEsperado.documentosPdf ?? [],
       }
-      if (JSON.stringify(esperado) !== JSON.stringify(estadoActual)) {
+      if (serializarEstable(esperado) !== serializarEstable(estadoActual)) {
         throw new ErrorCopia('Los datos cambiaron. Guarda la copia actual y vuelve a elegir el archivo.')
       }
 
