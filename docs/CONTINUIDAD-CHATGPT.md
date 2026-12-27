@@ -345,3 +345,23 @@ El conjunto de demostración de PR #62 ahora incorpora una revisión real de acc
 4. No fusionar ni desplegar ningún PR sin autorización expresa.
 
 **Regla de producto:** cada avance debe ayudar a encontrar, comprender, relacionar, aprender o retomar el estudio de enfermería. Preferir mejoras pequeñas, verificables y coherentes.
+
+
+## 17. Continuidad — ajuste visual del control de contraseña (27-12-2026)
+
+- PR #63 HEAD actualizado: `53e423d3ec8bf54834404161cf1e7fff14017bc6`.
+- Revisión de estilos globales detectó que la clase común `.button` aplica `width:100%`; el botón del ojo ahora establece `width:auto`, tamaño mínimo táctil y conserva su espacio junto al campo. Esto evita que el botón se expanda como si fuera un botón de acción de ancho completo.
+- La validación del SHA anterior `9cf6af9a0e14ea9842131256d83db55f40567d54` terminó correctamente en push #52123145753 (run #701) y pull_request #52123158628 (run #702).
+- Para el nuevo HEAD, push #52125687286 (run #705) estaba en curso y pull_request #52125693187 (run #706) en cola al registrar esta nota. Consultar ambos resultados antes de considerar validada la revisión visual.
+- PR #63 sigue abierto, en borrador, sin fusionar. No se ha desplegado.
+
+### Validación confirmada de los PR de estudio
+- PR #60: pull_request #52116814346 (run #624) success.
+- PR #61: push #52119656519 (run #656) y pull_request #52119661683 (run #657) success.
+- PR #62: push #52122439697 (run #692) y pull_request #52122445031 (run #693) success.
+- PR #59, actualización documental: push #52125637045 (run #703) success.
+- Estas ejecuciones validan instalación, pruebas automatizadas y build; no reemplazan las pruebas manuales de navegación, móvil, teclado y lector de pantalla.
+- Todos los PR #59–#63 siguen abiertos en borrador y no fusionados. No se ha desplegado ninguno; `main` permanece intacta.
+
+### Próxima tarea
+Priorizar pruebas manuales de los flujos de estudio ya implementados (buscador, retomar artículo y tutorial de estenosis mitral). No abrir nuevas líneas de trabajo que dupliquen funcionalidades ni ampliar modelos especializados sin necesidad educativa concreta.
