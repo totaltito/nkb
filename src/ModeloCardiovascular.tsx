@@ -18,6 +18,15 @@ const fases: Fase[] = [
 ]
 
 const estructuras = [
+  { id: 'venas-cavas', nombre: 'Venas cavas', detalle: 'Las venas cavas superior e inferior devuelven a la aurícula derecha la sangre procedente de los tejidos.' },
+  { id: 'auricula-derecha', nombre: 'Aurícula derecha', detalle: 'Recibe el retorno venoso sistémico y lo dirige al ventrículo derecho a través de la válvula tricúspide.' },
+  { id: 'tricuspide', nombre: 'Válvula tricúspide', detalle: 'Válvula auriculoventricular derecha. Permite el paso al ventrículo derecho durante el llenado y limita el reflujo durante la sístole.' },
+  { id: 'ventriculo-derecho', nombre: 'Ventrículo derecho', detalle: 'Recibe sangre de la aurícula derecha y la impulsa hacia la circulación pulmonar a través de la válvula pulmonar.' },
+  { id: 'valvula-pulmonar', nombre: 'Válvula pulmonar', detalle: 'Permite la eyección del ventrículo derecho hacia el tronco pulmonar y ayuda a impedir el retorno durante la relajación.' },
+  { id: 'arterias-pulmonares', nombre: 'Arterias pulmonares', detalle: 'Transportan sangre desde el ventrículo derecho hacia los pulmones para el intercambio gaseoso.' },
+  { id: 'venas-pulmonares', nombre: 'Venas pulmonares', detalle: 'Transportan hacia la aurícula izquierda la sangre que ha pasado por el intercambio gaseoso pulmonar.' },
+  { id: 'valvula-aortica', nombre: 'Válvula aórtica', detalle: 'Permite la salida de sangre desde el ventrículo izquierdo hacia la aorta durante la eyección y limita el retorno durante la diástole.' },
+  { id: 'circulacion-sistemica', nombre: 'Circulación sistémica', detalle: 'Distribuye sangre desde el ventrículo izquierdo hacia los tejidos y devuelve la sangre venosa a la aurícula derecha.' },
   { id: 'auricula', nombre: 'Aurícula izquierda', detalle: 'Recibe sangre oxigenada procedente de los pulmones a través de las venas pulmonares. La impulsa al ventrículo izquierdo a través de la válvula mitral.' },
   { id: 'mitral', nombre: 'Válvula mitral', detalle: 'Válvula auriculoventricular izquierda, formada por dos valvas. Se abre durante la diástole para permitir el llenado ventricular y se cierra al comenzar la sístole para evitar el reflujo.' },
   { id: 'ventriculo', nombre: 'Ventrículo izquierdo', detalle: 'Cámara de pared muscular gruesa que recibe sangre desde la aurícula izquierda y la expulsa hacia la aorta durante la sístole.' },
@@ -25,6 +34,16 @@ const estructuras = [
   { id: 'pulmones', nombre: 'Circulación pulmonar', detalle: 'La sangre oxigenada retorna desde los pulmones a la aurícula izquierda por las venas pulmonares. Las alteraciones de la válvula mitral pueden elevar la presión auricular y repercutir sobre la circulación pulmonar.' },
 ]
 
+const recorrido = [
+  { nombre: 'Venas cavas', detalle: 'El retorno venoso de los tejidos llega a la aurícula derecha.' },
+  { nombre: 'Aurícula derecha', detalle: 'La sangre pasa a través de la válvula tricúspide hacia el ventrículo derecho.' },
+  { nombre: 'Ventrículo derecho', detalle: 'La contracción impulsa la sangre a través de la válvula pulmonar.' },
+  { nombre: 'Arterias pulmonares', detalle: 'La sangre llega a los capilares pulmonares, donde ocurre el intercambio gaseoso.' },
+  { nombre: 'Venas pulmonares', detalle: 'La sangre retorna a la aurícula izquierda con mayor contenido de oxígeno.' },
+  { nombre: 'Aurícula izquierda', detalle: 'La sangre atraviesa la válvula mitral para llenar el ventrículo izquierdo.' },
+  { nombre: 'Ventrículo izquierdo', detalle: 'La contracción impulsa la sangre a través de la válvula aórtica.' },
+  { nombre: 'Aorta y tejidos', detalle: 'La sangre se distribuye por la circulación sistémica y retorna por las venas cavas.' },
+]
 export default function ModeloCardiovascular() {
   const [fase, setFase] = useState(0)
   const [modo, setModo] = useState<'normal' | 'estenosis' | 'insuficiencia'>('normal')
@@ -32,6 +51,7 @@ export default function ModeloCardiovascular() {
   const [velocidad, setVelocidad] = useState(1)
   const [mostrarEtiquetas, setMostrarEtiquetas] = useState(true)
   const [estructura, setEstructura] = useState('mitral')
+  const [pasoRecorrido, setPasoRecorrido] = useState(0)
 
   useEffect(() => {
     if (!reproduciendo) return
@@ -114,6 +134,15 @@ export default function ModeloCardiovascular() {
       <div className="phase-facts"><div><strong>Válvulas</strong><span>{actual.valvula}</span></div><div><strong>Movimiento de sangre</strong><span>{actual.flujo}</span></div></div>
     </article>
 
+    <div className="structure-explorer">
+      <h4>Recorrido completo de la sangre</h4>
+      <p>Sigue el trayecto por las cavidades derechas, los pulmones, las cavidades izquierdas y los tejidos.</p>
+      <div className="blood-route" aria-label="Recorrido de la sangre">
+        {recorrido.map((paso, i) => <button key={paso.nombre} className={pasoRecorrido === i ? "selected" : ""} onClick={() => setPasoRecorrido(i)} aria-pressed={pasoRecorrido === i}><span>{i + 1}</span><strong>{paso.nombre}</strong></button>)}
+      </div>
+      <div className="route-explanation" aria-live="polite"><strong>{recorrido[pasoRecorrido].nombre}</strong><p>{recorrido[pasoRecorrido].detalle}</p></div>
+      <div className="model-controls"><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + recorrido.length - 1) % recorrido.length)}>← Anterior</button><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + 1) % recorrido.length)}>Siguiente →</button></div>
+    </div>
     <div className="structure-explorer">
       <h4>Explorar estructuras</h4>
       <div className="structure-buttons">{estructuras.map(item => <button key={item.id} className={estructura === item.id ? 'selected' : ''} onClick={() => setEstructura(item.id)}>{item.nombre}</button>)}</div>
