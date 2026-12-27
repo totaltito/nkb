@@ -22,6 +22,40 @@ const etapas = [
 const casoVacio = { titulo: '', contexto: '', objetivo: '', estado: 'en-curso' as EstadoCaso }
 const preguntaVacia = { texto: '', categoria: 'general' as CategoriaPregunta }
 
+type Recomendacion = { titulo: string; detalle: string }
+
+function recomendarInicio(caso: Caso, preguntas: PreguntaCaso[]): Recomendacion[] {
+  const texto = `${caso.titulo} ${caso.contexto} ${caso.objetivo} ${preguntas.map((p) => p.texto).join(' ')}`.toLocaleLowerCase()
+  const cardiaco = /card[ií]ac|coraz[oó]n|v[aá]lvul|mitral|a[oó]rtic|estenosis|reemplazo valvular|cirug[ií]a card/i.test(texto)
+  const pasos: Recomendacion[] = cardiaco
+    ? [
+        { titulo: '1. Comprender cómo funciona normalmente', detalle: 'Repasa la anatomía de las cavidades y válvulas cardíacas, el ciclo cardíaco y el flujo de sangre. Esto permite entender después qué cambia.' },
+        { titulo: '2. Explicar qué produce la enfermedad', detalle: 'Estudia la alteración concreta del caso y sus consecuencias hemodinámicas, relacionándolas con signos, síntomas y evaluación clínica.' },
+        { titulo: '3. Entender el tratamiento propuesto', detalle: 'Revisa el objetivo del tratamiento o procedimiento, sus fundamentos y los cambios que se esperan conseguir.' },
+        { titulo: '4. Llevarlo a los cuidados de enfermería', detalle: 'Identifica qué valorar y vigilar antes y después del procedimiento, qué complicaciones reconocer y qué cuidados requieren fundamento.' },
+      ]
+    : [
+        { titulo: '1. Aclarar los fundamentos normales', detalle: 'Repasa la anatomía y fisiología necesarias para comprender el problema clínico.' },
+        { titulo: '2. Comprender la alteración del caso', detalle: 'Estudia la fisiopatología y relaciónala con las manifestaciones y los datos clínicos descritos.' },
+        { titulo: '3. Revisar evaluación y tratamiento', detalle: 'Identifica cómo se evalúa el problema y cuál es el fundamento de las alternativas terapéuticas.' },
+        { titulo: '4. Aplicarlo a enfermería', detalle: 'Define qué valorar, vigilar y cuidar, y qué resultados se espera prevenir o favorecer.' },
+      ]
+
+  const categoriasAbiertas = [...new Set(preguntas.filter((p) => p.estado === 'abierta').map((p) => p.categoria))]
+  if (categoriasAbiertas.length) {
+    const nombres: Record<CategoriaPregunta, string> = {
+      general: 'generales', fisiologia: 'fisiología', fisiopatologia: 'fisiopatología',
+      farmacologia: 'farmacología', diagnostico: 'diagnóstico y evaluación',
+      tratamiento: 'tratamiento', cuidados: 'cuidados de enfermería',
+    }
+    pasos[pasos.length - 1] = {
+      ...pasos[pasos.length - 1],
+      detalle: `${pasos[pasos.length - 1].detalle} Entre tus preguntas abiertas aparecen temas de ${categoriasAbiertas.map((c) => nombres[c]).join(', ')}; úsalos para orientar qué profundizar.`,
+    }
+  }
+  return pasos
+}
+
 export default function Casos() {
   const [casos, setCasos] = useState<Caso[]>([])
   const [seleccionado, setSeleccionado] = useState('')
@@ -34,6 +68,7 @@ export default function Casos() {
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
 
   const casoActivo = useMemo(() => casos.find((c) => c.id === seleccionado), [casos, seleccionado])
+  const recomendaciones = useMemo(() => casoActivo ? recomendarInicio(casoActivo, preguntas) : [], [casoActivo, preguntas])
 
   async function cargarCasos() {
     try {
@@ -248,6 +283,24 @@ export default function Casos() {
               <button style={campo} onClick={() => setMostrarFormulario(false)}>Cancelar</button>
             </div>
           )}
+
+          <section aria-labelledby="inicio-estudio" style={{ border: '1px solid #287d70', borderRadius: 10, padding: 12, marginBottom: 16 }}>
+            <h3 id="inicio-estudio">¿Por dónde empezar?</h3>
+            <p>Una orientación inicial generada a partir del contexto y las preguntas de este caso. Puedes seguirla, adaptarla o ignorarla.</p>
+            <ol style={{ paddingLeft: 22 }}>
+              {recomendaciones.map((paso) => (
+                <li key={paso.titulo} style={{ marginBottom: 10 }}>
+                  <strong>{paso.titulo}</strong>
+                  <p style={{ margin: '4px 0' }}>{paso.detalle}</p>
+                </li>
+              ))}
+            </ol>
+            <div style={{ background: 'rgba(40,125,112,0.08)', borderRadius: 8, padding: 10 }}>
+              <strong>Tu primer bloque de estudio</strong>
+              <p style={{ margin: '4px 0' }}>Prueba con 20 minutos: elige el primer tema, escribe qué sabes y qué necesitas aclarar, y termina anotando una pregunta concreta para investigar.</p>
+            </div>
+            <small>Estas son sugerencias educativas generales, no recomendaciones clínicas ni conclusiones respaldadas todavía por artículos de tu biblioteca. Se ajustarán al agregar o cambiar preguntas.</small>
+          </section>
 
           <h3>Recorrido de estudio</h3>
           <p>La primera etapa está disponible. Las siguientes se incorporarán progresivamente; podrás volver a las preguntas cuando lo necesites.</p>
