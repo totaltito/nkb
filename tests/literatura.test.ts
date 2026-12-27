@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buscarLiteraturaMultifuente, generarEstrategiaBusqueda, normalizarResultadosEuropePmc } from '../src/literatura'
+import { buscarLiteraturaMultifuente, generarEstrategiaBusqueda, normalizarResultadosEuropePmc, normalizarResultadosScielo } from '../src/literatura'
 
 describe('resultados de Europe PMC', () => {
   it('extrae metadatos disponibles y distingue acceso abierto', () => {
@@ -37,7 +37,7 @@ describe('resultados de Europe PMC', () => {
     expect(() => generarEstrategiaBusqueda('  ')).toThrow('demasiado breve')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     const resultado = await buscarLiteraturaMultifuente('estenosis mitral')
-    expect(resultado.fuentes).toHaveLength(4)
+    expect(resultado.fuentes).toHaveLength(5)
     expect(resultado.fuentes.every(f => f.estado === 'error')).toBe(true)
     vi.unstubAllGlobals()
   })
@@ -68,7 +68,7 @@ describe('resultados de Europe PMC', () => {
     vi.stubGlobal('fetch', fetchMock)
     const resultado = await buscarLiteraturaMultifuente('estenosis mitral y reemplazo valvular', 5, '', 'revisiones')
     expect(resultado.fuentes.map(f => f.nombre)).toContain('Cochrane (registros indexados en PubMed)')
-    expect(resultado.fuentes).toHaveLength(5)
+    expect(resultado.fuentes).toHaveLength(6)
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('Cochrane%20Database%20Syst%20Rev'))).toBe(true)
     vi.unstubAllGlobals()
   })
@@ -118,5 +118,26 @@ describe('estrategias de búsqueda por fuente', () => {
   it('explica que la calidad metodológica no se puede determinar solo por metadatos', () => {
     const estrategia = generarEstrategiaBusqueda('Estenosis mitral y hemodinámica')
     expect(estrategia.advertencias.join(' ')).toContain('calidad metodológica')
+  })
+})
+
+describe('resultados de SciELO', () => {
+  it('normaliza metadatos RSS y conserva enlace y procedencia', () => {
+    const xml = `<?xml version="1.0"?><rss version="2.0"><channel><item>
+      <title><![CDATA[Cuidados de enfermería &amp; salud]]></title>
+      <link>https://www.scielo.cl/scielo.php?script=sci_arttext&amp;pid=S0034-98872024000100001</link>
+      <description>Estudio sobre cuidados.</description><dc:creator>García A</dc:creator>
+      <dc:date>2024-04-10</dc:date><dc:source>Revista Médica de Chile</dc:source>
+    </item></channel></rss>`
+    const [articulo] = normalizarResultadosScielo(xml)
+    expect(articulo).toMatchObject({
+      titulo: 'Cuidados de enfermería & salud', autores: 'García A', anio: '2024',
+      revista: 'Revista Médica de Chile', url: 'https://www.scielo.cl/scielo.php?script=sci_arttext&pid=S0034-98872024000100001',
+      fuente: 'SciELO', accesoAbierto: true,
+    })
+  })
+  it('rechaza respuestas que no son RSS y omite entradas sin título', () => {
+    expect(() => normalizarResultadosScielo('<html>error</html>')).toThrow('RSS')
+    expect(normalizarResultadosScielo('<rss><channel><item><link>https://example.org</link></item></channel></rss>')).toEqual([])
   })
 })
