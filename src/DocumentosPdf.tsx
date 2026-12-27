@@ -66,7 +66,7 @@ export default function DocumentosPdf() {
     setAviso('Abriendo documento…')
     const tarea = getDocument({ data: actual.contenido.slice() })
     tarea.promise.then(documento => {
-      if (!activo) { void documento.destroy(); return }
+      if (!activo) return
       setPdfDoc(documento)
       setNumPaginas(documento.numPages)
       setPagina('1')
@@ -94,13 +94,15 @@ export default function DocumentosPdf() {
   useEffect(() => {
     if (!pdfDoc) return
     let cancelado = false
-    let tareaRender: { cancel: () => void } | undefined
+    const documentoActual = pdfDoc
+    if (!documentoActual) return
+    let tareaRender: { cancel: () => void; promise: Promise<void> } | undefined
     let capaPdf: TextLayer | undefined
     setFragmentoSeleccionado('')
 
     async function renderizar() {
       try {
-        const paginaPdf = await pdfDoc.getPage(paginaActual)
+        const paginaPdf = await documentoActual.getPage(paginaActual)
         if (cancelado) return
         const vistaBase = paginaPdf.getViewport({ scale: 1 })
         const escala = Math.min(2.5, Math.max(0.45, (anchoDisponible / vistaBase.width) * zoom))
@@ -123,6 +125,7 @@ export default function DocumentosPdf() {
         capa.style.setProperty('--scale-factor', String(escala))
 
         tareaRender = paginaPdf.render({
+          canvas,
           canvasContext: contexto,
           viewport,
           transform: escalaSalida === 1 ? undefined : [escalaSalida, 0, 0, escalaSalida, 0, 0],
