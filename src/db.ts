@@ -163,6 +163,9 @@ export const db = new Dexie('nkb') as Dexie & {
   preguntas: Table<PreguntaCaso, string>
   patologias: Table<Patologia, string>
   sistemasPatologias: Table<SistemaPatologias, string>
+  estudiosArticulos: Table<EstudioArticulo, string>
+  conceptos: Table<ConceptoEstudio, string>
+  preguntasEstudio: Table<PreguntaEstudio, string>
 }
 db.version(1).stores({ fichas: 'id, modificada' })
 db.version(2).stores({ articulos: 'id, modificada' })
