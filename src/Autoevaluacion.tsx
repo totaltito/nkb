@@ -159,7 +159,7 @@ export default function Autoevaluacion() {
         {(actual.tipo??'respuesta-breve')==='seleccion-multiple'
           ? <strong>{resultado==='correcta'?'Respuesta correcta.':'Respuesta distinta a la opción correcta.'}</strong>
           : <strong>Revisa tu respuesta con los elementos guía. No se califica automáticamente.</strong>}
-        {(actual.tipo??'respuesta-breve')!=='seleccion-multiple'&&actual.palabrasClave?.length>0&&<p>Palabras clave encontradas: {coincidencias.length?coincidencias.join(', '):'no se detectaron coincidencias textuales'}. Esto no determina por sí solo la calidad de tu razonamiento.</p>}
+        {(actual.tipo??'respuesta-breve')!=='seleccion-multiple'&&Boolean(actual.palabrasClave?.length)&&<p>Palabras clave encontradas: {coincidencias.length?coincidencias.join(', '):'no se detectaron coincidencias textuales'}. Esto no determina por sí solo la calidad de tu razonamiento.</p>}
         {actual.respuestaEsperada&&<p><b>Respuesta guía:</b> {actual.respuestaEsperada}</p>}
         {actual.explicacion&&<p><b>Explicación:</b> {actual.explicacion}</p>}
         {(actual.tipo??'respuesta-breve')==='seleccion-multiple'
