@@ -154,7 +154,7 @@ function combinar(listas: Base[][], gs: Grupo[], contextoCaso: string, incluirCa
     const key = doi ? `doi:${doi}` : r.pmid ? `pmid:${r.pmid}` : `title:${r.titulo.toLowerCase().replace(/[^a-z0-9]/g,'')}`
     const old = m.get(key)
     if (!old) m.set(key, r)
-    else m.set(key, { ...old, resumen: old.resumen || r.resumen, doi: old.doi || r.doi, pmid: old.pmid || r.pmid, autores: old.autores || r.autores, anio: old.anio || r.anio, revista: old.revista || r.revista, url: old.url || r.url, accesoAbierto: old.accesoAbierto || r.accesoAbierto, fuente: [...new Set([...old.fuente.split(' · '), ...r.fuente.split(' · ')])].join(' · ') })
+    else m.set(key, { ...old, resumen: old.resumen || r.resumen, doi: old.doi || r.doi, pmid: old.pmid || r.pmid, autores: old.autores || r.autores, anio: old.anio || r.anio, revista: old.revista || r.revista, url: old.url || r.url, accesoAbierto: old.accesoAbierto || r.accesoAbierto, tipoFuente: old.tipoFuente || r.tipoFuente, fuente: [...new Set([...old.fuente.split(' · '), ...r.fuente.split(' · ')])].join(' · ') })
   }
   const clasificados = [...m.values()].map(r => clasificar(r, gs, contextoCaso))
   const filtrados = incluirCasos ? clasificados : clasificados.filter(r => !/Reporte de caso|Serie de casos/i.test(r.tipoEstudio))
