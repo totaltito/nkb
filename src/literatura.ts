@@ -1,7 +1,7 @@
 export type ResultadoLiteratura = {
   id: string; titulo: string; autores: string; anio: string; revista: string; doi: string; pmid: string
   resumen: string; url: string; accesoAbierto: boolean; fuente: string; tipoEstudio: string
-  relevanciaPregunta: 'directa' | 'parcial' | 'contextual' | 'por revisar'; notaClasificacion: string
+  relevanciaPregunta: 'directa' | 'parcial' | 'contextual' | 'por revisar'; relevanciaCaso: 'alta' | 'moderada' | 'por revisar'; notaClasificacion: string
 }
 export type ConsultaFuente = { fuente: string; consulta: string; descripcion: string }
 export type EstrategiaBusqueda = { pregunta: string; conceptos: string[][]; consultas: ConsultaFuente[]; fecha: string; advertencias: string[] }
@@ -63,10 +63,13 @@ function inferirTipo(texto: string): string {
   if (/practice guideline|clinical guideline/.test(t)) return 'Guía clínica (preliminar)'
   return 'No identificado en los metadatos'
 }
-function clasificar(r: Base, gs: Grupo[]): ResultadoLiteratura {
+function clasificar(r: Base, gs: Grupo[], contextoCaso: string): ResultadoLiteratura {
   const t = `${r.titulo} ${r.resumen}`.toLowerCase()
   const n = gs.filter(g => g.terminos.some(x => t.includes(x.toLowerCase()))).length
-  return { ...r, tipoEstudio: inferirTipo(t), relevanciaPregunta: n >= Math.max(2, gs.length - 1) ? 'directa' : n ? 'parcial' : 'por revisar', notaClasificacion: 'Evaluación automática preliminar basada en título y resumen disponible. Calidad metodológica pendiente de revisión humana.' }
+  const palabrasCaso = [...new Set(contextoCaso.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').split(/[^a-z0-9]+/).filter(x => x.length > 4 && !stop.has(x)))];
+  const coincidenciasCaso = palabrasCaso.filter(x => t.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').includes(x)).length;
+  const relevanciaCaso: ResultadoLiteratura['relevanciaCaso'] = coincidenciasCaso >= 3 ? 'alta' : coincidenciasCaso > 0 ? 'moderada' : 'por revisar';
+  return { ...r, tipoEstudio: inferirTipo(t), relevanciaPregunta: n >= Math.max(2, gs.length - 1) ? 'directa' : n ? 'parcial' : 'por revisar', relevanciaCaso, notaClasificacion: 'Evaluación automática preliminar basada en título y resumen disponible. Calidad metodológica pendiente de revisión humana.' }
 }
 type Epmc = { id?: string; source?: string; title?: string; authorString?: string; firstPublicationDate?: string; journalTitle?: string; doi?: string; pmid?: string; abstractText?: string; isOpenAccess?: string; fullTextUrlList?: { fullTextUrl?: { url?: string }[] } }
 export function normalizarResultadosEuropePmc(datos: unknown): Base[] {
@@ -76,7 +79,7 @@ export function normalizarResultadosEuropePmc(datos: unknown): Base[] {
     if (!titulo) return []
     const doi = r.doi?.trim() ?? '', pmid = r.pmid?.trim() ?? ''
     const url = r.fullTextUrlList?.fullTextUrl?.find(x => x.url)?.url || (pmid ? `https://europepmc.org/article/MED/${encodeURIComponent(pmid)}` : doi ? `https://doi.org/${encodeURIComponent(doi)}` : '')
-    return [{ id: `EuropePMC:${r.source ?? 'MED'}:${r.id ?? pmid ?? doi ?? titulo}`, titulo, autores: r.authorString?.trim() ?? '', anio: r.firstPublicationDate?.slice(0,4) ?? '', revista: r.journalTitle?.trim() ?? '', doi, pmid, resumen: r.abstractText?.trim() ?? '', url, accesoAbierto: r.isOpenAccess === 'Y', fuente: 'Europe PMC' }]
+    return [{ id: `${r.source ?? 'EuropePMC'}:${r.id ?? pmid ?? doi ?? titulo}`, titulo, autores: r.authorString?.trim() ?? '', anio: r.firstPublicationDate?.slice(0,4) ?? '', revista: r.journalTitle?.trim() ?? '', doi, pmid, resumen: r.abstractText?.trim() ?? '', url, accesoAbierto: r.isOpenAccess === 'Y', fuente: 'Europe PMC' }]
   })
 }
 async function json(url: string, fuente: string): Promise<any> {
@@ -124,7 +127,7 @@ function normalizarCrossref(datos: any): Base[] {
     return [{ id: `Crossref:${r.DOI ?? titulo}`, titulo, autores: (r.author ?? []).map((a: any) => [a.given,a.family].filter(Boolean).join(' ')).join('; '), anio: String(d[0] ?? ''), revista: r['container-title']?.[0] ?? '', doi: r.DOI ?? '', pmid: '', resumen: r.abstract ? limpiarHtml(r.abstract) : '', url: r.URL ?? (r.DOI ? `https://doi.org/${r.DOI}` : ''), accesoAbierto: false, fuente: 'Crossref' }]
   })
 }
-function combinar(listas: Base[][], gs: Grupo[]): ResultadoLiteratura[] {
+function combinar(listas: Base[][], gs: Grupo[], contextoCaso: string): ResultadoLiteratura[] {
   const m = new Map<string, Base>()
   for (const r of listas.flat()) {
     const doi = r.doi.toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '')
@@ -135,7 +138,7 @@ function combinar(listas: Base[][], gs: Grupo[]): ResultadoLiteratura[] {
   }
   return [...m.values()].map(r => clasificar(r, gs))
 }
-export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10): Promise<ResultadoBusqueda> {
+export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10, contextoCaso = ''): Promise<ResultadoBusqueda> {
   const estrategia = generarEstrategiaBusqueda(pregunta), gs = gruposDe(pregunta), n = Math.min(Math.max(limite,1),20), c = estrategia.consultas
   const tareas = [
     { nombre: 'PubMed', fn: () => buscarPubmed(c[0].consulta,n) },
@@ -147,7 +150,7 @@ export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10)
     try { const registros = await t.fn(); return { nombre: t.nombre, registros, estado: registros.length ? 'completada' as const : 'sin-resultados' as const, detalle: `${registros.length} registro(s)` } }
     catch (e) { return { nombre: t.nombre, registros: [] as Base[], estado: 'error' as const, detalle: e instanceof Error ? e.message : 'Error desconocido' } }
   }))
-  return { resultados: combinar(estados.map(x => x.registros),gs), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle})) }
+  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle})) }
 }
 export async function buscarLiteratura(pregunta: string, limite = 10): Promise<ResultadoLiteratura[]> {
   return (await buscarLiteraturaMultifuente(pregunta,limite)).resultados
