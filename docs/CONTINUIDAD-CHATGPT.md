@@ -589,3 +589,33 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 - Revisar la lista manual y el estado de dependencias; corregir defectos reproducibles.
 - Presentar el conjunto final para autorización. No fusionar PR, modificar main ni desplegar sin autorización expresa.
 - Mantener el principio rector: cerrar los flujos que ayudan a estudiar enfermería; no abrir trabajo técnico adicional sin beneficio educativo concreto.
+
+## 28. Estado consolidado para continuidad (27-12-2026)
+
+### Pull requests abiertos
+| PR | Estado | HEAD | Nota |
+|---|---|---|---|
+| #59 | draft, CI verde | 9e749fd21b81cd7da657733cb91cffb3e39729e3 | Documentación y continuidad actualizada; push #794 y PR #795 success. |
+| #60 | draft, CI verde | 7ad84fd3271ae22259f05ddd047140fc779f40cf | Modelo cardiovascular, revisión manual accesibilidad pendiente. |
+| #61 | draft, CI verde | 49929f975d5573dca5ab3b6e464f8a379e944acb | Búsqueda global, acceso directo y retomar estudio; smoke integrado pasó. |
+| #62 | draft, CI verde | 3c959b0a62268a63b909ce65f23c0a4fd6b4a389 | Tutorial y datos demo; smoke integrado pasó alta/baja. |
+| #63 | draft, CI verde | 53e423d3ec8bf54834404161cf1e7fff14017bc6 | Visibilidad de contraseña; prueba del campo maestro pasó. |
+| #64 | draft, CI verde | 0283d2ceb3b50ccfe1c34e0bb97f0166cddb2e7e | SciELO; endpoint bloqueado por Bunny Shield en runner, conectividad real pendiente. |
+| #65 | abierto, CI verde | f980f46507408a9fcfbb8ac6e7c89fda649d64a3 | fake-indexeddb; integrado y probado en runner. |
+| #66 | abierto, CI falla | 93ea4f878b32a887af969ccead058e4ad3237599 | React 19 / react-dom 18: ERESOLVE; excluido. |
+| #67 | abierto, CI verde | 7e57bcb94a2f7ec5b976c4422ebda9e60fbc1c6d | tslib; integrado con #68 en runner. |
+| #68 | abierto, CI verde | 9ae1ef06f42eec65588674bb0b1b774c9a051cfe | vite-plugin-pwa 2.0.0; build y smoke offline Chromium pasaron. |
+| #69 | draft, CI verde | 6d8b6038e04bfdbe121f1ef17c6a464b64bf3aa0 | QA temporal; no fusionar. |
+
+### Evidencia integrada definitiva
+- PR temporal #69 combinó #59–#65, #67 y #68; excluyó #66.
+- Push #790 (run id 52181667577) y pull_request #791 (run id 52181674397): success.
+- npm ci, npm test, npm run build y recorrido Chromium completo: success.
+- No se ha fusionado ningún PR, no se ha modificado main y no se ha desplegado.
+
+### Próximos pasos
+1. Completar las pruebas manuales descritas en sección 27.
+2. Resolver o dejar explícitamente excluido #66; no forzar dependencias.
+3. Confirmar SciELO desde navegador real; si sigue sin responder, decidir si mantener la fuente como experimental o retirarla del alcance antes de aprobar #64.
+4. Revisar estado final de cada PR y preparar una propuesta de integración para autorización expresa.
+5. No fusionar ni desplegar sin autorización expresa.
