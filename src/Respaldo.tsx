@@ -36,7 +36,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
       const r = await exportar()
       setFoto(r.foto)
       setGuardada(false)
-      setAviso(`Copia con ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
+      setAviso(`Copia con ${r.conteos.objetivos ?? 0} objetivos, ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
     } catch {
       setAviso('No se pudo crear la copia.')
     }
@@ -86,7 +86,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     try {
       const resultado = await restaurar(vista.copia, foto)
       limpiar()
-      setAviso(`Combinación completada. Casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas} (versiones alternativas: ${resultado.preguntasEnConflicto}); fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
+      setAviso(`Combinación completada. Casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas} (versiones alternativas: ${resultado.preguntasEnConflicto}); objetivos nuevos: ${resultado.objetivosNuevos} (versiones alternativas: ${resultado.objetivosEnConflicto}); fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
       alRestaurar()
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No se pudo restaurar.'
@@ -98,6 +98,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   const grupos: [string, PlanRegistros | null][] = vista
     ? [
       ['Casos de estudio', vista.plan.casos as PlanRegistros],
+      ['Objetivos de aprendizaje', vista.plan.objetivos as PlanRegistros],
       ['Preguntas', vista.plan.preguntas as PlanRegistros],
       ['Fichas', vista.plan.fichas as PlanRegistros],
       ['Artículos', vista.plan.articulos as PlanRegistros | null],

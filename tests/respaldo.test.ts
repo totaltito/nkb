@@ -93,7 +93,7 @@ describe('leer copia de seguridad', () => {
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
   })
 
-  it('exporta el esquema 11 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
+  it('exporta el esquema 12 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
     const archivada: RegistroPapelera = {
       id: 'papelera-exportada',
       tipo: 'ficha',
@@ -106,8 +106,8 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(11)
-    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0 })
+    expect(manifiesto.versionEsquema).toBe(12)
+    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
     expect(leido.articulos).toHaveLength(1)
@@ -137,7 +137,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(11)
+    expect(manifiesto.versionEsquema).toBe(12)
     const leido = await leerCopia(new File([zip], 'respaldo-v6.zip'))
     expect(leido.articulos?.[0].resumen).toBe('Resumen bibliográfico')
     expect(leido.articulos?.[0].preguntasRelacionadas).toEqual(['pregunta-1'])
@@ -530,7 +530,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(11) // incluye vínculos bibliográficos
+    expect(manifiesto.versionEsquema).toBe(12) // incluye vínculos bibliográficos y objetivos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))
@@ -624,3 +624,32 @@ describe('restauración de versiones alternativas de casos', () => {
     expect(preguntaAlternativa?.casoId).toBe(alternativa?.id)
   })
 })
+  it('respalda y restaura objetivos personales sin sobrescribir conflictos', async () => {
+    const objetivo = {
+      id:'objetivo-1', titulo:'Comprender la fisiopatología mitral', descripcion:'Relacionar presiones y flujo.',
+      estado:'activo' as const, relaciones:[{tipo:'patologia' as const,destinoId:'estenosis-mitral',etiqueta:'Estenosis mitral'}],
+      creada:'2026-12-27T10:00:00.000Z', modificada:'2026-12-27T11:00:00.000Z',
+    }
+    const { zip, manifiesto } = await crearPaqueteRespaldo({
+      fichas:[], articulos:[], papelera:[], afirmaciones:[], objetivos:[objetivo],
+    })
+    expect(manifiesto.versionEsquema).toBe(12)
+    expect(manifiesto.conteos.objetivos).toBe(1)
+    const copia = await leerCopia(new File([zip], 'objetivos.zip'))
+    expect(copia.objetivos).toEqual([objetivo])
+
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, async () => {
+      await db.fichas.clear(); await db.articulos.clear(); await db.papelera.clear(); await db.afirmaciones.clear()
+      await db.casos.clear(); await db.preguntas.clear(); await db.patologias.clear(); await db.sistemasPatologias.clear()
+      await db.estudiosArticulos.clear(); await db.conceptos.clear(); await db.preguntasEstudio.clear(); await db.objetivos.clear()
+    })
+    const foto = JSON.stringify({
+      fichas:[], articulos:[], papelera:[], afirmaciones:[], casos:[], preguntas:[],
+      patologias:[], sistemasPatologias:[], estudiosArticulos:[], conceptos:[], preguntasEstudio:[], objetivos:[],
+    })
+    const restaurado = await restaurar(copia, foto)
+    expect(restaurado.objetivosNuevos).toBe(1)
+    expect((await db.objetivos.get('objetivo-1'))?.titulo).toBe(objetivo.titulo)
+  })
+

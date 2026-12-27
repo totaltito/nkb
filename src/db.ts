@@ -120,6 +120,17 @@ export type PreguntaEstudio = {
   modificada: string
 }
 
+export type ObjetivoAprendizaje = {
+  id: string
+  titulo: string
+  descripcion: string
+  estado: 'activo' | 'pausado' | 'completado'
+  relaciones: { tipo: 'patologia' | 'caso' | 'articulo' | 'sistema'; destinoId: string; etiqueta: string }[]
+  creada: string
+  modificada: string
+  versionRestaurada?: boolean
+}
+
 export type MotivoPapelera =
   | 'conflicto-id'
   | 'conflicto-doi'
@@ -166,6 +177,7 @@ export const db = new Dexie('nkb') as Dexie & {
   estudiosArticulos: Table<EstudioArticulo, string>
   conceptos: Table<ConceptoEstudio, string>
   preguntasEstudio: Table<PreguntaEstudio, string>
+  objetivos: Table<ObjetivoAprendizaje, string>
 }
 db.version(1).stores({ fichas: 'id, modificada' })
 db.version(2).stores({ articulos: 'id, modificada' })
@@ -207,4 +219,19 @@ db.version(8).stores({
   estudiosArticulos: 'id, articuloId, modificada',
   conceptos: 'id, nombre, modificada',
   preguntasEstudio: 'id, articuloId, estado, modificada',
+})
+
+db.version(9).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+  estudiosArticulos: 'id, articuloId, modificada',
+  conceptos: 'id, nombre, modificada',
+  preguntasEstudio: 'id, articuloId, estado, modificada',
+  objetivos: 'id, estado, modificada',
 })

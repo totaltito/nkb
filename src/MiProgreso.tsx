@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { db } from './db'
 import { calcularResumen } from './progreso'
+import Objetivos from './Objetivos'
 
 const inicial = calcularResumen({ patologias: [], casos: [], articulos: [], estudios: [], conceptos: [], preguntas: [] })
 type Resumen = ReturnType<typeof calcularResumen>
@@ -32,6 +33,7 @@ export default function MiProgreso() {
       <h2>Mi progreso</h2>
       <p>Un resumen de lo que has explorado y guardado. Es informativo: no hay notas, rachas ni metas obligatorias.</p>
     </div>
+    <Objetivos />
     {cargando ? <p className="muted">Cargando tu actividad…</p> : <>
       <div className="progress-overview">
         <article><span>Patologías exploradas</span><strong>{totalExploradas}</strong><small>de {resumen.patologias.total} registradas</small></article>

@@ -302,3 +302,19 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .progress-recent small{text-transform:capitalize}
 .progress-last{margin:0;color:var(--muted);font-size:.72rem}
 @media(min-width:620px){.progress-overview{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.objectives-section{display:grid;gap:.75rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface)}
+.objectives-section h3,.objectives-section h4{margin:0}
+.objective-editor{display:grid;gap:.6rem;padding:.85rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface-soft)}
+.objective-editor label{display:grid;gap:.3rem}
+.objective-editor textarea{resize:vertical}
+.objective-link-fields{display:grid;grid-template-columns:1fr 1.3fr;gap:.6rem}
+.objective-list{display:grid;gap:.6rem}
+.objective-entry{display:grid;gap:.5rem;padding:.8rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface-soft)}
+.objective-entry>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.objective-entry p{margin:0;font-size:.82rem;line-height:1.45}
+.objective-entry small{font-size:.7rem;line-height:1.4}
+.objective-state{padding:.2rem .5rem;border-radius:99px;background:var(--surface);font-size:.65rem;font-weight:700;text-transform:capitalize}
+.objective-state.completado{color:#18745d}.objective-state.pausado{color:#93621c}
+.objective-actions{display:flex;gap:.35rem;flex-wrap:wrap}
+.objective-actions .button{width:auto;min-height:35px;padding:.4rem .55rem;font-size:.68rem}
+@media(max-width:420px){.objective-link-fields{grid-template-columns:1fr}.objective-actions .button{flex:1 1 42%}}
