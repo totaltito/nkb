@@ -24,6 +24,7 @@ jobs:
       - run: npm ci
       # La publicación se detiene si las pruebas automáticas fallan.
       # La restauración y la Papelera se validan antes de cada publicación.
+      # La transacción debe completar todas las pruebas antes de publicar.
       - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v5
