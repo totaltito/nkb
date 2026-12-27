@@ -179,6 +179,7 @@ export default function ModeloCardiovascular() {
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK459327/" target="_blank" rel="noreferrer">NCBI Bookshelf — Physiology, Cardiac Cycle</a></li>
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK430742/" target="_blank" rel="noreferrer">NCBI Bookshelf — Mitral Stenosis</a></li>
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK526089/" target="_blank" rel="noreferrer">NCBI Bookshelf — Physiology, Cardiac</a></li>
+        <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK553135/" target="_blank" rel="noreferrer">NCBI Bookshelf — Mitral Regurgitation</a></li>
       </ul>
       <p>Contenido educativo resumido a partir de estas fuentes. El esquema y las explicaciones son una representación didáctica de NKB, no una transcripción literal ni una revisión clínica independiente.</p>
     </details>
