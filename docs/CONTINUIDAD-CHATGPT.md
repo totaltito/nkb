@@ -445,7 +445,7 @@ No se modificaron ramas funcionales ni se fusionó ningún PR. Mantener como req
 
 ### CI por HEAD de los seis PR
 Se volvió a consultar GitHub Actions para los HEAD vigentes:
-- PR #59, HEAD `bbba78ee518d78ca25da015f77b6bac72eb22299`: push #740 y pull_request #741, ambos `success`.
+- PR #59, HEAD `bbba78ee518d78ca25da015f77b6bac72eb22299`: push #742 (run id `52178258471`) y pull_request #743 (run id `52178261708`), ambos `success`.
 - PR #60, HEAD `7ad84fd3271ae22259f05ddd047140fc779f40cf`: push #623 y pull_request #624, ambos `success`.
 - PR #61, HEAD `49929f975d5573dca5ab3b6e464f8a379e944acb`: push #656 y pull_request #657, ambos `success`.
 - PR #62, HEAD `3c959b0a62268a63b909ce65f23c0a4fd6b4a389`: push #692 y pull_request #693, ambos `success`.
