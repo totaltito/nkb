@@ -365,3 +365,17 @@ El conjunto de demostración de PR #62 ahora incorpora una revisión real de acc
 
 ### Próxima tarea
 Priorizar pruebas manuales de los flujos de estudio ya implementados (buscador, retomar artículo y tutorial de estenosis mitral). No abrir nuevas líneas de trabajo que dupliquen funcionalidades ni ampliar modelos especializados sin necesidad educativa concreta.
+
+
+## 18. PR #64 — Incorporar SciELO a la búsqueda científica
+
+- PR: https://github.com/totaltito/nkb/pull/64
+- Rama: `feat/fuente-scielo-busqueda`.
+- HEAD registrado al actualizar esta continuidad: `8ee0547d08a174da601b2f40b790a5994f154ce8`.
+- Añade SciELO como quinta fuente a la búsqueda multifuente, manteniendo PubMed, Europe PMC, OpenAlex y Crossref.
+- Consulta el buscador de la Red SciELO mediante salida RSS y normaliza metadatos disponibles (título, autores, fecha/año, revista, resumen, DOI y enlace).
+- Conserva procedencia SciELO y distingue el tipo documental como pendiente de verificar cuando no viene informado. La indexación en SciELO no se presenta como garantía de calidad metodológica.
+- Se usa la pregunta original en SciELO para favorecer la recuperación de literatura en español; la consulta real y el comportamiento CORS desde la PWA siguen pendientes de prueba manual.
+- Pruebas unitarias añadidas para RSS. La primera ejecución CI detectó un error de sintaxis en el analizador; se corrigió en el HEAD indicado. Las nuevas ejecuciones push #716 (run id 52149691951) y pull_request #717 (run id 52149697402) estaban en cola al documentar.
+- Validaciones manuales pendientes: conectividad/CORS del buscador SciELO desde navegador, calidad y pertinencia de resultados reales, extracción de campos, enlaces y deduplicación frente a otras fuentes.
+- PR abierto en borrador, no fusionado ni desplegado. No fusionar ni desplegar sin autorización expresa.
