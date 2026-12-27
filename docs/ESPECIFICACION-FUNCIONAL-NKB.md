@@ -136,7 +136,8 @@ Un artículo se registra una sola vez y puede vincularse a múltiples patología
 - **Europe PMC:** literatura biomédica y acceso a abstracts y textos completos disponibles.
 - **Cochrane Library:** revisiones sistemáticas y otras evidencias Cochrane; disponibilidad sujeta a acceso del proveedor.
 - **OpenAlex:** descubrimiento y metadatos académicos.
-- **Crossref:** metadatos y resolución de DOI.\n- **SciELO:** búsqueda complementaria en las colecciones de la Red SciELO, especialmente útil para literatura latinoamericana y publicaciones en español y portugués. La procedencia no sustituye la evaluación crítica del diseño, vigencia y calidad metodológica.
+- **Crossref:** metadatos y resolución de DOI.
+- **SciELO:** búsqueda complementaria en las colecciones de la Red SciELO, especialmente útil para literatura latinoamericana y publicaciones en español y portugués. La procedencia no sustituye la evaluación crítica del diseño, vigencia y calidad metodológica.
 - **Guías:** sociedades científicas y organismos oficiales.
 
 La interfaz debe indicar qué fuentes se consultaron, cuáles no respondieron o no estuvieron disponibles y las limitaciones de cobertura. No prometer exhaustividad.
