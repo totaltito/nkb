@@ -153,3 +153,57 @@ describe('restauración conservadora y Papelera', () => {
     expect((archivadas[0].registro as Articulo).titulo).toBe('Artículo copia')
   })
 })
+
+
+describe('seguridad transaccional de restauración', () => {
+  it('revierte todos los cambios si ocurre un error a mitad de la restauración', async () => {
+    const fichaLocal = { ...ficha, id: 'ficha-local', titulo: 'Conservada en teléfono' }
+    const fichaCopia = { ...ficha, id: 'ficha-nueva', titulo: 'Ficha que no debe quedar añadida' }
+    const archivadaLocal = {
+      id: 'papelera-colision',
+      tipo: 'ficha' as const,
+      registroId: 'ficha-antigua',
+      motivo: 'eliminado' as const,
+      fecha: '2026-12-25T10:00:00.000Z',
+      registro: { ...ficha, id: 'ficha-antigua' },
+    }
+    const archivadaCopia = {
+      ...archivadaLocal,
+      registroId: 'otra-ficha',
+      motivo: 'version-anterior' as const,
+      registro: { ...ficha, id: 'otra-ficha', titulo: 'Versión de la copia' },
+    }
+
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      await db.fichas.add(fichaLocal)
+      await db.articulos.add(articulo({ id: 'articulo-local' }))
+      await db.papelera.add(archivadaLocal)
+    })
+
+    const antes = {
+      fichas: await db.fichas.toArray(),
+      articulos: await db.articulos.toArray(),
+      papelera: await db.papelera.toArray(),
+    }
+    const foto = JSON.stringify(antes)
+    const copia = {
+      fecha: '2026-12-26T12:00:00.000Z',
+      fichas: [fichaCopia],
+      articulos: [articulo({ id: 'articulo-nuevo', doi: '10.9999/nuevo', pmid: '99999' })],
+      papelera: [archivadaCopia],
+    } as Awaited<ReturnType<typeof leerCopia>>
+
+    await expect(restaurar(copia, foto)).rejects.toThrow()
+
+    const despues = {
+      fichas: await db.fichas.toArray(),
+      articulos: await db.articulos.toArray(),
+      papelera: await db.papelera.toArray(),
+    }
+    expect(despues).toEqual(antes)
+  })
+})
