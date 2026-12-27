@@ -210,7 +210,7 @@ export default function Casos() {
               onClick={() => { setSeleccionado(caso.id); setAviso(''); setMostrarFormulario(false) }}>
               <strong>{caso.titulo}</strong>
               <br />
-              <small>{caso.estado === 'en-curso' ? 'En curso' : caso.estado === 'pausado' ? 'En pausa' : 'Completado'} · Etapa {caso.etapaActual} de 6</small>
+              <small>{caso.versionRestaurada ? 'Versión recuperada · ' : ''}{caso.estado === 'en-curso' ? 'En curso' : caso.estado === 'pausado' ? 'En pausa' : 'Completado'} · Etapa {caso.etapaActual} de 6</small>
             </button>
           ))}
         </>
@@ -294,7 +294,7 @@ export default function Casos() {
           {preguntas.map((pregunta) => (
             <article key={pregunta.id} style={{ border: '1px solid #bbb', borderRadius: 8, padding: 10, marginBottom: 8 }}>
               <strong>{pregunta.texto}</strong>
-              <p><small>{categorias.find((c) => c.valor === pregunta.categoria)?.etiqueta}</small></p>
+              <p><small>{pregunta.versionRestaurada ? 'Versión recuperada · ' : ''}{categorias.find((c) => c.valor === pregunta.categoria)?.etiqueta}</small></p>
               <label>
                 Estado
                 <select style={campo} value={pregunta.estado}
