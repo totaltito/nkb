@@ -148,3 +148,24 @@ Hallazgos y cambios propuestos en PR #60:
 - Se añadió como referencia complementaria el artículo de revisión sobre análisis presión-volumen del ventrículo izquierdo: https://pmc.ncbi.nlm.nih.gov/articles/PMC7084193/.
 - Se mantiene la prueba unitaria de reflujo en fases 4 y 5. La última modificación de contenido disparó la ejecución push #617, que estaba en cola al escribir esta nota. Consultar CI antes de considerar validada la última revisión.
 - PR #60 permanece abierto, en borrador, sin fusionar. PR #59 también permanece abierto y en borrador. No hay despliegue de estas ramas.
+
+
+## 10. Continuidad — accesibilidad del modelo y etiquetas dinámicas (27-12-2026)
+
+- PR #60 HEAD: `7ad84fd3271ae22259f05ddd047140fc779f40cf`; permanece abierto, borrador y sin fusionar.
+- Cambios añadidos desde el último checkpoint:
+  - El indicador de fase y su nombre accesible dejan de anunciar «Contracción isovolumétrica» cuando se selecciona insuficiencia mitral; usan «Contracción ventricular inicial».
+  - Se muestra un aviso visible y anunciado con `role=status` cuando la preferencia del sistema desactiva la reproducción automática.
+  - Se conserva la navegación manual de fases.
+  - Se incorpora compatibilidad con el API legado `MediaQueryList.addListener/removeListener` en navegadores móviles antiguos.
+  - El CSS ya desactiva la animación del flujo mediante `prefers-reduced-motion`; se mantiene esa regla.
+- Archivos modificados por PR #60: `src/ModeloCardiovascular.tsx`, `src/app.css`, `tests/modelos.test.ts`.
+- GitHub Actions #623 (push) estaba en cola al registrar esta nota. Consultar resultado para el SHA anterior antes de dar por validada esta revisión.
+- La prueba en Android físico, teclado y lector de pantalla continúa pendiente; no afirmar accesibilidad completa hasta hacerla.
+- PR #59 permanece abierto, borrador y sin fusionar. No se ha desplegado ni fusionado ninguno de los PR.
+
+### Siguiente paso
+1. Confirmar CI #623.
+2. Revisar contraste, foco visible, orden de tabulación, lectura de SVG y anuncios `aria-live`.
+3. Ejecutar prueba manual en Android real o navegador móvil y registrar qué dispositivo/navegador se usó.
+4. No marcar etapa 5 como completa hasta cerrar estas validaciones y revisión científica.
