@@ -113,8 +113,8 @@ function VistaPreparacion({ seccion }: { seccion: 'patologias' | 'progreso' }) {
 function App() {
   const [seccion, setSeccion] = useState<Seccion>(leer)
   const [restauraciones, setRestauraciones] = useState(0)
-  const [tema, setTema] = useState<Tema>(() => leerPreferencia('nkb-tema', ['cientifico', 'elegante'], 'cientifico'))
-  const [modo, setModo] = useState<Modo>(() => leerPreferencia('nkb-modo', ['claro', 'oscuro'], 'claro'))
+  const [tema, setTema] = useState<Tema>(() => leerPreferencia<Tema>('nkb-tema', ['cientifico', 'elegante'], 'cientifico'))
+  const [modo, setModo] = useState<Modo>(() => leerPreferencia<Modo>('nkb-modo', ['claro', 'oscuro'], 'claro'))
 
   useEffect(() => {
     const cambiar = () => setSeccion(leer())
