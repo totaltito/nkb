@@ -93,7 +93,7 @@ describe('leer copia de seguridad', () => {
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
   })
 
-  it('exporta el esquema 10 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
+  it('exporta el esquema 11 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
     const archivada: RegistroPapelera = {
       id: 'papelera-exportada',
       tipo: 'ficha',
@@ -106,7 +106,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(10)
+    expect(manifiesto.versionEsquema).toBe(11)
     expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
@@ -137,7 +137,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(10)
+    expect(manifiesto.versionEsquema).toBe(11)
     const leido = await leerCopia(new File([zip], 'respaldo-v6.zip'))
     expect(leido.articulos?.[0].resumen).toBe('Resumen bibliográfico')
     expect(leido.articulos?.[0].preguntasRelacionadas).toEqual(['pregunta-1'])
@@ -530,7 +530,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(10) // incluye vínculos bibliográficos
+    expect(manifiesto.versionEsquema).toBe(11) // incluye vínculos bibliográficos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))
