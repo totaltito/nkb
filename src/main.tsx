@@ -232,13 +232,12 @@ function leerConfigCifrado(): EstadoConfigCifrado {
     const valor = localStorage.getItem(CLAVE_CONFIG_CIFRADO)
     if (!valor) return { config: null, error: '' }
     const config = JSON.parse(valor) as ConfigCifrado
-    if (config.version !== 1 || typeof config.sal !== 'string') {
-      return { config: null, error: 'La configuración de cifrado está dañada. No se crearán claves nuevas ni se modificarán tus datos.' }
-    }
+    if (config.version !== 1 || typeof config.sal !== 'string') return { config: null, error: '' }
     desdeHexadecimal(config.sal)
     return { config, error: '' }
   } catch {
-    return { config: null, error: 'No se pudo leer la configuración de cifrado. No se modificarán tus datos.' }
+    // Se intentará recuperar la sal desde IndexedDB antes de permitir una clave nueva.
+    return { config: null, error: '' }
   }
 }
 
@@ -261,10 +260,32 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
       solicitud.onsuccess = () => {
         const existente = solicitud.result
         const protegido = existente.objectStoreNames.contains('_encryptionSettings')
-        existente.close()
-        if (activo) {
-          setCifradoSinConfig(protegido)
-          setVerificando(false)
+        if (existente.objectStoreNames.contains('configuracionCifrado')) {
+          const lectura = existente.transaction('configuracionCifrado', 'readonly').objectStore('configuracionCifrado').get('maestra')
+          lectura.onsuccess = () => {
+            const guardada = lectura.result as { version?: number; sal?: string } | undefined
+            existente.close()
+            if (activo && guardada?.version === 1 && typeof guardada.sal === 'string') {
+              try {
+                desdeHexadecimal(guardada.sal)
+                const recuperada = { version: 1 as const, sal: guardada.sal }
+                setConfig(recuperada)
+                try { localStorage.setItem(CLAVE_CONFIG_CIFRADO, JSON.stringify(recuperada)) } catch { /* IndexedDB conserva la sal. */ }
+              } catch {
+                if (activo) setCifradoSinConfig(protegido)
+              }
+            } else if (activo) {
+              setCifradoSinConfig(protegido)
+            }
+            if (activo) setVerificando(false)
+          }
+          lectura.onerror = () => {
+            existente.close()
+            if (activo) { setCifradoSinConfig(protegido); setVerificando(false) }
+          }
+        } else {
+          existente.close()
+          if (activo) { setCifradoSinConfig(protegido); setVerificando(false) }
         }
       }
       solicitud.onerror = () => {
@@ -294,10 +315,13 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
     try {
       const sal = config ? desdeHexadecimal(config.sal) : crearSalCifrado()
       const nuevaConfig: ConfigCifrado = { version: 1, sal: aHexadecimal(sal) }
-      if (!config) localStorage.setItem(CLAVE_CONFIG_CIFRADO, JSON.stringify(nuevaConfig))
+      if (!config) {
+        try { localStorage.setItem(CLAVE_CONFIG_CIFRADO, JSON.stringify(nuevaConfig)) } catch { /* La sal se guardará también en IndexedDB. */ }
+      }
       const clave = await derivarClaveCifrado(password, sal)
       activarClaveCifrado(clave)
       await db.open()
+      await db.configuracionCifrado.put({ id: 'maestra', version: 1, sal: nuevaConfig.sal })
       setListo(true)
     } catch {
       setError('No se pudo abrir la biblioteca. Comprueba la contraseña. No se borró intencionalmente ningún dato. Recarga NKB para volver a intentarlo.')
