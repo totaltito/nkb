@@ -20,7 +20,7 @@ const catalogo: { id: string; nombre: string; patologias: string[] }[] = [
 
 const nivelTexto: Record<NivelDesarrollo, string> = { basico: 'Básico', 'en-estudio': 'En estudio', desarrollado: 'Desarrollado' }
 
-export default function Patologias() {
+export default function Patologias({ initialTarget }: { initialTarget?: {tipo:string;id:string}|null }) {
   const [patologias, setPatologias] = useState<Patologia[]>([])
   const [sistemas, setSistemas] = useState<SistemaPatologias[]>([])
   const [filtro, setFiltro] = useState('todos')
@@ -66,6 +66,16 @@ export default function Patologias() {
     (p.nombre + ' ' + p.descripcion).toLocaleLowerCase().includes(busqueda.toLocaleLowerCase())
   ), [patologias, filtro, busqueda])
   const actual = patologias.find(p => p.id === seleccion)
+
+  useEffect(() => {
+    if (initialTarget?.tipo !== 'patologia') return
+    const encontrada = patologias.find(p => p.id === initialTarget.id)
+    if (!encontrada) return
+    setFiltro(encontrada.sistemaId)
+    setBusqueda('')
+    setSeleccion(encontrada.id)
+    setEditando(false)
+  }, [initialTarget?.tipo, initialTarget?.id, patologias])
 
   function nuevo() {
     setNombre(''); setSistemaId(filtro === 'todos' ? 'cardiovascular' : filtro)
