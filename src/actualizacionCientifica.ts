@@ -1,4 +1,4 @@
-import type { Articulo, CambioCientificoArticulo, CampoCambioCientifico } from './db'
+import type { Articulo, CambioCientificoArticulo, CampoCambioCientifico, ClasificacionCambioCientifico } from './db'
 
 export const etiquetasCamposCambio: Record<CampoCambioCientifico, string> = {
   titulo: 'Título',
@@ -90,7 +90,7 @@ export function coincideArticuloPorIdentidad(
 export function clasificarCambioArticulo(
   articulo: Articulo,
   cambioId: string,
-  clasificacion: import('./db').ClasificacionCambioCientifico,
+  clasificacion: ClasificacionCambioCientifico,
 ): Articulo {
   const historial = articulo.historialCientifico ?? []
   if (!historial.some(c => c.id === cambioId && c.estado === 'pendiente')) return articulo
