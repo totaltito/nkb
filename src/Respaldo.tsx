@@ -123,6 +123,12 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     <section>
       <h2>Copia de seguridad</h2>
       <p>Este ZIP es el respaldo principal: permite recuperar la biblioteca dentro de NKB. La opción habitual excluye PDF; puedes elegir algunos en una copia ampliada.</p>
+      <label className="backup-protect-toggle"><input type="checkbox" checked={proteger} onChange={e=>setProteger(e.target.checked)} /> Proteger las copias nuevas con contraseña</label>
+      {proteger && <div className="backup-password-fields">
+        <label>Contraseña (mínimo 8 caracteres)<input type="password" autoComplete="new-password" value={claveExportacion} onChange={e=>setClaveExportacion(e.target.value)} /></label>
+        <label>Repetir contraseña<input type="password" autoComplete="new-password" value={confirmacionClave} onChange={e=>setConfirmacionClave(e.target.value)} /></label>
+        <p>La contraseña no se guarda en NKB. Si la pierdes, no será posible recuperar la copia. La protección cifra el archivo de respaldo, no los datos que permanecen en el teléfono.</p>
+      </div>}
       <button style={campo} onClick={() => void alExportar()}>Exportar biblioteca (ZIP habitual, sin PDF)</button>
       {documentosPdf.length > 0 && <div className="backup-pdf-select"><h3>Incluir documentos PDF en una copia ampliada</h3><p>Selecciona los documentos que quieres incluir. Los PDF pueden aumentar bastante el tamaño del ZIP.</p>
         <label><input type="checkbox" checked={seleccionados.length===documentosPdf.length} onChange={e=>setSeleccionados(e.target.checked?documentosPdf.map(d=>d.id):[])} /> Seleccionar todos</label>
@@ -130,6 +136,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
         <button style={campo} disabled={seleccionados.length===0} onClick={()=>void alExportar(seleccionados)}>Exportar ZIP con {seleccionados.length} PDF seleccionados</button>
       </div>}
       <label>
+      <label>Contraseña de la copia (solo si está protegida)<input type="password" autoComplete="current-password" value={claveImportacion} onChange={e=>setClaveImportacion(e.target.value)} /></label>
         Restaurar desde un ZIP
         <input style={campo} type="file" accept=".zip"
           onChange={(e) => { alElegir(e.target.files?.[0]); e.target.value = '' }} />
