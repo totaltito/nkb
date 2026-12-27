@@ -10,6 +10,8 @@ type Props = {
 
 export default function PreguntasInicio({ caso, pasos, onBuscar }: Props) {
   const [libres, setLibres] = useState<Record<number, string>>({})
+  const [enfoqueBusqueda, setEnfoqueBusqueda] = useState<'etapa' | CategoriaPregunta>('etapa')
+  const categoriaPara = (indice: number) => enfoqueBusqueda === 'etapa' ? propuestas[indice].categoria : enfoqueBusqueda
   const textoCaso = caso.titulo.trim() || 'el problema clínico del caso'
   const cardiaco = /card[ií]ac|coraz[oó]n|v[aá]lvul|mitral|a[oó]rtic|estenosis|reemplazo valvular/i.test(`${caso.titulo} ${caso.contexto}`)
   const propuestas: { categoria: CategoriaPregunta; preguntas: [string, string] }[] = cardiaco
@@ -52,6 +54,21 @@ export default function PreguntasInicio({ caso, pasos, onBuscar }: Props) {
 
   return (
     <section aria-label="Preguntas para orientar el estudio" className="study-stages">
+      <label className="search-focus-label">Enfoque de búsqueda de literatura
+        <select className="field" value={enfoqueBusqueda} onChange={e=>setEnfoqueBusqueda(e.target.value as 'etapa' | CategoriaPregunta)}>
+          <option value="etapa">Sugerido según la etapa de estudio</option>
+          <option value="guias">Guías clínicas y consensos</option>
+          <option value="revisiones">Revisiones sistemáticas / Cochrane</option>
+          <option value="fisiologia">Fisiología</option>
+          <option value="fisiopatologia">Fisiopatología</option>
+          <option value="diagnostico">Diagnóstico y evaluación</option>
+          <option value="tratamiento">Tratamiento</option>
+          <option value="farmacologia">Farmacología</option>
+          <option value="cuidados">Cuidados de enfermería</option>
+          <option value="general">Búsqueda general</option>
+        </select>
+      </label>
+
       <ol className="stage-list">
         {pasos.map((paso, indice) => {
           const etapa = indice + 1
@@ -64,7 +81,7 @@ export default function PreguntasInicio({ caso, pasos, onBuscar }: Props) {
               {propuestas[indice].preguntas.map((pregunta, i) => (
                 <div key={i} className="question-card">
                   <p style={{ margin: '0 0 8px' }}>{i + 1}. {pregunta}</p>
-                  <button className="button button-secondary" onClick={() => void onBuscar(pregunta, propuestas[indice].categoria, etapa)}>
+                  <button className="button button-secondary" onClick={() => void onBuscar(pregunta, categoriaPara(indice), etapa)}>
                     Buscar literatura para esta pregunta
                   </button>
                 </div>
@@ -76,7 +93,7 @@ export default function PreguntasInicio({ caso, pasos, onBuscar }: Props) {
                   onChange={e => setLibres(actual => ({ ...actual, [etapa]: e.target.value }))} />
               </label>
               <button className="button button-primary" disabled={!libre.trim()}
-                onClick={() => void onBuscar(libre.trim(), propuestas[indice].categoria, etapa)}>
+                onClick={() => void onBuscar(libre.trim(), categoriaPara(indice), etapa)}>
                 Guardar pregunta y buscar literatura
               </button>
             </li>
