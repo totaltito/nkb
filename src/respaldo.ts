@@ -61,10 +61,11 @@ async function actual() {
   return { fichas, articulos, papelera }
 }
 
-export async function exportar() {
-  const todo = await db.transaction('r', db.fichas, db.articulos, db.papelera, actual)
+export async function crearPaqueteRespaldo(
+  todo: { fichas: Ficha[]; articulos: Articulo[]; papelera: RegistroPapelera[] },
+  fecha = new Date().toISOString(),
+) {
   const datos = strToU8(JSON.stringify(todo))
-  const fecha = new Date().toISOString()
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
@@ -81,6 +82,13 @@ export async function exportar() {
     'manifest.json': strToU8(JSON.stringify(manifiesto)),
     'datos.json': datos,
   })
+  return { zip, manifiesto }
+}
+
+export async function exportar() {
+  const todo = await db.transaction('r', db.fichas, db.articulos, db.papelera, actual)
+  const fecha = new Date().toISOString()
+  const { zip, manifiesto } = await crearPaqueteRespaldo(todo, fecha)
   const nombre = `nkb-respaldo-${fecha.slice(0, 19).replace(/:/g, '-')}.zip`
   const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }))
   const enlace = document.createElement('a')
