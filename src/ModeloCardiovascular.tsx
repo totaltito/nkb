@@ -44,25 +44,39 @@ export const RECORRIDO_SANGUINEO = [
   { nombre: 'Ventrículo izquierdo', detalle: 'La contracción impulsa la sangre a través de la válvula aórtica.' },
   { nombre: 'Aorta y tejidos', detalle: 'La sangre se distribuye por la circulación sistémica y retorna por las venas cavas.' },
 ]
+export function obtenerFlujosFase(fase: number, modo: 'normal' | 'estenosis' | 'insuficiencia') {
+  const flujoMitral = fase === 1 || fase === 2 || fase === 3
+  const flujoAortico = fase === 5
+  const flujoRegurgitante = modo === 'insuficiencia' && fase === 5
+  return { flujoMitral, flujoAortico, flujoRegurgitante }
+}
+
 export default function ModeloCardiovascular() {
   const [fase, setFase] = useState(0)
   const [modo, setModo] = useState<'normal' | 'estenosis' | 'insuficiencia'>('normal')
   const [reproduciendo, setReproduciendo] = useState(false)
+  const [movimientoReducido, setMovimientoReducido] = useState(false)
   const [velocidad, setVelocidad] = useState(1)
   const [mostrarEtiquetas, setMostrarEtiquetas] = useState(true)
   const [estructura, setEstructura] = useState('mitral')
   const [pasoRecorrido, setPasoRecorrido] = useState(0)
 
   useEffect(() => {
-    if (!reproduciendo) return
+    const preferencia = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const actualizarPreferencia = () => setMovimientoReducido(preferencia.matches)
+    actualizarPreferencia()
+    preferencia.addEventListener('change', actualizarPreferencia)
+    return () => preferencia.removeEventListener('change', actualizarPreferencia)
+  }, [])
+
+  useEffect(() => {
+    if (!reproduciendo || movimientoReducido) return
     const intervalo = window.setInterval(() => setFase(actual => (actual + 1) % fases.length), 1900 / velocidad)
     return () => window.clearInterval(intervalo)
-  }, [reproduciendo, velocidad])
+  }, [reproduciendo, velocidad, movimientoReducido])
 
   const actual = fases[fase]
-  const flujoMitral = fase === 1 || fase === 2 || fase === 3
-  const flujoAortico = fase === 5
-  const flujoRegurgitante = modo === 'insuficiencia' && fase === 5
+  const { flujoMitral, flujoAortico, flujoRegurgitante } = obtenerFlujosFase(fase, modo)
   const detalle = estructuras.find(x => x.id === estructura) ?? estructuras[1]
 
   return <section className="cardiac-model" aria-labelledby="cardiac-model-title">
@@ -96,7 +110,7 @@ export default function ModeloCardiovascular() {
         {flujoAortico && <path d="M181 188 C219 188 241 165 250 139" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />}
         {flujoRegurgitante && <path d="M128 170 L128 116" className="diagram-flow regurgitant" markerEnd="url(#cardiac-arrow)" />}
         <path d="M250 38 L292 38" className="diagram-vessel" />
-        <path d="M292 38 L292 15" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />
+        {flujoAortico && <path d="M292 38 L292 15" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />}
         {mostrarEtiquetas && <>
           <text x="128" y="86" textAnchor="middle" className="diagram-label">Aurícula</text>
           <text x="128" y="101" textAnchor="middle" className="diagram-label">izquierda</text>
@@ -116,7 +130,7 @@ export default function ModeloCardiovascular() {
 
     <div className="model-controls">
       <button className="button button-secondary" onClick={() => setFase(v => (v + fases.length - 1) % fases.length)} aria-label="Fase anterior">← Anterior</button>
-      <button className="button button-primary" onClick={() => setReproduciendo(v => !v)}>{reproduciendo ? 'Pausar' : '▶ Reproducir'}</button>
+      <button className="button button-primary" onClick={() => setReproduciendo(v => !v)} disabled={movimientoReducido} title={movimientoReducido ? 'Desactivado por la preferencia de movimiento reducido' : undefined}>{reproduciendo ? 'Pausar' : '▶ Reproducir'}</button>
       <button className="button button-secondary" onClick={() => setFase(v => (v + 1) % fases.length)} aria-label="Fase siguiente">Siguiente →</button>
     </div>
     <div className="model-options">
