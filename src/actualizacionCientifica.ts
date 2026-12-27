@@ -42,6 +42,7 @@ export function detectarCambiosArticulo(
       nuevo,
       fuente,
       urlFuente,
+      clasificacion: campo === 'resumen' ? 'sin-clasificar' : 'metadatos',
       fecha,
       estado: 'pendiente',
     })
@@ -84,4 +85,17 @@ export function coincideArticuloPorIdentidad(
   const tituloA = articulo.titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
   const tituloB = identidad.titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
   return Boolean(tituloA && tituloA === tituloB)
+}
+
+export function clasificarCambioArticulo(
+  articulo: Articulo,
+  cambioId: string,
+  clasificacion: import('./db').ClasificacionCambioCientifico,
+): Articulo {
+  const historial = articulo.historialCientifico ?? []
+  if (!historial.some(c => c.id === cambioId && c.estado === 'pendiente')) return articulo
+  return {
+    ...articulo,
+    historialCientifico: historial.map(c => c.id === cambioId ? { ...c, clasificacion } : c),
+  }
 }
