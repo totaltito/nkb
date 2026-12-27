@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MODELOS_EDUCATIVOS, modelosVinculados } from '../src/modelos'
+import { RECORRIDO_SANGUINEO } from '../src/ModeloCardiovascular'
 import type { Patologia } from '../src/db'
 
 const crearPatologia = (id: string, nombre: string): Patologia => ({
@@ -25,6 +26,14 @@ describe('catálogo de modelos educativos reutilizables', () => {
   it('declara las variantes fisiológicas y patológicas disponibles para el modelo mitral', () => {
     const ciclo = MODELOS_EDUCATIVOS.find(x => x.id === 'ciclo-cardiaco')
     expect(ciclo?.variantes).toEqual(['normal', 'estenosis', 'insuficiencia'])
+  })
+
+  it('recorre de forma continua las circulaciones pulmonar y sistémica', () => {
+    expect(RECORRIDO_SANGUINEO.map(x => x.nombre)).toEqual([
+      'Venas cavas', 'Aurícula derecha', 'Ventrículo derecho', 'Arterias pulmonares',
+      'Venas pulmonares', 'Aurícula izquierda', 'Ventrículo izquierdo', 'Aorta y tejidos',
+    ])
+    expect(RECORRIDO_SANGUINEO).toHaveLength(8)
   })
 
   it('no muestra un modelo en patologías de otro sistema', () => {
