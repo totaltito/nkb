@@ -93,7 +93,7 @@ export default function Autoevaluacion() {
     const estado:IntentoPreguntaEstudio['resultado']=esMultiple?(correcta?'correcta':'requiere-revision'):'auto-revisada'
     const textoRespuesta=esMultiple?actual.opciones?.find(x=>x.id===seleccion)?.texto??'':respuesta.trim()
     const intento={id:crypto.randomUUID(),respuesta:textoRespuesta,resultado:estado,coincidencias:claves,fecha:new Date().toISOString()}
-    const revision=calcularProximaRevision(actual.intervaloDias,estado)
+    const revision=esMultiple?calcularProximaRevision(actual.intervaloDias,estado):{}
     const actualizado:PreguntaEstudio={...actual,historial:[...(actual.historial??[]),intento],estado:esMultiple?(correcta?'resuelta':'en-revision'):'en-revision',...revision,modificada:new Date().toISOString()}
     await db.preguntasEstudio.put(actualizado)
     setResultado(estado);setCoincidencias(claves);setFeedback(true);setPreguntas(ps=>ps.map(p=>p.id===actual.id?actualizado:p))
