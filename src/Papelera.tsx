@@ -13,6 +13,32 @@ const doi = (v: string) => {
   return valor
 }
 
+
+export async function recuperarRegistro(p: RegistroPapelera) {
+  await db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
+    const guardado = await db.papelera.get(p.id)
+    if (!guardado) throw new Error('Este elemento ya no está en Papelera.')
+    if (p.tipo === 'ficha') {
+      const ficha = p.registro as Ficha
+      const id = await db.fichas.get(ficha.id) ? crypto.randomUUID() : ficha.id
+      await db.fichas.add({ ...ficha, id })
+    } else {
+      const articulo = p.registro as Articulo
+      const actuales = await db.articulos.toArray()
+      const doiCopia = doi(articulo.doi)
+      const pmidCopia = articulo.pmid.trim()
+      const duplicado = actuales.find(a =>
+        (doiCopia && doi(a.doi) === doiCopia) ||
+        (pmidCopia && a.pmid.trim() === pmidCopia))
+      if (duplicado) {
+        throw new Error(`No se recuperó: ya existe un artículo con el mismo DOI o PMID («${duplicado.titulo}»). No se modificó nada.`)
+      }
+      const id = await db.articulos.get(articulo.id) ? crypto.randomUUID() : articulo.id
+      await db.articulos.add({ ...articulo, id })
+    }
+    await db.papelera.delete(p.id)
+  })
+}
 function descripcion(p: RegistroPapelera) {
   const r = p.registro
   return p.tipo === 'ficha' ? (r as Ficha).titulo : (r as Articulo).titulo
@@ -34,29 +60,7 @@ export default function Papelera({ visible }: { visible: boolean }) {
 
   async function recuperar(p: RegistroPapelera) {
     try {
-      await db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
-        const guardado = await db.papelera.get(p.id)
-        if (!guardado) throw new Error('Este elemento ya no está en Papelera.')
-        if (p.tipo === 'ficha') {
-          const ficha = p.registro as Ficha
-          const id = await db.fichas.get(ficha.id) ? crypto.randomUUID() : ficha.id
-          await db.fichas.add({ ...ficha, id })
-        } else {
-          const articulo = p.registro as Articulo
-          const actuales = await db.articulos.toArray()
-          const doiCopia = doi(articulo.doi)
-          const pmidCopia = articulo.pmid.trim()
-          const duplicado = actuales.find(a =>
-            (doiCopia && doi(a.doi) === doiCopia) ||
-            (pmidCopia && a.pmid.trim() === pmidCopia))
-          if (duplicado) {
-            throw new Error(`No se recuperó: ya existe un artículo con el mismo DOI o PMID («${duplicado.titulo}»). No se modificó nada.`)
-          }
-          const id = await db.articulos.get(articulo.id) ? crypto.randomUUID() : articulo.id
-          await db.articulos.add({ ...articulo, id })
-        }
-        await db.papelera.delete(p.id)
-      })
+      await recuperarRegistro(p)
       setAviso('Elemento recuperado. Si su identificador ya existía, se asignó uno nuevo para no sobrescribir el registro del teléfono.')
       await cargar()
     } catch (e) {
