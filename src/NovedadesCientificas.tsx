@@ -25,8 +25,8 @@ export default function NovedadesCientificas() {
 
   async function registrarCambios(lista:Novedad[]) {
     const articulos=await db.articulos.toArray()
-    const normalizarDoi=(valor:string)=>valor.trim().toLowerCase().replace(/^https?:\\/\\/(dx\\.)?doi\\.org\\//,'')
-    const normalizarTitulo=(valor:string)=>valor.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
+    const normalizarDoi=(valor:string)=>valor.trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,'')
+    const normalizarTitulo=(valor:string)=>valor.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
     const ahora=new Date().toISOString()
     for(const novedad of lista){
       const doi=normalizarDoi(novedad.doi)
