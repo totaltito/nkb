@@ -122,7 +122,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(6)
+    expect(manifiesto.versionEsquema).toBe(7)
     const leido = await leerCopia(new File([zip], 'respaldo-v6.zip'))
     expect(leido.articulos?.[0].resumen).toBe('Resumen bibliográfico')
     expect(leido.articulos?.[0].preguntasRelacionadas).toEqual(['pregunta-1'])
@@ -515,7 +515,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(6) // incluye vínculos bibliográficos
+    expect(manifiesto.versionEsquema).toBe(7) // incluye vínculos bibliográficos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))
