@@ -94,7 +94,8 @@ export async function crearPaqueteRespaldo(
   },
   fecha = new Date().toISOString(),
 ) {
-  const datos = strToU8(JSON.stringify(todo))
+  const completo = { ...todo, casos: todo.casos ?? [], preguntas: todo.preguntas ?? [] }
+  const datos = strToU8(JSON.stringify(completo))
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
