@@ -402,5 +402,5 @@ db.version(14).stores({
   objetivos: 'id, estado, modificada',
   documentosPdf: 'id, articuloId, modificada',
   configuracionCifrado: 'id',
-  bitacora: 'id, fecha, articuloId, casoId, modificada',
+  bitacora: 'id',
 })
