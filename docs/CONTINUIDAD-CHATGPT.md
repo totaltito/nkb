@@ -279,3 +279,13 @@ HEAD PR #62: `5e43121b8858b41260b3d672c102e8e3534d9a6c`.
 3. Añadir esos registros de forma explícita y reversible, sin contaminar la biblioteca personal ni inventar referencias científicas. Preferir un paquete de demostración que el estudiante pueda incorporar voluntariamente.
 4. Conectar cada etapa del tutorial al registro exacto cuando los módulos lo permitan; evitar crear datos duplicados o nuevas tablas si las actuales bastan.
 5. Mantener PR #59, #60, #61 y #62 abiertos y sin fusionar/desplegar salvo autorización expresa.
+
+
+### Actualización del conjunto de demostración (27-12-2026)
+La primera versión del tutorial se amplió dentro del mismo PR #62:
+- Incluye una acción explícita para incorporar datos ficticios de demostración a los módulos existentes: ficha, caso, preguntas del caso, conceptos, pregunta de autoevaluación, objetivo y bitácora, relacionados con la patología cardiovascular.
+- Todos los registros creados por el paquete usan IDs reservados `demo-estenosis-mitral-*` y títulos/textos con `DEMO`; la acción de retirada elimina solo esos IDs y las relaciones `demo-relacion-*`.
+- La incorporación es idempotente y no sobrescribe registros de demostración que el estudiante ya haya editado.
+- No se crea artículo ni PDF ficticio. La etapa de evidencia requiere una fuente real y verificable, añadida por el estudiante.
+- HEAD actualizado PR #62: `2ee2000cbd800f68f2bf70191595922b3f42c939`. CI de ese HEAD todavía no aparecía al registrar esta actualización; consultar antes de declararlo correcto.
+- La revisión manual de importación, edición y retirada sigue pendiente.
