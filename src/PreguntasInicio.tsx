@@ -52,31 +52,31 @@ export default function PreguntasInicio({ caso, pasos, onBuscar }: Props) {
     ]
 
   return (
-    <section aria-label="Preguntas para orientar el estudio">
-      <ol style={{ paddingLeft: 22 }}>
+    <section aria-label="Preguntas para orientar el estudio" className="study-stages">
+      <ol className="stage-list">
         {pasos.map((paso, indice) => {
           const etapa = indice + 1
           const libre = libres[etapa] ?? ''
           return (
-            <li key={paso.titulo} style={{ marginBottom: 16 }}>
+            <li key={paso.titulo} className="stage-card">
               <strong>{paso.titulo}</strong>
               <p style={{ margin: '4px 0 8px' }}>{paso.detalle}</p>
               <strong>Preguntas de estudio propuestas</strong>
               {propuestas[indice].preguntas.map((pregunta, i) => (
-                <div key={i} style={{ border: '1px solid #bbb', borderRadius: 8, padding: 9, marginTop: 7 }}>
+                <div key={i} className="question-card">
                   <p style={{ margin: '0 0 8px' }}>{i + 1}. {pregunta}</p>
-                  <button style={campo} onClick={() => void onBuscar(pregunta, propuestas[indice].categoria, etapa)}>
+                  <button className="button button-secondary" onClick={() => void onBuscar(pregunta, propuestas[indice].categoria, etapa)}>
                     Buscar literatura para esta pregunta
                   </button>
                 </div>
               ))}
               <label style={{ display: 'block', marginTop: 10 }}>
                 <strong>Pregunta libre opcional</strong>
-                <textarea style={campo} rows={2} value={libre}
+                <textarea className="field" rows={2} value={libre}
                   placeholder="Escribe aquí una duda específica que quieras investigar…"
                   onChange={e => setLibres(actual => ({ ...actual, [etapa]: e.target.value }))} />
               </label>
-              <button style={campo} disabled={!libre.trim()}
+              <button className="button button-primary" disabled={!libre.trim()}
                 onClick={() => void onBuscar(libre.trim(), propuestas[indice].categoria, etapa)}>
                 Guardar pregunta y buscar literatura
               </button>
