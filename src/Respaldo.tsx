@@ -86,7 +86,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     try {
       const resultado = await restaurar(vista.copia, foto)
       limpiar()
-      setAviso(`Combinación completada. Casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas}; fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
+      setAviso(`Combinación completada. Casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas} (versiones alternativas: ${resultado.preguntasEnConflicto}); fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
       alRestaurar()
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No se pudo restaurar.'
