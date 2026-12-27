@@ -22,7 +22,7 @@ export const camposArticulo = [
   ['relevancia', 'Relevancia para enfermería'],
 ] as const
 export type CampoArticulo = (typeof camposArticulo)[number][0]
-export type Articulo = Comun & Record<CampoArticulo, string>
+export type Articulo = Comun & Record<CampoArticulo, string> & { resumen?: string; preguntasRelacionadas?: string[] }
 
 export type EstadoCaso = 'en-curso' | 'pausado' | 'completado'
 export type Caso = {
