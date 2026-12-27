@@ -28,7 +28,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
       const r = await exportar()
       setFoto(r.foto)
       setGuardada(false)
-      setAviso(`Copia con ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
+      setAviso(`Copia con ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
     } catch {
       setAviso('No se pudo crear la copia.')
     }
@@ -78,7 +78,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     try {
       const resultado = await restaurar(vista.copia, foto)
       limpiar()
-      setAviso(`Combinación completada. Fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
+      setAviso(`Combinación completada. Casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas}; fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
       alRestaurar()
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No se pudo restaurar.'
@@ -115,7 +115,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
           {grupos.map(([nombre, plan]) => (
             <div key={nombre}>
               <h4>{nombre}</h4>
-              {!plan ? <p>Esta copia es anterior a los artículos: no se tocarán.</p> : (
+              {!plan ? <p>Esta copia no contiene este tipo de información: no se tocará.</p> : (
                 <>
                   <p>
                     Nuevos: {plan.nuevas.length} · Cambian: {plan.cambian.length} ·
@@ -123,7 +123,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
                   </p>
                   {plan.cambian.map(({ copia, telefono }) => (
                     <p key={copia.id}>
-                      «{telefono.titulo}»: hay dos versiones. Por ahora se conservará la del teléfono y la versión de la copia no se importará hasta que exista un historial recuperable.
+                      «{'titulo' in copia ? copia.titulo : 'texto' in copia ? copia.texto : copia.id}»: hay dos versiones. Por ahora se conservará la del teléfono y la versión de la copia no se importará hasta que exista un historial recuperable.
                     </p>
                   ))}
                 </>
