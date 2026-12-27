@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { db, type Caso, type CategoriaPregunta, type EstadoCaso, type PreguntaCaso } from './db'
+import { db, type Caso, type CategoriaPregunta, type EstadoCaso, type EstadoPregunta, type PreguntaCaso } from './db'
 import { campo } from './estilos'
 import { buscarLiteraturaMultifuente, type ResultadoBusqueda, type ResultadoLiteratura } from './literatura'
 import PreguntasInicio from './PreguntasInicio'
