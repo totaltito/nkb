@@ -243,17 +243,16 @@ function leerConfigCifrado(): EstadoConfigCifrado {
 
 function AccesoCifrado({ children }: { children: ReactNode }) {
   const [estadoInicial] = useState<EstadoConfigCifrado>(() => leerConfigCifrado())
-  const config = estadoInicial.config
+  const [config, setConfig] = useState<ConfigCifrado | null>(estadoInicial.config)
   const [password, setPassword] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
   const [error, setError] = useState(estadoInicial.error)
   const [cargando, setCargando] = useState(false)
   const [listo, setListo] = useState(false)
-  const [verificando, setVerificando] = useState(!config && !estadoInicial.error)
+  const [verificando, setVerificando] = useState(true)
   const [cifradoSinConfig, setCifradoSinConfig] = useState(false)
 
   useEffect(() => {
-    if (config || estadoInicial.error) return
     let activo = true
     try {
       const solicitud = indexedDB.open('nkb')
@@ -269,12 +268,12 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
               try {
                 desdeHexadecimal(guardada.sal)
                 const recuperada = { version: 1 as const, sal: guardada.sal }
-                setConfig(recuperada)
+                if (recuperada.sal !== config?.sal) setConfig(recuperada)
                 try { localStorage.setItem(CLAVE_CONFIG_CIFRADO, JSON.stringify(recuperada)) } catch { /* IndexedDB conserva la sal. */ }
               } catch {
-                if (activo) setCifradoSinConfig(protegido)
+                if (activo && !config) setCifradoSinConfig(protegido)
               }
-            } else if (activo) {
+            } else if (activo && !config) {
               setCifradoSinConfig(protegido)
             }
             if (activo) setVerificando(false)
@@ -299,7 +298,7 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
       setVerificando(false)
     }
     return () => { activo = false }
-  }, [config, estadoInicial.error])
+  }, [config])
 
   async function desbloquear() {
     setError('')
