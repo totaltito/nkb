@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { db, type Articulo, type CambioCientificoArticulo, type CampoCambioCientifico, type Patologia } from './db'
-import { cambiarEstadoCambioArticulo, detectarCambiosArticulo, etiquetasCamposCambio } from './actualizacionCientifica'
+import { cambiarEstadoCambioArticulo, coincideArticuloPorIdentidad, detectarCambiosArticulo, etiquetasCamposCambio } from './actualizacionCientifica'
 import { buscarLiteraturaMultifuente, type ResultadoLiteratura } from './literatura'
 
 type Novedad = ResultadoLiteratura & { patologiaId:string; patologiaNombre:string }
@@ -25,14 +25,9 @@ export default function NovedadesCientificas() {
 
   async function registrarCambios(lista:Novedad[]) {
     const articulos=await db.articulos.toArray()
-    const normalizarDoi=(valor:string)=>valor.trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,'')
-    const normalizarTitulo=(valor:string)=>valor.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
     const ahora=new Date().toISOString()
     for(const novedad of lista){
-      const doi=normalizarDoi(novedad.doi)
-      const pmid=novedad.pmid.trim()
-      const titulo=normalizarTitulo(novedad.titulo)
-      const articulo=articulos.find(a=>(doi&&normalizarDoi(a.doi)===doi)||(pmid&&a.pmid.trim()===pmid)||normalizarTitulo(a.titulo)===titulo)
+      const articulo=articulos.find(a=>coincideArticuloPorIdentidad(a,novedad))
       if(!articulo)continue
       const nuevos:Partial<Record<CampoCambioCientifico,string>>={
         titulo:novedad.titulo,autores:novedad.autores,anio:novedad.anio,revista:novedad.revista,
@@ -111,7 +106,7 @@ export default function NovedadesCientificas() {
 
   async function guardar(n:Novedad) {
     const existentes=await db.articulos.toArray()
-    const duplicado=existentes.find(a=>(n.doi&&a.doi.toLowerCase()===n.doi.toLowerCase())||(n.pmid&&a.pmid===n.pmid))
+    const duplicado=existentes.find(a=>coincideArticuloPorIdentidad(a,n))
     const ahora=new Date().toISOString()
     let articulo=duplicado
     if(!articulo){
