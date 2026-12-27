@@ -303,7 +303,13 @@ describe('seguridad transaccional de restauración', () => {
       papelera: [archivadaCopia],
     } as Awaited<ReturnType<typeof leerCopia>>
 
-    await expect(restaurar(copia, foto)).rejects.toThrow()
+    const escrituraPapelera = vi.spyOn(db.papelera, 'bulkAdd')
+      .mockRejectedValueOnce(new Error('Fallo simulado al guardar Papelera'))
+    try {
+      await expect(restaurar(copia, foto)).rejects.toThrow('Fallo simulado al guardar Papelera')
+    } finally {
+      escrituraPapelera.mockRestore()
+    }
 
     const despues = {
       fichas: await db.fichas.toArray(),
