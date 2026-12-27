@@ -65,6 +65,7 @@ export function generarEstrategiaBusqueda(pregunta: string, categoria = 'general
       { fuente: 'Europe PMC', consulta: epGrupos + epFoco + excluirEpmc, descripcion: foco.descripcion + (excluirEpmc ? ' Excluye reportes y series de casos por defecto.' : ' Incluye reportes/series porque se solicitaron.') },
       { fuente: 'OpenAlex', consulta: [...nucleo.flatMap(g => g.terminos), ...foco.terminos].slice(0, 8).join(' '), descripcion: 'Búsqueda por relevancia temática. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
       { fuente: 'Crossref', consulta: (p + ' ' + foco.terminos.slice(0, 2).join(' ')).trim(), descripcion: 'Consulta bibliográfica complementaria. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
+      { fuente: 'SciELO', consulta: [...nucleo.flatMap(g => g.terminos), ...foco.terminos].slice(0, 8).join(' '), descripcion: 'Busca literatura de revistas de la Red SciELO, con especial valor para investigación latinoamericana y publicaciones en español y portugués.' },
     ],
     fecha: new Date().toISOString(),
     advertencias: ['La categoría orienta la búsqueda, pero no sustituye la lectura del título, resumen y texto completo.', 'Los reportes y series de casos se excluyen por defecto cuando el tipo está identificado; registros sin tipo identificable pueden requerir revisión.', 'No se aplican exclusiones NOT sobre otros diseños para evitar perder estudios pertinentes.', 'La calidad metodológica no puede determinarse de forma fiable solo por metadatos; requiere evaluación humana.'],
@@ -110,6 +111,46 @@ async function json(url: string, fuente: string): Promise<any> {
   try { r = await fetch(url, { headers: { Accept: 'application/json' } }) } catch { throw new Error(`No se pudo conectar con ${fuente}. Comprueba tu conexión.`) }
   if (!r.ok) throw new Error(`${fuente} respondió HTTP ${r.status}.`)
   try { return await r.json() } catch { throw new Error(`${fuente} devolvió datos ilegibles.`) }
+}
+function decodificarXml(s: string): string {
+  return s.replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1')
+    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").trim()
+}
+function campoXml(item: string, campo: string): string {
+  const etiqueta = campo.replace(':', '\\:')
+  const re = new RegExp('<(?:[\\w.-]+:)?' + etiqueta + '(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?' + etiqueta + '>', 'i')
+  const valor = item.match(re)?.[1] ?? ''
+  return decodificarXml(valor.replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' '))
+}
+export function normalizarResultadosScielo(xml: string): Base[] {
+  if (typeof xml !== 'string' || !/<rss[\\s>]/i.test(xml)) throw new Error('SciELO devolvió un feed RSS no reconocido.')
+  return [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\\/item>/gi)].flatMap(([, item]) => {
+    const titulo = campoXml(item, 'title')
+    if (!titulo) return []
+    const enlace = campoXml(item, 'link')
+    const descripcion = campoXml(item, 'description')
+    const fecha = campoXml(item, 'date') || campoXml(item, 'pubDate')
+    const anio = fecha.match(/\\b(19|20)\\d{2}\\b/)?.[0] ?? ''
+    const autores = campoXml(item, 'creator') || campoXml(item, 'author')
+    const revista = campoXml(item, 'source')
+    const doi = (item.match(/10\\.\\d{4,9}\\/[\\w.()/:;-]+/i)?.[0] ?? '').replace(/[.,;]+$/, '')
+    const url = /^https?:\\/\\//i.test(enlace) ? enlace : (doi ? 'https://doi.org/' + doi : 'https://search.scielo.org/')
+    return [{ id: 'SciELO:' + (doi || url || titulo), titulo, autores, anio, revista, doi, pmid: '', resumen: descripcion, url, accesoAbierto: true, fuente: 'SciELO', tipoFuente: 'Registro de la colección SciELO; tipo documental por verificar' }]
+  })
+}
+async function buscarScielo(q: string, n: number): Promise<Base[]> {
+  const params = new URLSearchParams({ output: 'rss', site: 'scielo', col: 'org', lang: 'es', q })
+  let respuesta: Response
+  try {
+    respuesta = await fetch('https://search.scielo.org/index.php?' + params.toString(), { headers: { Accept: 'application/rss+xml, application/xml, text/xml' } })
+  } catch {
+    throw new Error('No se pudo conectar con SciELO. Comprueba tu conexión.')
+  }
+  if (!respuesta.ok) throw new Error('SciELO respondió HTTP ' + respuesta.status + '.')
+  return normalizarResultadosScielo(await respuesta.text()).slice(0, n)
 }
 function normalizarPubmed(ids: string[], datos: any): Base[] {
   return ids.flatMap(id => {
@@ -171,6 +212,7 @@ export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10,
     { nombre: 'Europe PMC', fn: async () => normalizarResultadosEuropePmc(await json(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(c[1].consulta)}&format=json&pageSize=${n}&resultType=core`,'Europe PMC')) },
     { nombre: 'OpenAlex', fn: async () => normalizarOpenAlex(await json(`https://api.openalex.org/works?search=${encodeURIComponent(c[2].consulta)}&per-page=${n}&sort=relevance_score:desc`,'OpenAlex')) },
     { nombre: 'Crossref', fn: async () => normalizarCrossref(await json(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(c[3].consulta)}&rows=${n}`,'Crossref')) },
+    { nombre: 'SciELO', fn: () => buscarScielo(c[4].consulta, n) },
   ]
   if (categoria === 'revisiones') {
     tareas.push({
