@@ -135,10 +135,10 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
         {documentosPdf.map(d=><label key={d.id}><input type="checkbox" checked={seleccionados.includes(d.id)} onChange={e=>setSeleccionados(v=>e.target.checked?[...v,d.id]:v.filter(id=>id!==d.id))} /> {d.titulo} · {(d.tamano/1024/1024).toFixed(1)} MB</label>)}
         <button style={campo} disabled={seleccionados.length===0} onClick={()=>void alExportar(seleccionados)}>Exportar ZIP con {seleccionados.length} PDF seleccionados</button>
       </div>}
-      <label>
       <label>Contraseña de la copia (solo si está protegida)<input type="password" autoComplete="current-password" value={claveImportacion} onChange={e=>setClaveImportacion(e.target.value)} /></label>
-        Restaurar desde un ZIP
-        <input style={campo} type="file" accept=".zip"
+      <label>
+        Restaurar desde una copia ZIP o protegida
+        <input style={campo} type="file" accept=".zip,.enc,.nkb.enc"
           onChange={(e) => { alElegir(e.target.files?.[0]); e.target.value = '' }} />
       </label>
 
