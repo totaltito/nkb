@@ -249,6 +249,7 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .model-references li{margin:.5rem 0}
 .model-references p,.model-disclaimer{font-size:.7rem;line-height:1.45;color:var(--muted)}
 .model-disclaimer{margin:0}
+.model-motion-note{margin:0;padding:.6rem;border-radius:.6rem;background:var(--surface);color:var(--muted);font-size:.72rem;line-height:1.45}
 @media(max-width:420px){.cardiac-model{padding:.7rem;gap:.75rem}.cardiac-model-heading{flex-direction:column}.model-mode{grid-template-columns:1fr}.phase-dot small{font-size:.52rem}.model-controls{grid-template-columns:1fr 1.1fr 1fr}.phase-facts{grid-template-columns:1fr}.diagram-caption{font-size:.6rem}}
 @media(prefers-reduced-motion:reduce){.diagram-flow{animation:none}}
 

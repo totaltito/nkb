@@ -44,25 +44,61 @@ export const RECORRIDO_SANGUINEO = [
   { nombre: 'Ventrículo izquierdo', detalle: 'La contracción impulsa la sangre a través de la válvula aórtica.' },
   { nombre: 'Aorta y tejidos', detalle: 'La sangre se distribuye por la circulación sistémica y retorna por las venas cavas.' },
 ]
+export function obtenerFlujosFase(fase: number, modo: 'normal' | 'estenosis' | 'insuficiencia') {
+  const flujoMitral = fase === 1 || fase === 2 || fase === 3
+  const flujoAortico = fase === 5
+  // La regurgitación mitral puede comenzar durante la contracción isovolumétrica y continuar en la eyección.
+  const flujoRegurgitante = modo === 'insuficiencia' && (fase === 4 || fase === 5)
+  return { flujoMitral, flujoAortico, flujoRegurgitante }
+}
+
 export default function ModeloCardiovascular() {
   const [fase, setFase] = useState(0)
   const [modo, setModo] = useState<'normal' | 'estenosis' | 'insuficiencia'>('normal')
   const [reproduciendo, setReproduciendo] = useState(false)
+  const [movimientoReducido, setMovimientoReducido] = useState(false)
   const [velocidad, setVelocidad] = useState(1)
   const [mostrarEtiquetas, setMostrarEtiquetas] = useState(true)
   const [estructura, setEstructura] = useState('mitral')
   const [pasoRecorrido, setPasoRecorrido] = useState(0)
 
   useEffect(() => {
-    if (!reproduciendo) return
+    const preferencia = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const actualizarPreferencia = () => setMovimientoReducido(preferencia.matches)
+    actualizarPreferencia()
+    if (typeof preferencia.addEventListener === 'function') {
+      preferencia.addEventListener('change', actualizarPreferencia)
+      return () => preferencia.removeEventListener('change', actualizarPreferencia)
+    }
+    // Compatibilidad con navegadores móviles antiguos que implementan el API legado.
+    preferencia.addListener(actualizarPreferencia)
+    return () => preferencia.removeListener(actualizarPreferencia)
+  }, [])
+
+  useEffect(() => {
+    if (movimientoReducido) setReproduciendo(false)
+  }, [movimientoReducido])
+
+  useEffect(() => {
+    if (!reproduciendo || movimientoReducido) return
     const intervalo = window.setInterval(() => setFase(actual => (actual + 1) % fases.length), 1900 / velocidad)
     return () => window.clearInterval(intervalo)
-  }, [reproduciendo, velocidad])
+  }, [reproduciendo, velocidad, movimientoReducido])
 
   const actual = fases[fase]
-  const flujoMitral = fase === 1 || fase === 2 || fase === 3
-  const flujoAortico = fase === 5
-  const flujoRegurgitante = modo === 'insuficiencia' && fase === 5
+  const { flujoMitral, flujoAortico, flujoRegurgitante } = obtenerFlujosFase(fase, modo)
+  const nombreFaseActual = modo === 'insuficiencia' && fase === 4
+    ? 'Contracción ventricular inicial (sin intervalo isovolumétrico efectivo)'
+    : actual.nombre
+  const descripcionActual = modo === 'insuficiencia' && fase === 4
+    ? 'El ventrículo comienza a contraerse. Como la válvula mitral no coapta adecuadamente, parte de la sangre regresa a la aurícula izquierda desde el inicio de la sístole. Por eso, en esta variante no existe un intervalo verdaderamente isovolumétrico; la válvula aórtica permanece cerrada hasta que la presión ventricular permite la eyección.'
+    : actual.descripcion
+  const valvulasActuales = modo === 'insuficiencia' && fase === 4
+    ? 'Mitral con cierre insuficiente · Aórtica cerrada'
+    : actual.valvula
+  const flujoActual = modo === 'insuficiencia' && fase === 4
+    ? 'Reflujo hacia la aurícula izquierda durante la sístole (patrón holosistólico simplificado).'
+    : actual.flujo
   const detalle = estructuras.find(x => x.id === estructura) ?? estructuras[1]
 
   return <section className="cardiac-model" aria-labelledby="cardiac-model-title">
@@ -96,7 +132,7 @@ export default function ModeloCardiovascular() {
         {flujoAortico && <path d="M181 188 C219 188 241 165 250 139" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />}
         {flujoRegurgitante && <path d="M128 170 L128 116" className="diagram-flow regurgitant" markerEnd="url(#cardiac-arrow)" />}
         <path d="M250 38 L292 38" className="diagram-vessel" />
-        <path d="M292 38 L292 15" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />
+        {flujoAortico && <path d="M292 38 L292 15" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />}
         {mostrarEtiquetas && <>
           <text x="128" y="86" textAnchor="middle" className="diagram-label">Aurícula</text>
           <text x="128" y="101" textAnchor="middle" className="diagram-label">izquierda</text>
@@ -116,7 +152,7 @@ export default function ModeloCardiovascular() {
 
     <div className="model-controls">
       <button className="button button-secondary" onClick={() => setFase(v => (v + fases.length - 1) % fases.length)} aria-label="Fase anterior">← Anterior</button>
-      <button className="button button-primary" onClick={() => setReproduciendo(v => !v)}>{reproduciendo ? 'Pausar' : '▶ Reproducir'}</button>
+      <button className="button button-primary" onClick={() => setReproduciendo(v => !v)} disabled={movimientoReducido} title={movimientoReducido ? 'Desactivado por la preferencia de movimiento reducido' : undefined}>{reproduciendo ? 'Pausar' : '▶ Reproducir'}</button>
       <button className="button button-secondary" onClick={() => setFase(v => (v + 1) % fases.length)} aria-label="Fase siguiente">Siguiente →</button>
     </div>
     <div className="model-options">
@@ -124,14 +160,20 @@ export default function ModeloCardiovascular() {
       <label>Velocidad<select value={velocidad} onChange={e => setVelocidad(Number(e.target.value))}><option value={0.5}>Lenta</option><option value={1}>Normal</option><option value={1.5}>Rápida</option></select></label>
     </div>
 
-    <div className="phase-progress" aria-label="Seleccionar fase del ciclo">
-      {fases.map((item, i) => <button key={item.nombre} className={i === fase ? 'phase-dot active' : 'phase-dot'} onClick={() => { setFase(i); setReproduciendo(false) }} aria-label={'Ir a ' + item.nombre} aria-current={i === fase ? 'step' : undefined}><span>{i + 1}</span><small>{item.nombre}</small></button>)}
+    {movimientoReducido && <p className="model-motion-note" role="status">La reproducción automática está desactivada por la preferencia de movimiento reducido del dispositivo. Puedes avanzar entre fases manualmente.</p>}
+    <div className="phase-progress" role="group" aria-label="Seleccionar fase del ciclo">
+      {fases.map((item, i) => {
+        const nombre = modo === 'insuficiencia' && i === 4
+          ? 'Contracción ventricular inicial'
+          : item.nombre
+        return <button key={item.nombre} className={i === fase ? 'phase-dot active' : 'phase-dot'} onClick={() => { setFase(i); setReproduciendo(false) }} aria-label={'Ir a ' + nombre} aria-current={i === fase ? 'step' : undefined}><span>{i + 1}</span><small>{nombre}</small></button>
+      })}
     </div>
     <article className="phase-explanation" aria-live="polite">
       <p className="eyebrow">{actual.momento} · FASE {fase + 1} DE {fases.length}</p>
-      <h4>{actual.nombre}</h4>
-      <p>{actual.descripcion}</p>
-      <div className="phase-facts"><div><strong>Válvulas</strong><span>{actual.valvula}</span></div><div><strong>Movimiento de sangre</strong><span>{actual.flujo}</span></div></div>
+      <h4>{nombreFaseActual}</h4>
+      <p>{descripcionActual}</p>
+      <div className="phase-facts"><div><strong>Válvulas</strong><span>{valvulasActuales}</span></div><div><strong>Movimiento de sangre</strong><span>{flujoActual}</span></div></div>
     </article>
 
     <div className="structure-explorer">
@@ -155,7 +197,7 @@ export default function ModeloCardiovascular() {
         ? <p>La válvula mitral se abre durante la diástole y permite el paso de sangre desde la aurícula izquierda al ventrículo izquierdo con poca resistencia. Se cierra al comenzar la contracción ventricular para impedir el reflujo.</p>
         : modo === 'estenosis'
           ? <><p>El estrechamiento del orificio mitral dificulta el llenado del ventrículo izquierdo. Para mantener el flujo, aumenta la presión en la aurícula izquierda; esa presión puede transmitirse hacia las venas y capilares pulmonares y favorecer congestión pulmonar.</p><p>La taquicardia acorta la diástole y deja menos tiempo para el llenado. En estenosis significativa, la contribución de la contracción auricular puede adquirir mayor importancia; la fibrilación auricular elimina esa contracción coordinada.</p></>
-          : <><p>La válvula no logra cerrarse por completo durante la sístole y parte de la sangre retorna desde el ventrículo izquierdo hacia la aurícula izquierda. Este flujo retrógrado puede aumentar el volumen que recibe la aurícula y, a través de ella, la carga de volumen del ventrículo en ciclos posteriores.</p><p>Según la magnitud y evolución de la regurgitación, pueden aumentar las presiones auriculares y aparecer repercusiones en la circulación pulmonar. El dibujo muestra la dirección del reflujo de forma esquemática.</p></>}
+          : <><p>La válvula no logra coaptar por completo durante la sístole y parte de la sangre retorna desde el ventrículo izquierdo hacia la aurícula izquierda. Este flujo retrógrado puede aumentar el volumen que recibe la aurícula y, a través de ella, la carga de volumen del ventrículo en ciclos posteriores.</p><p>Según la magnitud y evolución de la regurgitación, pueden aumentar las presiones auriculares y aparecer repercusiones en la circulación pulmonar. El dibujo usa un patrón holosistólico simplificado; no representa todos los patrones temporales ni mecanismos de insuficiencia mitral.</p></>}
       <small>Modelo cualitativo: no calcula presiones, gradientes, áreas valvulares ni gravedad individual.</small>
     </div>
 
@@ -165,6 +207,8 @@ export default function ModeloCardiovascular() {
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK459327/" target="_blank" rel="noreferrer">NCBI Bookshelf — Physiology, Cardiac Cycle</a></li>
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK430742/" target="_blank" rel="noreferrer">NCBI Bookshelf — Mitral Stenosis</a></li>
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK526089/" target="_blank" rel="noreferrer">NCBI Bookshelf — Physiology, Cardiac</a></li>
+        <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK553135/" target="_blank" rel="noreferrer">NCBI Bookshelf — Mitral Regurgitation</a></li>
+        <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7084193/" target="_blank" rel="noreferrer">Invasive left ventricle pressure–volume analysis: overview and practical clinical implications</a></li>
       </ul>
       <p>Contenido educativo resumido a partir de estas fuentes. El esquema y las explicaciones son una representación didáctica de NKB, no una transcripción literal ni una revisión clínica independiente.</p>
     </details>
