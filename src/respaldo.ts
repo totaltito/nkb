@@ -2,7 +2,8 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { z } from 'zod'
 import {
   db, estados, camposArticulo,
-  type Afirmacion, type Articulo, type CampoArticulo, type Ficha, type RegistroPapelera,
+  type Afirmacion, type Articulo, type CampoArticulo, type Caso, type Ficha,
+  type PreguntaCaso, type RegistroPapelera,
 } from './db'
 
 export class ErrorCopia extends Error {}
@@ -19,6 +20,16 @@ const textos = Object.fromEntries(
   camposArticulo.map(([k]) => [k, z.string()]),
 ) as Record<CampoArticulo, z.ZodString>
 const esquemaArticulo = z.object({ ...comun, ...textos })
+const esquemaCaso = z.object({
+  id: z.string().min(1), titulo: z.string(), contexto: z.string(), objetivo: z.string(),
+  estado: z.enum(['en-curso', 'pausado', 'completado']),
+  etapaActual: z.number().int().min(1).max(6), creada: z.string(), modificada: z.string(),
+})
+const esquemaPregunta = z.object({
+  id: z.string().min(1), casoId: z.string().min(1), texto: z.string(),
+  categoria: z.enum(['fisiologia', 'fisiopatologia', 'farmacologia', 'diagnostico', 'tratamiento', 'cuidados', 'general']),
+  estado: z.enum(['abierta', 'respondida', 'en-espera']), creada: z.string(), modificada: z.string(),
+})
 const esquemaPapelera = z.object({
   id: z.string().min(1),
   tipo: z.enum(['ficha', 'articulo']),
@@ -31,13 +42,15 @@ const esquemaPapelera = z.object({
 const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
-  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   fecha: z.string(),
   conteos: z.object({
     fichas: z.number(),
     articulos: z.number().optional(),
     papelera: z.number().optional(),
     afirmaciones: z.number().optional(),
+    casos: z.number().optional(),
+    preguntas: z.number().optional(),
   }),
   archivos: z.object({ 'datos.json': z.string() }),
 })
@@ -54,6 +67,8 @@ const esquemaDatos = z.object({
       relacion: z.enum(['directa', 'indirecta', 'extrapolada', 'sin-respaldo']),
     })), creada: z.string(), modificada: z.string(),
   })).optional(),
+  casos: z.array(esquemaCaso).optional(),
+  preguntas: z.array(esquemaPregunta).optional(),
 })
 
 async function huella(datos: Uint8Array) {
@@ -65,27 +80,30 @@ const normalizarDoi = (valor: string) => valor.trim().toLowerCase()
   .replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '')
 
 async function actual() {
-  const [fichas, articulos, papelera, afirmaciones] = await Promise.all([
-    db.fichas.toArray(), db.articulos.toArray(), db.papelera.toArray(), db.afirmaciones.toArray(),
+  const [fichas, articulos, papelera, afirmaciones, casos, preguntas] = await Promise.all([
+    db.fichas.toArray(), db.articulos.toArray(), db.papelera.toArray(),
+    db.afirmaciones.toArray(), db.casos.toArray(), db.preguntas.toArray(),
   ])
-  return { fichas, articulos, papelera, afirmaciones }
+  return { fichas, articulos, papelera, afirmaciones, casos, preguntas }
 }
 
 export async function crearPaqueteRespaldo(
-  todo: { fichas: Ficha[]; articulos: Articulo[]; papelera: RegistroPapelera[]; afirmaciones: Afirmacion[] },
+  todo: {
+    fichas: Ficha[]; articulos: Articulo[]; papelera: RegistroPapelera[];
+    afirmaciones: Afirmacion[]; casos: Caso[]; preguntas: PreguntaCaso[];
+  },
   fecha = new Date().toISOString(),
 ) {
   const datos = strToU8(JSON.stringify(todo))
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 4,
+    versionEsquema: 5,
     fecha,
     conteos: {
-      fichas: todo.fichas.length,
-      articulos: todo.articulos.length,
-      papelera: todo.papelera.length,
-      afirmaciones: todo.afirmaciones.length,
+      fichas: todo.fichas.length, articulos: todo.articulos.length,
+      papelera: todo.papelera.length, afirmaciones: todo.afirmaciones.length,
+      casos: todo.casos.length, preguntas: todo.preguntas.length,
     },
     archivos: { 'datos.json': await huella(datos) },
   }
@@ -97,7 +115,9 @@ export async function crearPaqueteRespaldo(
 }
 
 export async function exportar() {
-  const todo = await db.transaction('r', db.fichas, db.articulos, db.papelera, db.afirmaciones, actual)
+  const todo = await db.transaction(
+    'r', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, actual,
+  )
   const fecha = new Date().toISOString()
   const { zip, manifiesto } = await crearPaqueteRespaldo(todo, fecha)
   const nombre = `nkb-respaldo-${fecha.slice(0, 19).replace(/:/g, '-')}.zip`
@@ -124,20 +144,29 @@ export async function leerCopia(archivo: File) {
   const articulos = (leido.articulos ?? null) as Articulo[] | null
   const papelera = (leido.papelera ?? []) as RegistroPapelera[]
   const afirmaciones = (leido.afirmaciones ?? []) as Afirmacion[]
+  const casos = (leido.casos ?? []) as Caso[]
+  const preguntas = (leido.preguntas ?? []) as PreguntaCaso[]
   const sinRepetir = (l: { id: string }[]) => new Set(l.map((x) => x.id)).size === l.length
   if (
     (manifiesto.versionEsquema >= 2 && !articulos) ||
     (manifiesto.versionEsquema >= 3 && !leido.papelera) ||
     (manifiesto.versionEsquema >= 4 && !leido.afirmaciones) ||
+    (manifiesto.versionEsquema >= 5 && (!leido.casos || !leido.preguntas)) ||
     fichas.length !== manifiesto.conteos.fichas ||
     (articulos?.length ?? 0) !== (manifiesto.conteos.articulos ?? 0) ||
     (manifiesto.versionEsquema >= 3 && papelera.length !== (manifiesto.conteos.papelera ?? -1)) ||
     (manifiesto.versionEsquema >= 4 && afirmaciones.length !== (manifiesto.conteos.afirmaciones ?? -1)) ||
-    !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera) || !sinRepetir(afirmaciones)
+    (manifiesto.versionEsquema >= 5 && (
+      casos.length !== (manifiesto.conteos.casos ?? -1) ||
+      preguntas.length !== (manifiesto.conteos.preguntas ?? -1)
+    )) ||
+    !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera) ||
+    !sinRepetir(afirmaciones) || !sinRepetir(casos) || !sinRepetir(preguntas) ||
+    preguntas.some((p) => !casos.some((c) => c.id === p.casoId))
   ) {
     throw new ErrorCopia('El contenido de la copia no coincide.')
   }
-  return { fecha: manifiesto.fecha, fichas, articulos, papelera, afirmaciones }
+  return { fecha: manifiesto.fecha, fichas, articulos, papelera, afirmaciones, casos, preguntas }
 }
 
 type Registro = { id: string; titulo: string; modificada: string }
@@ -162,6 +191,8 @@ export async function planificar(copia: Awaited<ReturnType<typeof leerCopia>>) {
   return {
     fichas: comparar(hoy.fichas, copia.fichas),
     articulos: copia.articulos ? comparar(hoy.articulos, copia.articulos) : null,
+    casos: comparar(hoy.casos, copia.casos),
+    preguntas: comparar(hoy.preguntas, copia.preguntas),
   }
 }
 
@@ -171,107 +202,122 @@ function archivar(
   motivo: RegistroPapelera['motivo'],
 ): RegistroPapelera {
   return {
-    id: crypto.randomUUID(),
-    tipo,
-    registroId: registro.id,
-    motivo,
-    fecha: new Date().toISOString(),
-    registro,
+    id: crypto.randomUUID(), tipo, registroId: registro.id, motivo,
+    fecha: new Date().toISOString(), registro,
   }
 }
 
 export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string) {
-  return db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, async () => {
-    const estadoActual = await actual()
-    let estadoEsperado: Record<string, unknown>
-    try { estadoEsperado = JSON.parse(foto) as Record<string, unknown> } catch { estadoEsperado = {} }
-    if (JSON.stringify({ ...estadoEsperado, afirmaciones: estadoEsperado.afirmaciones ?? [] }) !== JSON.stringify(estadoActual)) {
-      throw new ErrorCopia('Los datos cambiaron. Guarda la copia actual y vuelve a elegir el archivo.')
-    }
-
-    const fichasActuales = await db.fichas.toArray()
-    const idsFichas = new Set(fichasActuales.map((f) => f.id))
-    const fichasNuevas: Ficha[] = []
-    const archivosNuevos: RegistroPapelera[] = []
-    for (const f of copia.fichas) {
-      if (idsFichas.has(f.id)) archivosNuevos.push(archivar('ficha', f, 'conflicto-id'))
-      else {
-        fichasNuevas.push(f)
-        idsFichas.add(f.id)
+  return db.transaction(
+    'rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas,
+    async () => {
+      const estadoActual = await actual()
+      let estadoEsperado: Record<string, unknown>
+      try { estadoEsperado = JSON.parse(foto) as Record<string, unknown> } catch { estadoEsperado = {} }
+      const esperado = {
+        ...estadoEsperado,
+        afirmaciones: estadoEsperado.afirmaciones ?? [],
+        casos: estadoEsperado.casos ?? [],
+        preguntas: estadoEsperado.preguntas ?? [],
       }
-    }
-    await db.fichas.bulkAdd(fichasNuevas)
+      if (JSON.stringify(esperado) !== JSON.stringify(estadoActual)) {
+        throw new ErrorCopia('Los datos cambiaron. Guarda la copia actual y vuelve a elegir el archivo.')
+      }
 
-    let articulosNuevos = 0
-    let articulosEnConflicto = 0
-    if (copia.articulos) {
-      const articulosActuales = await db.articulos.toArray()
-      const ids = new Set(articulosActuales.map((a) => a.id))
-      const dois = new Set(articulosActuales.map((a) => normalizarDoi(a.doi)).filter(Boolean))
-      const pmids = new Set(articulosActuales.map((a) => a.pmid.trim()).filter(Boolean))
-      const aceptados: Articulo[] = []
-      for (const a of copia.articulos) {
-        const doi = normalizarDoi(a.doi)
-        const pmid = a.pmid.trim()
-        let motivo: RegistroPapelera['motivo'] | null = null
-        if (ids.has(a.id)) motivo = 'conflicto-id'
-        else if (doi && dois.has(doi)) motivo = 'conflicto-doi'
-        else if (pmid && pmids.has(pmid)) motivo = 'conflicto-pmid'
-        if (motivo) {
-          archivosNuevos.push(archivar('articulo', a, motivo))
-          articulosEnConflicto++
-          continue
+      const fichasActuales = await db.fichas.toArray()
+      const idsFichas = new Set(fichasActuales.map((f) => f.id))
+      const fichasNuevas: Ficha[] = []
+      const archivosNuevos: RegistroPapelera[] = []
+      for (const f of copia.fichas) {
+        if (idsFichas.has(f.id)) archivosNuevos.push(archivar('ficha', f, 'conflicto-id'))
+        else { fichasNuevas.push(f); idsFichas.add(f.id) }
+      }
+      await db.fichas.bulkAdd(fichasNuevas)
+
+      let articulosNuevos = 0
+      let articulosEnConflicto = 0
+      if (copia.articulos) {
+        const articulosActuales = await db.articulos.toArray()
+        const ids = new Set(articulosActuales.map((a) => a.id))
+        const dois = new Set(articulosActuales.map((a) => normalizarDoi(a.doi)).filter(Boolean))
+        const pmids = new Set(articulosActuales.map((a) => a.pmid.trim()).filter(Boolean))
+        const aceptados: Articulo[] = []
+        for (const a of copia.articulos) {
+          const doi = normalizarDoi(a.doi)
+          const pmid = a.pmid.trim()
+          let motivo: RegistroPapelera['motivo'] | null = null
+          if (ids.has(a.id)) motivo = 'conflicto-id'
+          else if (doi && dois.has(doi)) motivo = 'conflicto-doi'
+          else if (pmid && pmids.has(pmid)) motivo = 'conflicto-pmid'
+          if (motivo) { archivosNuevos.push(archivar('articulo', a, motivo)); articulosEnConflicto++; continue }
+          aceptados.push(a); ids.add(a.id)
+          if (doi) dois.add(doi)
+          if (pmid) pmids.add(pmid)
         }
-        aceptados.push(a)
-        ids.add(a.id)
-        if (doi) dois.add(doi)
-        if (pmid) pmids.add(pmid)
+        await db.articulos.bulkAdd(aceptados)
+        articulosNuevos = aceptados.length
       }
-      await db.articulos.bulkAdd(aceptados)
-      articulosNuevos = aceptados.length
-    }
 
-    const papeleraActual = await db.papelera.toArray()
-    const firma = (p: RegistroPapelera) =>
-      JSON.stringify({ tipo: p.tipo, registroId: p.registroId, motivo: p.motivo, registro: p.registro })
-    const firmasExistentes = new Set(papeleraActual.map(firma))
-    const idsPapelera = new Set(papeleraActual.map((p) => p.id))
-    const nuevosUnicos = new Map<string, RegistroPapelera>()
-    for (const p of [...(copia.papelera ?? []), ...archivosNuevos]) {
-      const clave = firma(p)
-      if (!firmasExistentes.has(clave)) {
-        const id = idsPapelera.has(p.id) ? crypto.randomUUID() : p.id
-        const guardable = { ...p, id }
-        nuevosUnicos.set(id, guardable)
-        idsPapelera.add(id)
-        firmasExistentes.add(clave)
-      }
-    }
-    await db.papelera.bulkAdd([...nuevosUnicos.values()])
-
-    const afirmacionesActuales = await db.afirmaciones.toArray()
-    const idsAfirmaciones = new Set(afirmacionesActuales.map((a) => a.id))
-    const nuevasAfirmaciones: Afirmacion[] = []
-    for (const a of copia.afirmaciones ?? []) {
-      if (!idsAfirmaciones.has(a.id)) {
-        nuevasAfirmaciones.push(a)
-        idsAfirmaciones.add(a.id)
-      } else {
-        const existente = afirmacionesActuales.find((x) => x.id === a.id)
-        if (existente && JSON.stringify(existente) !== JSON.stringify(a)) {
-          nuevasAfirmaciones.push({ ...a, id: crypto.randomUUID() })
+      const papeleraActual = await db.papelera.toArray()
+      const firma = (p: RegistroPapelera) =>
+        JSON.stringify({ tipo: p.tipo, registroId: p.registroId, motivo: p.motivo, registro: p.registro })
+      const firmasExistentes = new Set(papeleraActual.map(firma))
+      const idsPapelera = new Set(papeleraActual.map((p) => p.id))
+      const nuevosUnicos = new Map<string, RegistroPapelera>()
+      for (const p of [...(copia.papelera ?? []), ...archivosNuevos]) {
+        const clave = firma(p)
+        if (!firmasExistentes.has(clave)) {
+          const id = idsPapelera.has(p.id) ? crypto.randomUUID() : p.id
+          const guardable = { ...p, id }
+          nuevosUnicos.set(id, guardable)
+          idsPapelera.add(id); firmasExistentes.add(clave)
         }
       }
-    }
-    await db.afirmaciones.bulkAdd(nuevasAfirmaciones)
+      await db.papelera.bulkAdd([...nuevosUnicos.values()])
 
-    return {
-      fichasNuevas: fichasNuevas.length,
-      fichasEnConflicto: copia.fichas.length - fichasNuevas.length,
-      articulosNuevos,
-      articulosEnConflicto,
-      versionesGuardadas: nuevosUnicos.size,
-      afirmacionesNuevas: nuevasAfirmaciones.length,
-    }
-  })
+      const afirmacionesActuales = await db.afirmaciones.toArray()
+      const idsAfirmaciones = new Set(afirmacionesActuales.map((a) => a.id))
+      const nuevasAfirmaciones: Afirmacion[] = []
+      for (const a of copia.afirmaciones ?? []) {
+        if (!idsAfirmaciones.has(a.id)) { nuevasAfirmaciones.push(a); idsAfirmaciones.add(a.id) }
+        else {
+          const existente = afirmacionesActuales.find((x) => x.id === a.id)
+          if (existente && JSON.stringify(existente) !== JSON.stringify(a)) {
+            nuevasAfirmaciones.push({ ...a, id: crypto.randomUUID() })
+          }
+        }
+      }
+      await db.afirmaciones.bulkAdd(nuevasAfirmaciones)
+
+      const casosActuales = await db.casos.toArray()
+      const idsCasos = new Set(casosActuales.map((c) => c.id))
+      const casosNuevos: Caso[] = []
+      for (const c of copia.casos) {
+        if (!idsCasos.has(c.id)) { casosNuevos.push(c); idsCasos.add(c.id) }
+      }
+      await db.casos.bulkAdd(casosNuevos)
+
+      const preguntasActuales = await db.preguntas.toArray()
+      const idsPreguntas = new Set(preguntasActuales.map((p) => p.id))
+      const casosDisponibles = new Set([...casosActuales, ...casosNuevos].map((c) => c.id))
+      const preguntasNuevas: PreguntaCaso[] = []
+      for (const p of copia.preguntas) {
+        if (!idsPreguntas.has(p.id) && casosDisponibles.has(p.casoId)) {
+          preguntasNuevas.push(p); idsPreguntas.add(p.id)
+        }
+      }
+      await db.preguntas.bulkAdd(preguntasNuevas)
+
+      return {
+        fichasNuevas: fichasNuevas.length,
+        fichasEnConflicto: copia.fichas.length - fichasNuevas.length,
+        articulosNuevos, articulosEnConflicto,
+        versionesGuardadas: nuevosUnicos.size,
+        afirmacionesNuevas: nuevasAfirmaciones.length,
+        casosNuevos: casosNuevos.length,
+        casosEnConflicto: copia.casos.length - casosNuevos.length,
+        preguntasNuevas: preguntasNuevas.length,
+      }
+    },
+  )
 }
