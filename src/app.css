@@ -426,3 +426,9 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .backup-password-fields{display:grid;gap:.6rem;padding:.85rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface-soft)}
 .backup-password-fields label{display:grid;gap:.3rem;font-size:.8rem}
 .backup-password-fields p{margin:0;color:var(--muted);font-size:.7rem;line-height:1.45}
+.study-session-end{display:grid;gap:.55rem;margin:.8rem 0;padding:1rem;border:1px solid var(--line);border-radius:.9rem;background:var(--surface-soft)}
+.study-session-end .eyebrow{margin:0;font-size:.65rem}
+.study-session-end h4{margin:0}
+.study-session-end>p:not(.eyebrow){margin:0;font-size:.82rem;line-height:1.5}
+.study-session-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.study-session-actions .button{flex:1;min-height:40px}
