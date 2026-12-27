@@ -379,3 +379,24 @@ Priorizar pruebas manuales de los flujos de estudio ya implementados (buscador, 
 - Pruebas unitarias añadidas para RSS. La primera ejecución CI detectó un error de sintaxis en el analizador; se corrigió en el HEAD indicado. Las nuevas ejecuciones push #716 (run id 52149691951) y pull_request #717 (run id 52149697402) estaban en cola al documentar.
 - Validaciones manuales pendientes: conectividad/CORS del buscador SciELO desde navegador, calidad y pertinencia de resultados reales, extracción de campos, enlaces y deduplicación frente a otras fuentes.
 - PR abierto en borrador, no fusionado ni desplegado. No fusionar ni desplegar sin autorización expresa.
+
+## 19. Continuidad — pruebas de conservación de fuentes en PR #64 (27-12-2026)
+
+- Se revisaron los PR #59–#64. Todos permanecen abiertos, en borrador y sin fusionar; los PR #59–#63 conservan los HEAD registrados en las secciones anteriores. `main` no se modificó.
+- PR #64 continúa en `feat/fuente-scielo-busqueda` y mantiene las cinco fuentes: PubMed, Europe PMC, OpenAlex, Crossref y SciELO.
+- HEAD PR #64: `0283d2ceb3b50ccfe1c34e0bb97f0166cddb2e7e`.
+- En el HEAD anterior `24634888a4c3d3239c722e6da784e58fd5dd2c14` finalizaron correctamente las ejecuciones push #734 y pull_request #735, incluyendo instalación, pruebas y compilación.
+- Se corrigió un salto de línea literal `\\n` en la lista de fuentes de `docs/ESPECIFICACION-FUNCIONAL-NKB.md`.
+- Se añadieron pruebas de integración a `tests/literatura.test.ts` para comprobar que:
+  1. Un mismo DOI devuelto por Europe PMC y SciELO se fusiona en un único registro y conserva ambas procedencias.
+  2. Los metadatos complementarios (resumen y DOI) no se pierden durante la deduplicación.
+  3. Si SciELO falla, los resultados válidos de Europe PMC y otras fuentes siguen disponibles.
+- GitHub Actions del HEAD `0283d2ceb3b50ccfe1c34e0bb97f0166cddb2e7e` están en ejecución: push #736 (run id 52177823857) y pull_request #737 (run id 52177830596). Consultar ambos resultados antes de considerar validadas las pruebas nuevas.
+- El acceso real al RSS de SciELO desde la PWA, CORS y la pertinencia de resultados reales todavía no están verificados. No afirmar que la integración remota funciona hasta probarlo en navegador o disponer de una prueba de integración remota reproducible.
+- PR #64 permanece abierto, en borrador, no fusionado ni desplegado. No fusionar ni publicar sin autorización expresa.
+
+### Siguiente paso
+1. Revisar los resultados de Actions #736 y #737 y corregir cualquier fallo en la misma rama.
+2. Si CI está verde, revisar el parser RSS frente a la respuesta real de SciELO y documentar con precisión cualquier limitación de CORS/conectividad.
+3. Actualizar el cuerpo del PR con los resultados confirmados y pendientes reales.
+4. Mantener todos los PR abiertos hasta que el usuario autorice expresamente su fusión.
