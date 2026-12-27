@@ -139,7 +139,7 @@ function combinar(listas: Base[][], gs: Grupo[], contextoCaso: string): Resultad
     if (!old) m.set(key, r)
     else m.set(key, { ...old, resumen: old.resumen || r.resumen, doi: old.doi || r.doi, pmid: old.pmid || r.pmid, autores: old.autores || r.autores, anio: old.anio || r.anio, revista: old.revista || r.revista, url: old.url || r.url, accesoAbierto: old.accesoAbierto || r.accesoAbierto, fuente: [...new Set([...old.fuente.split(' · '), ...r.fuente.split(' · ')])].join(' · ') })
   }
-  return [...m.values()].map(r => clasificar(r, gs))
+  return [...m.values()].map(r => clasificar(r, gs, contextoCaso))
 }
 export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10, contextoCaso = ''): Promise<ResultadoBusqueda> {
   const estrategia = generarEstrategiaBusqueda(pregunta), gs = gruposDe(pregunta), n = Math.min(Math.max(limite,1),20), c = estrategia.consultas
