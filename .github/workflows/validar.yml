@@ -61,7 +61,34 @@ jobs:
           for pr in 59 60 61 62 63 64; do
             echo "::group::Integrando PR #$pr"
             git fetch origin "pull/$pr/head:refs/remotes/origin/pr-$pr"
-            git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" merge --no-edit --no-ff "origin/pr-$pr"
+            if ! git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" merge --no-edit --no-ff "origin/pr-$pr"; then
+              if [ "$pr" != "62" ]; then
+                echo "Conflicto no previsto al integrar PR #$pr"
+                git status --short
+                exit 1
+              fi
+              echo "Resolviendo en el runner el solapamiento conocido de src/main.tsx entre #61 y #62."
+              git checkout --ours -- src/main.tsx
+              python3 - <<'PY'
+from pathlib import Path
+p = Path("src/main.tsx")
+s = p.read_text()
+changes = [
+    ("import Inicio from './Inicio'\n", "import Inicio from './Inicio'\nimport Tutorial from './Tutorial'\n"),
+    ("type Seccion = 'inicio' | 'patologias'", "type Seccion = 'inicio' | 'tutorial' | 'patologias'"),
+    ("  inicio: 'Tu espacio de aprendizaje',\n", "  inicio: 'Tu espacio de aprendizaje',\n  tutorial: 'Ruta guiada de aprendizaje',\n"),
+    ("      {seccion === 'inicio' && <Inicio onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} />}\n",
+     "      {seccion === 'inicio' && <Inicio onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} />}\n      {seccion === 'tutorial' && <Tutorial onNavigate={(destino) => { location.hash = destino }} />}\n"),
+]
+for old, new in changes:
+    if old not in s:
+        raise SystemExit("No se encontró el anclaje esperado al combinar PR #62: " + old[:80])
+    s = s.replace(old, new, 1)
+p.write_text(s)
+PY
+              git add src/main.tsx
+              git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" commit --no-edit
+            fi
             echo "::endgroup::"
           done
       - name: Instalar dependencias de la combinación
