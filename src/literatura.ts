@@ -65,11 +65,14 @@ function inferirTipo(texto: string): string {
 }
 function clasificar(r: Base, gs: Grupo[], contextoCaso: string): ResultadoLiteratura {
   const t = `${r.titulo} ${r.resumen}`.toLowerCase()
-  const n = gs.filter(g => g.terminos.some(x => t.includes(x.toLowerCase()))).length
-  const terminosCaso = gruposDe(contextoCaso).flatMap(g => g.terminos);
-  const coincidenciasCaso = terminosCaso.filter(x => t.includes(x.toLowerCase())).length;
-  const relevanciaCaso: ResultadoLiteratura['relevanciaCaso'] = coincidenciasCaso >= 2 ? 'alta' : coincidenciasCaso > 0 ? 'moderada' : 'por revisar';
-  return { ...r, tipoEstudio: inferirTipo(t), relevanciaPregunta: n >= Math.max(2, gs.length - 1) ? 'directa' : n ? 'parcial' : 'por revisar', relevanciaCaso, notaClasificacion: 'Evaluación automática preliminar basada en título y resumen disponible. Calidad metodológica pendiente de revisión humana.' }
+  const gruposCoincidentes = gs.filter(g => g.terminos.some(x => t.includes(x.toLowerCase()))).length
+  const relevanciaPregunta: ResultadoLiteratura['relevanciaPregunta'] = gruposCoincidentes === gs.length ? 'directa' : gruposCoincidentes > 0 ? 'parcial' : 'por revisar'
+  const gruposCaso = gruposDe(contextoCaso)
+  const gruposCasoCoincidentes = gruposCaso.filter(g => g.terminos.some(x => t.includes(x.toLowerCase()))).length
+  const esGrupoGenerico = gruposCaso.length === 1 && gruposCaso[0].etiqueta === 'Términos de la pregunta'
+  const minimoAlta = esGrupoGenerico ? 2 : Math.min(2, gruposCaso.length)
+  const relevanciaCaso: ResultadoLiteratura['relevanciaCaso'] = gruposCasoCoincidentes >= minimoAlta ? 'alta' : gruposCasoCoincidentes > 0 ? 'moderada' : 'por revisar'
+  return { ...r, tipoEstudio: inferirTipo(t), relevanciaPregunta, relevanciaCaso, notaClasificacion: 'Evaluación automática preliminar basada en título y resumen disponible. Calidad metodológica pendiente de revisión humana.' }
 }
 type Epmc = { id?: string; source?: string; title?: string; authorString?: string; firstPublicationDate?: string; journalTitle?: string; doi?: string; pmid?: string; abstractText?: string; isOpenAccess?: string; fullTextUrlList?: { fullTextUrl?: { url?: string }[] } }
 export function normalizarResultadosEuropePmc(datos: unknown): Base[] {
