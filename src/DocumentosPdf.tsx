@@ -30,7 +30,7 @@ export default function DocumentosPdf() {
   useEffect(() => { void cargar() }, [])
   useEffect(() => {
     if (!actual) { setUrl(''); return }
-    const nueva = URL.createObjectURL(actual.contenido)
+    const nueva = URL.createObjectURL(new Blob([actual.contenido], { type: 'application/pdf' }))
     setUrl(nueva)
     return () => URL.revokeObjectURL(nueva)
   }, [actual?.id, actual?.modificada])
@@ -55,7 +55,7 @@ export default function DocumentosPdf() {
     const documento: DocumentoPdf = {
       id: crypto.randomUUID(), titulo: titulo.trim() || nombre,
       nombreArchivo: archivo.name, mime:'application/pdf', tamano:archivo.size,
-      contenido:archivo, articuloId:articuloId || undefined,
+      contenido:new Uint8Array(await archivo.arrayBuffer()), articuloId:articuloId || undefined,
       marcadores:[], anotaciones:[], creada:ahora, modificada:ahora,
     }
     try {
