@@ -8,14 +8,14 @@ describe('resultados de Europe PMC', () => {
         id: '123', source: 'MED', title: 'Estudio sobre válvula mitral',
         authorString: 'Pérez A; Soto B', firstPublicationDate: '2024-03-01',
         journalTitle: 'Revista clínica', doi: '10.1000/mitral', pmid: '98765',
-        abstractText: 'Resumen del estudio.', isOpenAccess: 'Y',
+        abstractText: 'Resumen del estudio.', isOpenAccess: 'Y', pubTypeList: { pubType: ['Journal Article'] },
         fullTextUrlList: { fullTextUrl: [{ url: 'https://example.org/fulltext' }] },
       }] },
     })).toEqual([{
       id: 'MED:123', titulo: 'Estudio sobre válvula mitral', autores: 'Pérez A; Soto B',
       anio: '2024', revista: 'Revista clínica', doi: '10.1000/mitral', pmid: '98765',
       resumen: 'Resumen del estudio.', url: 'https://example.org/fulltext',
-      accesoAbierto: true, fuente: 'Europe PMC',
+      accesoAbierto: true, fuente: 'Europe PMC', tipoFuente: 'Journal Article',
     }])
   })
 
@@ -25,7 +25,7 @@ describe('resultados de Europe PMC', () => {
     ] } })).toEqual([{
       id: 'EuropePMC:2', titulo: 'Artículo sin metadatos', autores: '', anio: '',
       revista: '', doi: '', pmid: '', resumen: '', url: '', accesoAbierto: false,
-      fuente: 'Europe PMC',
+      fuente: 'Europe PMC', tipoFuente: '',
     }])
   })
 
@@ -60,6 +60,27 @@ describe('estrategias de búsqueda por fuente', () => {
     expect(europe).toContain('TITLE_ABS:')
     expect(europe).toContain(' OR ')
     expect(estrategia.consultas.find(x => x.fuente === 'OpenAlex')?.consulta).not.toContain('[tiab]')
+  })
+
+
+  it('prioriza fisiología y no obliga a incluir el procedimiento del caso', () => {
+    const estrategia = generarEstrategiaBusqueda('¿Cómo funciona normalmente la circulación en la estenosis mitral y el reemplazo valvular?', 'fisiologia')
+    const pubmed = estrategia.consultas.find(x => x.fuente === 'PubMed')?.consulta ?? ''
+    expect(pubmed).toContain('Physiology')
+    expect(pubmed).not.toContain('Heart Valve Prosthesis')
+  })
+
+  it('excluye reportes y series de casos por defecto, pero permite incluirlos', () => {
+    const porDefecto = generarEstrategiaBusqueda('¿Qué mecanismos explican la estenosis mitral?', 'fisiopatologia')
+    const ampliada = generarEstrategiaBusqueda('¿Qué mecanismos explican la estenosis mitral?', 'fisiopatologia', true)
+    expect(porDefecto.consultas[0].consulta).toContain('Case Reports[pt]')
+    expect(porDefecto.consultas[1].consulta).toContain('case series')
+    expect(ampliada.consultas[0].consulta).not.toContain('Case Reports[pt]')
+  })
+
+  it('incluye reportes de casos cuando la pregunta los solicita explícitamente', () => {
+    const estrategia = generarEstrategiaBusqueda('Buscar reportes de caso sobre estenosis mitral')
+    expect(estrategia.consultas[0].consulta).not.toContain('Case Reports[pt]')
   })
 
   it('explica que la calidad metodológica no se puede determinar solo por metadatos', () => {
