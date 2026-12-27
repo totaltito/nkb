@@ -70,6 +70,10 @@ export default function ModeloCardiovascular() {
   }, [])
 
   useEffect(() => {
+    if (movimientoReducido) setReproduciendo(false)
+  }, [movimientoReducido])
+
+  useEffect(() => {
     if (!reproduciendo || movimientoReducido) return
     const intervalo = window.setInterval(() => setFase(actual => (actual + 1) % fases.length), 1900 / velocidad)
     return () => window.clearInterval(intervalo)
