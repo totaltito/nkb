@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { db } from './db'
 import { normalizarTermino } from './glosario'
 import { coincideConsulta } from './busquedaGlobal'
+import { filtrarResultadosBusqueda } from './filtrosBusqueda'
 
 type Tipo = 'patologia' | 'articulo' | 'caso' | 'nota' | 'pregunta' | 'pdf' | 'objetivo'
 type Resultado = { id:string; tipo:Tipo; titulo:string; detalle:string; destino:string; sistemaId?:string; fecha?:string }
@@ -49,18 +50,13 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
         ...pdfs.filter(x=>contiene(x.titulo,x.nombreArchivo)).map(x=>({id:x.id,tipo:'pdf' as const,titulo:x.titulo,detalle:'Documento PDF local · búsqueda por nombre',destino:'biblioteca',sistemaId:sistemaDeArticulo(x.articuloId),fecha:x.modificada})),
         ...objetivos.filter(x=>contiene(x.titulo,x.descripcion)).map(x=>({id:x.id,tipo:'objetivo' as const,titulo:x.titulo,detalle:'Objetivo de aprendizaje',destino:'progreso',sistemaId:x.relaciones.find(r=>r.tipo==='patologia')?.destinoId?patologias.find(p=>p.id===x.relaciones.find(r=>r.tipo==='patologia')?.destinoId)?.sistemaId:x.relaciones.find(r=>r.tipo==='articulo')?sistemaDeArticulo(x.relaciones.find(r=>r.tipo==='articulo')?.destinoId):undefined,fecha:x.modificada})),
       ]
-      if(vigente){setResultados(encontrados.slice(0,60));setCargando(false)}
+      if(vigente){setResultados(encontrados);setCargando(false)}
     },180)
     return ()=>{vigente=false;window.clearTimeout(temporizador)}
   },[abierto,consulta])
 
-  const filtrados=useMemo(()=>resultados.filter(x=>{
-    const coincideTipo=tipo==='todos'||x.tipo===tipo
-    const coincideSistema=sistemaFiltro==='todos'||x.sistemaId===sistemaFiltro
-    const limite=fechaFiltro==='30dias'?30:fechaFiltro==='12meses'?365:0
-    const coincideFecha=!limite||(Boolean(x.fecha)&&Date.parse(x.fecha!)>=Date.now()-limite*86400000)
-    return coincideTipo&&coincideSistema&&coincideFecha
-  }),[resultados,tipo,sistemaFiltro,fechaFiltro])
+  const filtrados=useMemo(()=>filtrarResultadosBusqueda(resultados,tipo,sistemaFiltro,fechaFiltro),[resultados,tipo,sistemaFiltro,fechaFiltro])
+  const visibles=filtrados.slice(0,60)
 
   function abrirResultado(r:Resultado){setAbierto(false);setConsulta('');setTipo('todos');setSistemaFiltro('todos');setFechaFiltro('todos');onNavigate(r.destino)}
 
@@ -78,7 +74,8 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
         {normalizarTermino(consulta).length<2?<p>Escribe al menos dos caracteres para buscar en tus datos locales.</p>
           :cargando?<p>Buscando…</p>
           :filtrados.length===0?<p>No hay coincidencias en esta categoría.</p>
-          :filtrados.map(r=><button key={r.tipo+'-'+r.id} onClick={()=>abrirResultado(r)}><strong>{r.titulo}</strong><small>{r.detalle}</small></button>)}
+          :visibles.map(r=><button key={r.tipo+'-'+r.id} onClick={()=>abrirResultado(r)}><strong>{r.titulo}</strong><small>{r.detalle}</small></button>)}
+        {filtrados.length>60&&<p>Se muestran los primeros 60 de {filtrados.length} resultados. Afina la búsqueda para encontrar uno concreto.</p>}
       </div>
       <small className="global-search-note">La búsqueda se realiza en este dispositivo. En PDF busca por título y nombre de archivo, no por el texto interno.</small>
     </div>}
