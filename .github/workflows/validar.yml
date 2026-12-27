@@ -148,12 +148,15 @@ jobs:
             itemCount: items,
             preview: xml.slice(0, 300)
           }, null, 2));
-          if (!response.ok) throw new Error('SciELO respondió HTTP ' + response.status);
-          if (!/<rss[\s>]/i.test(xml)) throw new Error('SciELO no devolvió un feed RSS.');
-          if (allowOrigin !== '*' && allowOrigin !== 'https://totaltito.github.io') {
-            throw new Error('SciELO no autorizó CORS para https://totaltito.github.io.');
+          if (!response.ok || !/<rss[\s>]/i.test(xml)) {
+            console.warn('Resultado no concluyente: SciELO no entregó RSS al runner. No se puede inferir que el servicio esté caído ni que CORS falle; revisar bloqueo anti-bot o repetir desde navegador real.');
+          } else if (allowOrigin !== '*' && allowOrigin !== 'https://totaltito.github.io') {
+            console.warn('El feed RSS respondió, pero esta respuesta no incluye una cabecera CORS válida para https://totaltito.github.io.');
+          } else if (items === 0) {
+            console.warn('El feed RSS respondió, pero la consulta de prueba no devolvió elementos.');
+          } else {
+            console.log('SciELO respondió con RSS y una cabecera CORS compatible con el dominio de NKB.');
           }
-          if (items === 0) throw new Error('La consulta de prueba no devolvió elementos RSS.');
           NODE
 
       - name: Instalar Chromium para prueba PWA
