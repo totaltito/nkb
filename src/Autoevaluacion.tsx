@@ -123,7 +123,7 @@ export default function Autoevaluacion() {
       <label>Enunciado<textarea rows={3} value={borrador.texto} onChange={e=>setBorrador(v=>({...v,texto:e.target.value}))} placeholder="Escribe la pregunta o el problema clínico que quieres practicar." /></label>
       {borrador.tipo==='seleccion-multiple'&&<>
         <label>Opciones (una por línea)<textarea rows={4} value={borrador.opcionesTexto} onChange={e=>setBorrador(v=>({...v,opcionesTexto:e.target.value}))} placeholder={'Opción A\nOpción B\nOpción C'} /></label>
-        <label>Índice de la opción correcta<select value={borrador.correcta} onChange={e=>setBorrador(v=>({...v,correcta:e.target.value}))}>{borrador.opcionesTexto.split('\n').map((x,i)=>x.trim()?<option key={i} value={i}>{i+1}. {x.trim()}</option>:null)}</select></label>
+        <label>Índice de la opción correcta<select value={borrador.correcta} onChange={e=>setBorrador(v=>({...v,correcta:e.target.value}))}>{opcionesBorrador.map((x,i)=><option key={i} value={i}>{i+1}. {x}</option>)}</select></label>
       </>}
       <label>Respuesta guía o puntos esperados<textarea rows={3} value={borrador.respuestaEsperada} onChange={e=>setBorrador(v=>({...v,respuestaEsperada:e.target.value}))} placeholder="Fundamentos, mecanismos o elementos que deberían aparecer en una buena respuesta." /></label>
       <label>Palabras clave (separadas por coma)<input value={borrador.palabrasClave} onChange={e=>setBorrador(v=>({...v,palabrasClave:e.target.value}))} placeholder="precarga, gasto cardíaco, retorno venoso" /></label>
