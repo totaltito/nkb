@@ -15,7 +15,7 @@ export default function NovedadesCientificas() {
   const [aviso,setAviso]=useState('')
   const [guardados,setGuardados]=useState<string[]>([])
 
-  async function actualizar(forzar=false) {
+  async function actualizar() {
     if(!navigator.onLine){setAviso('Sin conexión. Se muestran las últimas novedades guardadas en caché.');return}
     if(cargando)return
     setCargando(true);setAviso('')
@@ -86,7 +86,7 @@ export default function NovedadesCientificas() {
 
   const ultima=fecha?new Date(fecha).toLocaleString('es-CL'):'Sin revisión previa'
   return <section className="hub-updates">
-    <div className="hub-section-heading"><div><p className="eyebrow">ACTUALIZACIÓN CIENTÍFICA</p><h2>Novedades de tus patologías</h2></div><button className="progress-shortcut" disabled={cargando||!navigator.onLine} onClick={()=>void actualizar(true)}>{cargando?'Buscando…':'Actualizar'}</button></div>
+    <div className="hub-section-heading"><div><p className="eyebrow">ACTUALIZACIÓN CIENTÍFICA</p><h2>Novedades de tus patologías</h2></div><button className="progress-shortcut" disabled={cargando||!navigator.onLine} onClick={()=>void actualizar()}>{cargando?'Buscando…':'Actualizar'}</button></div>
     <p className="updates-caption">Al abrir NKB con conexión se revisan novedades como máximo una vez al día. No se modifican tus síntesis ni apuntes.</p>
     {aviso&&<p className="updates-status" role="status">{aviso}</p>}
     {resultados.length>0&&<div className="updates-results">
