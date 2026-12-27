@@ -123,7 +123,11 @@ function campoXml(item: string, campo: string): string {
   const etiqueta = campo.replace(':', '\\:')
   const re = new RegExp('<(?:[\\w.-]+:)?' + etiqueta + '(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?' + etiqueta + '>', 'i')
   const valor = item.match(re)?.[1] ?? ''
-  return decodificarXml(valor.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))
+  // CDATA debe extraerse antes de retirar etiquetas: el delimitador <![CDATA[...]]>
+  // no es HTML y, si se elimina primero, desaparece también el contenido.
+  const conCdata = valor.replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1')
+  const texto = conCdata.replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ')
+  return decodificarXml(texto)
 }
 export function normalizarResultadosScielo(xml: string): Base[] {
   if (typeof xml !== 'string' || !/<rss[\s>]/i.test(xml)) throw new Error('SciELO devolvió un feed RSS no reconocido.')
