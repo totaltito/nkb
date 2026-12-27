@@ -37,6 +37,7 @@ const esquemaManifiesto = z.object({
     fichas: z.number(),
     articulos: z.number().optional(),
     papelera: z.number().optional(),
+    afirmaciones: z.number().optional(),
   }),
   archivos: z.object({ 'datos.json': z.string() }),
 })
