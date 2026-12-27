@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react'
+
+type Fase = {
+  nombre: string
+  momento: string
+  descripcion: string
+  valvula: string
+  flujo: string
+}
+
+const fases: Fase[] = [
+  { nombre: 'Relajación isovolumétrica', momento: 'Comienzo de la diástole', descripcion: 'El ventrículo izquierdo se relaja después de la eyección. La válvula aórtica ya se ha cerrado y la mitral permanece cerrada hasta que la presión ventricular cae por debajo de la auricular.', valvula: 'Mitral cerrada · Aórtica cerrada', flujo: 'No hay entrada ni salida de sangre del ventrículo izquierdo.' },
+  { nombre: 'Llenado ventricular rápido', momento: 'Diástole temprana', descripcion: 'Cuando la presión del ventrículo izquierdo es menor que la de la aurícula izquierda, la válvula mitral se abre y la sangre pasa hacia el ventrículo. En condiciones normales, gran parte del llenado ocurre de forma pasiva.', valvula: 'Mitral abierta · Aórtica cerrada', flujo: 'Aurícula izquierda → ventrículo izquierdo.' },
+  { nombre: 'Diástasis', momento: 'Diástole media', descripcion: 'El flujo entre aurícula y ventrículo disminuye a medida que sus presiones se aproximan. La mitral continúa abierta.', valvula: 'Mitral abierta · Aórtica cerrada', flujo: 'Paso lento de sangre hacia el ventrículo izquierdo.' },
+  { nombre: 'Sístole auricular', momento: 'Diástole tardía', descripcion: 'La aurícula se contrae y aporta el llenado final del ventrículo. Esta contribución cobra especial importancia cuando existe obstrucción al flujo mitral.', valvula: 'Mitral abierta · Aórtica cerrada', flujo: 'La contracción auricular impulsa sangre hacia el ventrículo.' },
+  { nombre: 'Contracción isovolumétrica', momento: 'Comienzo de la sístole', descripcion: 'El ventrículo comienza a contraerse. La válvula mitral se cierra; durante este breve intervalo ambas válvulas están cerradas y aumenta la presión ventricular.', valvula: 'Mitral cerrada · Aórtica cerrada', flujo: 'No hay cambio de volumen ventricular durante esta fase.' },
+  { nombre: 'Eyección ventricular', momento: 'Sístole', descripcion: 'Cuando la presión ventricular supera la presión aórtica, se abre la válvula aórtica y la sangre es expulsada hacia la circulación sistémica.', valvula: 'Mitral cerrada · Aórtica abierta', flujo: 'Ventrículo izquierdo → aorta → organismo.' },
+]
+
+const estructuras = [
+  { id: 'auricula', nombre: 'Aurícula izquierda', detalle: 'Recibe sangre oxigenada procedente de los pulmones a través de las venas pulmonares. La impulsa al ventrículo izquierdo a través de la válvula mitral.' },
+  { id: 'mitral', nombre: 'Válvula mitral', detalle: 'Válvula auriculoventricular izquierda, formada por dos valvas. Se abre durante la diástole para permitir el llenado ventricular y se cierra al comenzar la sístole para evitar el reflujo.' },
+  { id: 'ventriculo', nombre: 'Ventrículo izquierdo', detalle: 'Cámara de pared muscular gruesa que recibe sangre desde la aurícula izquierda y la expulsa hacia la aorta durante la sístole.' },
+  { id: 'aorta', nombre: 'Aorta', detalle: 'Arteria principal de la circulación sistémica. Recibe la sangre expulsada por el ventrículo izquierdo a través de la válvula aórtica.' },
+  { id: 'pulmones', nombre: 'Circulación pulmonar', detalle: 'La sangre oxigenada retorna desde los pulmones a la aurícula izquierda por las venas pulmonares. En la estenosis mitral, el aumento de presión auricular puede transmitirse hacia la circulación venosa pulmonar.' },
+]
+
+export default function ModeloCardiovascular() {
+  const [fase, setFase] = useState(0)
+  const [modo, setModo] = useState<'normal' | 'estenosis'>('normal')
+  const [reproduciendo, setReproduciendo] = useState(false)
+  const [velocidad, setVelocidad] = useState(1)
+  const [mostrarEtiquetas, setMostrarEtiquetas] = useState(true)
+  const [estructura, setEstructura] = useState('mitral')
+
+  useEffect(() => {
+    if (!reproduciendo) return
+    const intervalo = window.setInterval(() => setFase(actual => (actual + 1) % fases.length), 1900 / velocidad)
+    return () => window.clearInterval(intervalo)
+  }, [reproduciendo, velocidad])
+
+  const actual = fases[fase]
+  const flujoMitral = fase === 1 || fase === 2 || fase === 3
+  const flujoAortico = fase === 5
+  const detalle = estructuras.find(x => x.id === estructura) ?? estructuras[1]
+
+  return <section className="cardiac-model" aria-labelledby="cardiac-model-title">
+    <div className="cardiac-model-heading">
+      <div><p className="eyebrow">MODELO EDUCATIVO INTERACTIVO</p><h3 id="cardiac-model-title">Ciclo cardíaco y válvula mitral</h3></div>
+      <span className="model-tag">Cardiovascular</span>
+    </div>
+    <p className="model-intro">Explora cómo se llena y se vacía el ventrículo izquierdo. Cambia entre el funcionamiento normal y la estenosis mitral para observar dónde aparece la obstrucción.</p>
+
+    <div className="model-mode" role="group" aria-label="Comparar condición">
+      <button className={modo === 'normal' ? 'selected' : ''} onClick={() => setModo('normal')} aria-pressed={modo === 'normal'}>Funcionamiento normal</button>
+      <button className={modo === 'estenosis' ? 'selected' : ''} onClick={() => setModo('estenosis')} aria-pressed={modo === 'estenosis'}>Estenosis mitral</button>
+    </div>
+
+    <div className="heart-diagram-wrap">
+      <svg className="heart-diagram" viewBox="0 0 340 250" role="img" aria-label="Esquema simplificado de aurícula izquierda, válvula mitral, ventrículo izquierdo y aorta">
+        <defs>
+          <marker id="cardiac-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="currentColor" strokeWidth="1.2" /></marker>
+        </defs>
+        <path d="M28 77 C5 77 7 34 42 34 L95 34" className="diagram-vessel" />
+        <path d="M245 170 C280 170 292 142 292 112 L292 36" className="diagram-vessel" />
+        <path d="M292 36 L292 15" className="diagram-vessel" />
+        <rect x="76" y="55" width="105" height="75" rx="27" className="diagram-chamber atrium" />
+        <rect x="76" y="151" width="105" height="78" rx="27" className="diagram-chamber ventricle" />
+        <path d="M76 142 Q128 135 181 142" className="diagram-septum" />
+        <path d={modo === 'estenosis' ? 'M112 132 L126 144 M140 132 L126 144' : 'M112 132 L126 146 M140 132 L126 146'} className={modo === 'estenosis' ? 'diagram-valve narrow' : 'diagram-valve'} />
+        <path d="M181 88 C216 88 229 58 249 38" className="diagram-vessel" />
+        <path d="M181 190 C214 190 226 177 246 165" className="diagram-vessel" />
+        {flujoMitral && <path d="M128 116 L128 170" className={modo === 'estenosis' ? 'diagram-flow restricted' : 'diagram-flow'} markerEnd="url(#cardiac-arrow)" />}
+        {flujoAortico && <path d="M181 188 C219 188 241 165 250 139" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />}
+        <path d="M250 38 L292 38" className="diagram-vessel" />
+        <path d="M292 38 L292 15" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />
+        {mostrarEtiquetas && <>
+          <text x="128" y="86" textAnchor="middle" className="diagram-label">Aurícula</text>
+          <text x="128" y="101" textAnchor="middle" className="diagram-label">izquierda</text>
+          <text x="128" y="185" textAnchor="middle" className="diagram-label">Ventrículo</text>
+          <text x="128" y="200" textAnchor="middle" className="diagram-label">izquierdo</text>
+          <text x="292" y="10" textAnchor="middle" className="diagram-small-label">Aorta</text>
+          <text x="36" y="24" textAnchor="start" className="diagram-small-label">Venas</text>
+          <text x="36" y="36" textAnchor="start" className="diagram-small-label">pulmonares</text>
+          <text x="198" y="120" textAnchor="start" className="diagram-small-label">Mitral</text>
+        </>}
+        {modo === 'estenosis' && <text x="214" y="151" className="diagram-warning-label">Paso reducido</text>}
+      </svg>
+      <div className="diagram-legend"><span><i className="legend-oxygen" /> Sangre oxigenada</span><span><i className="legend-flow" /> Dirección del flujo</span></div>
+      <p className="diagram-caption">Esquema funcional simplificado; no representa proporciones anatómicas ni sustituye una imagen ecocardiográfica.</p>
+    </div>
+
+    <div className="model-controls">
+      <button className="button button-secondary" onClick={() => setFase(v => (v + fases.length - 1) % fases.length)} aria-label="Fase anterior">← Anterior</button>
+      <button className="button button-primary" onClick={() => setReproduciendo(v => !v)}>{reproduciendo ? 'Pausar' : '▶ Reproducir'}</button>
+      <button className="button button-secondary" onClick={() => setFase(v => (v + 1) % fases.length)} aria-label="Fase siguiente">Siguiente →</button>
+    </div>
+    <div className="model-options">
+      <label className="model-check"><input type="checkbox" checked={mostrarEtiquetas} onChange={e => setMostrarEtiquetas(e.target.checked)} /> Mostrar etiquetas</label>
+      <label>Velocidad<select value={velocidad} onChange={e => setVelocidad(Number(e.target.value))}><option value={0.5}>Lenta</option><option value={1}>Normal</option><option value={1.5}>Rápida</option></select></label>
+    </div>
+
+    <div className="phase-progress" aria-label="Seleccionar fase del ciclo">
+      {fases.map((item, i) => <button key={item.nombre} className={i === fase ? 'phase-dot active' : 'phase-dot'} onClick={() => { setFase(i); setReproduciendo(false) }} aria-label={'Ir a ' + item.nombre} aria-current={i === fase ? 'step' : undefined}><span>{i + 1}</span><small>{item.nombre}</small></button>)}
+    </div>
+    <article className="phase-explanation" aria-live="polite">
+      <p className="eyebrow">{actual.momento} · FASE {fase + 1} DE {fases.length}</p>
+      <h4>{actual.nombre}</h4>
+      <p>{actual.descripcion}</p>
+      <div className="phase-facts"><div><strong>Válvulas</strong><span>{actual.valvula}</span></div><div><strong>Movimiento de sangre</strong><span>{actual.flujo}</span></div></div>
+    </article>
+
+    <div className="structure-explorer">
+      <h4>Explorar estructuras</h4>
+      <div className="structure-buttons">{estructuras.map(item => <button key={item.id} className={estructura === item.id ? 'selected' : ''} onClick={() => setEstructura(item.id)}>{item.nombre}</button>)}</div>
+      <p><strong>{detalle.nombre}.</strong> {detalle.detalle}</p>
+    </div>
+
+    <div className={modo === 'estenosis' ? 'pathophysiology-note altered' : 'pathophysiology-note'}>
+      <h4>{modo === 'normal' ? 'Qué ocurre en condiciones normales' : 'Qué cambia en la estenosis mitral'}</h4>
+      {modo === 'normal'
+        ? <p>La válvula mitral se abre durante la diástole y permite el paso de sangre desde la aurícula izquierda al ventrículo izquierdo con poca resistencia. Se cierra al comenzar la contracción ventricular para impedir el reflujo.</p>
+        : <><p>El estrechamiento del orificio mitral dificulta el llenado del ventrículo izquierdo. Para mantener el flujo, aumenta la presión en la aurícula izquierda; esa presión puede transmitirse hacia las venas y capilares pulmonares y favorecer congestión pulmonar.</p><p>La taquicardia acorta la diástole y deja menos tiempo para el llenado. En estenosis significativa, la contribución de la contracción auricular puede adquirir mayor importancia; la fibrilación auricular elimina esa contracción coordinada.</p></>}
+      <small>Modelo cualitativo: no calcula presiones, gradientes, áreas valvulares ni gravedad individual.</small>
+    </div>
+
+    <details className="model-references">
+      <summary>Fuentes para estudiar y verificar</summary>
+      <ul>
+        <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK459327/" target="_blank" rel="noreferrer">NCBI Bookshelf — Physiology, Cardiac Cycle</a></li>
+        <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK430742/" target="_blank" rel="noreferrer">NCBI Bookshelf — Mitral Stenosis</a></li>
+        <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK526089/" target="_blank" rel="noreferrer">NCBI Bookshelf — Physiology, Cardiac</a></li>
+      </ul>
+      <p>Contenido educativo resumido a partir de estas fuentes. El esquema y las explicaciones son una representación didáctica de NKB, no una transcripción literal ni una revisión clínica independiente.</p>
+    </details>
+    <p className="model-disclaimer">Recurso educativo para comprender fisiología y fisiopatología. No se utiliza para diagnosticar, estimar gravedad ni decidir tratamientos.</p>
+  </section>
+}
