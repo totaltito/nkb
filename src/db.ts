@@ -258,7 +258,7 @@ db.version(5).stores({
 db.version(6).stores({
   casos: 'id, estado, modificada',
   preguntas: 'id, casoId, estado, modificada',
-  patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
+  patologias: 'id, sistemaId, nivelDesarrollo, modificada',
   sistemasPatologias: 'id, orden',
 })
 
@@ -284,7 +284,7 @@ db.version(8).stores({
   patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
   sistemasPatologias: 'id, orden',
   estudiosArticulos: 'id, articuloId, modificada',
-  conceptos: 'id, nombre, modificada',
+  conceptos: 'id, modificada',
   preguntasEstudio: 'id, articuloId, estado, modificada',
 })
 
@@ -316,10 +316,28 @@ db.version(10).stores({
   conceptos: 'id, nombre, modificada',
   preguntasEstudio: 'id, articuloId, estado, modificada',
   objetivos: 'id, estado, modificada',
-  documentosPdf: 'id, titulo, articuloId, modificada',
+  documentosPdf: 'id, articuloId, modificada',
 })
 
 
 // Versión 11: añade la tabla interna de configuración que utiliza dexie-encrypted.
 // No elimina ni cambia los índices ni los registros existentes.
 db.version(11).stores({})
+
+
+// Versión 12: retira índices de campos de contenido para que también puedan cifrarse.
+db.version(12).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+  estudiosArticulos: 'id, articuloId, modificada',
+  conceptos: 'id, modificada',
+  preguntasEstudio: 'id, articuloId, estado, modificada',
+  objetivos: 'id, estado, modificada',
+  documentosPdf: 'id, articuloId, modificada',
+})
