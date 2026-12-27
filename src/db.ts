@@ -92,6 +92,7 @@ export type Patologia = {
   modificada: string
 }
 export type SistemaPatologias = { id: string; nombre: string; orden: number }
+export type ConfiguracionCifradoLocal = { id: 'maestra'; version: 1; sal: string }
 
 export type FuncionAsistenteIA = 'explicar' | 'profundizar' | 'comparar' | 'relacionar' | 'analizar' | 'crear-apuntes'
 export type BorradorIA = { id:string; funcion:FuncionAsistenteIA; contenido:string; fecha:string; estado:'pendiente'|'integrado'|'descartado' }
@@ -224,6 +225,7 @@ export const db = new Dexie('nkb') as Dexie & {
   preguntasEstudio: Table<PreguntaEstudio, string>
   objetivos: Table<ObjetivoAprendizaje, string>
   documentosPdf: Table<DocumentoPdf, string>
+  configuracionCifrado: Table<ConfiguracionCifradoLocal, string>
 }
 // El cifrado se instala antes de declarar el esquema. Los índices permanecen disponibles
 // para búsquedas; el resto de los campos de cada registro se cifra en IndexedDB.
@@ -353,4 +355,25 @@ db.version(12).stores({
       })
     }
   }
+})
+
+
+// Versión 13: conserva la sal de derivación en IndexedDB para poder recuperar
+// la configuración si se limpia accidentalmente el almacenamiento local del navegador.
+// Esta tabla solo contiene la sal (no la contraseña ni la clave) y queda fuera del cifrado.
+db.version(13).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+  estudiosArticulos: 'id, articuloId, modificada',
+  conceptos: 'id, modificada',
+  preguntasEstudio: 'id, articuloId, estado, modificada',
+  objetivos: 'id, estado, modificada',
+  documentosPdf: 'id, articuloId, modificada',
+  configuracionCifrado: 'id',
 })
