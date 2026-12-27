@@ -67,7 +67,7 @@ function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guarda
   async function guardarNuevoPin(){const ok=await guardarPin(nuevoPin,confirmacionPin);setMensajePin(ok?'PIN guardado. Se solicitará al abrir NKB.':'No se pudo guardar: usa seis dígitos y confirma que coincidan.');if(ok){setNuevoPin('');setConfirmacionPin('')}}
   async function desactivarPin(){const ok=await quitarPin(pinActual);setMensajePin(ok?'Bloqueo por PIN desactivado.':'PIN incorrecto.');if(ok)setPinActual('')}
 
-  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>Bloqueo visual de la interfaz; no cifra los datos almacenados en el teléfono.</small></section></main>
+  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>Bloqueo visual de la interfaz; no cifra los datos almacenados en el teléfono. Si olvidaste el PIN, usa el bloqueo del dispositivo y tus copias de seguridad para proteger tus datos.</small></section></main>
 
   return (
     <section className="settings-page">
@@ -100,7 +100,7 @@ function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guarda
       <div className="settings-card">
         <h3>Bloqueo de acceso por PIN</h3>
         <p>Opcional. El PIN bloquea la interfaz al abrir NKB y puedes bloquearla manualmente desde la cabecera.</p>
-        <p className="muted">Este bloqueo no cifra la base de datos local. Mantén también activo el bloqueo de pantalla del teléfono. El acceso biométrico no está disponible en esta versión web.</p>
+        <p className="muted">Este bloqueo no cifra la base de datos local. Mantén también activo el bloqueo de pantalla del teléfono. Si olvidas el PIN no hay recuperación automática: conserva una copia de seguridad. El acceso biométrico no está disponible en esta versión web.</p>
         <label>Nuevo PIN de 6 dígitos<input type="password" inputMode="numeric" maxLength={6} value={nuevoPin} onChange={e=>setNuevoPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6 dígitos" /></label>
         <label>Confirmar PIN<input type="password" inputMode="numeric" maxLength={6} value={confirmacionPin} onChange={e=>setConfirmacionPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Repite el PIN" /></label>
         <button className="button button-primary" onClick={()=>void guardarNuevoPin()}>{pinActivo?'Cambiar PIN':'Activar PIN'}</button>
