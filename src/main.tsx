@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import Biblioteca from './Biblioteca'
-import Casos from './Casos'
+import Estudio from './Estudio'
 import Conocimientos from './Conocimientos'
 import Inicio from './Inicio'
 import Respaldo from './Respaldo'
@@ -28,7 +28,7 @@ const titulos: Record<Seccion, string> = {
   inicio: 'Tu espacio de aprendizaje',
   patologias: 'Patologías',
   biblioteca: 'Biblioteca científica',
-  estudio: 'Casos de estudio',
+  estudio: 'Estudio y autoevaluación',
   conocimientos: 'Conocimientos y apuntes',
   progreso: 'Mi progreso',
   papelera: 'Papelera',
@@ -155,7 +155,7 @@ function App() {
       {seccion === 'inicio' && <Inicio onNavigate={(destino) => { location.hash = destino }} />}
       {seccion === 'patologias' && <Patologias />}
       {seccion === 'biblioteca' && <div className="legacy-page"><Biblioteca key={restauraciones} visible /></div>}
-      {seccion === 'estudio' && <Casos />}
+      {seccion === 'estudio' && <Estudio />}
       {seccion === 'conocimientos' && <div className="legacy-page"><Conocimientos key={restauraciones} /></div>}
       {seccion === 'progreso' && <MiProgreso />}
       {seccion === 'papelera' && <Papelera visible />}

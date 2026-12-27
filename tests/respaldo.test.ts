@@ -172,6 +172,32 @@ describe('leer copia de seguridad', () => {
     expect((await db.documentosPdf.get('pdf-1'))?.titulo).toBe('Artículo guardado')
   })
 
+  it('conserva la estructura y el historial de preguntas interactivas en el respaldo', async () => {
+    const pregunta = {
+      id:'pregunta-interactiva-1',articuloId:'articulo-1',casoId:'caso-evaluacion',patologiaId:'patologia-evaluacion',
+      texto:'¿Qué ocurre con el llenado ventricular en la estenosis mitral?',estado:'pendiente' as const,
+      tipo:'seleccion-multiple' as const,
+      opciones:[{id:'a',texto:'Aumenta el paso mitral'},{id:'b',texto:'Se dificulta el llenado'}],
+      respuestaCorrecta:'b',respuestaEsperada:'El flujo diastólico se ve limitado por el orificio estrecho.',
+      palabrasClave:['diástole','gradiente'],explicacion:'El estrechamiento aumenta la resistencia al flujo.',
+      historial:[{id:'intento-1',respuesta:'Aumenta el paso',resultado:'requiere-revision' as const,coincidencias:[],fecha:'2026-12-27T10:00:00.000Z'}],
+      creada:'2026-12-27T09:00:00.000Z',modificada:'2026-12-27T10:00:00.000Z',
+    }
+    const caso = {id:'caso-evaluacion',titulo:'Caso mitral',contexto:'',objetivo:'',estado:'en-curso' as const,etapaActual:1,creada:'2026-12-27T08:00:00.000Z',modificada:'2026-12-27T08:00:00.000Z'}
+    const patologia = {id:'patologia-evaluacion',nombre:'Estenosis mitral',sistemaId:'cardiovascular',descripcion:'',nivelDesarrollo:'basico' as const,relaciones:[],creada:'2026-12-27T08:00:00.000Z',modificada:'2026-12-27T08:00:00.000Z'}
+    const {zip}=await crearPaqueteRespaldo({
+      fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],
+      casos:[caso],preguntas:[],patologias:[patologia],sistemasPatologias:[],
+      preguntasEstudio:[pregunta],
+    })
+    const copia=await leerCopia(new File([zip],'autoevaluacion.zip'))
+    expect(copia.preguntasEstudio?.[0]).toMatchObject({
+      tipo:'seleccion-multiple',respuestaCorrecta:'b',casoId:'caso-evaluacion',
+      patologiaId:'patologia-evaluacion',historial:[{resultado:'requiere-revision'}],
+    })
+    expect(copia.preguntasEstudio?.[0].opciones).toHaveLength(2)
+  })
+
   it('rechaza un PDF del ZIP cuya huella no coincide', async () => {
     const bytes = new Blob(['%PDF-1.4\\nOriginal'], { type:'application/pdf' })
     const documento = {

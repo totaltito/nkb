@@ -94,7 +94,7 @@ const esquemaDatos = z.object({
   sistemasPatologias: z.array(esquemaSistemaPatologias).optional(),
   estudiosArticulos: z.array(z.object({ id:z.string(), articuloId:z.string(), seccionActual:z.string(), posicion:z.number(), sintesis:z.string(), apuntes:z.string(), etiquetas:z.array(z.string()), modificada:z.string() })).optional(),
   conceptos: z.array(z.object({ id:z.string(), nombre:z.string(), explicacionPersonal:z.string(), articuloIds:z.array(z.string()), ubicaciones:z.array(z.object({ articuloId:z.string(), ubicacion:z.string() })), etiquetas:z.array(z.string()), creada:z.string(), modificada:z.string() })).optional(),
-  preguntasEstudio: z.array(z.object({ id:z.string(), articuloId:z.string().optional(), texto:z.string(), estado:z.enum(['pendiente','en-revision','resuelta','descartada']), creada:z.string(), modificada:z.string() })).optional(),
+  preguntasEstudio: z.array(z.object({ id:z.string(), articuloId:z.string().optional(), texto:z.string(), estado:z.enum(['pendiente','en-revision','resuelta','descartada']), tipo:z.enum(['seleccion-multiple','respuesta-breve','razonamiento-clinico','fisiologia','aplicacion-enfermeria','caso-integrador']).optional(), opciones:z.array(z.object({id:z.string(),texto:z.string()})).optional(), respuestaCorrecta:z.string().optional(), respuestaEsperada:z.string().optional(), palabrasClave:z.array(z.string()).optional(), explicacion:z.string().optional(), casoId:z.string().optional(), patologiaId:z.string().optional(), historial:z.array(z.object({id:z.string(),respuesta:z.string(),resultado:z.enum(['correcta','requiere-revision','auto-revisada']),coincidencias:z.array(z.string()).optional(),fecha:z.string()})).optional(), creada:z.string(), modificada:z.string() })).optional(),
   objetivos: z.array(esquemaObjetivo).optional(),
   documentosPdf: z.array(esquemaDocumentoPdf).optional(),
 })
@@ -227,7 +227,7 @@ export async function leerCopia(archivo: File) {
     (manifiesto.versionEsquema >= 10 && (
       estudiosArticulos.some(e => !idsArticulos.has(e.articuloId)) ||
       conceptos.some(c => c.articuloIds.some(id => !idsArticulos.has(id)) || c.ubicaciones.some(u => !idsArticulos.has(u.articuloId))) ||
-      preguntasEstudio.some(p => p.articuloId && !idsArticulos.has(p.articuloId))
+      preguntasEstudio.some(p => (p.articuloId && !idsArticulos.has(p.articuloId)) || (p.casoId && !casos.some(c => c.id === p.casoId)) || (p.patologiaId && !patologias.some(x => x.id === p.patologiaId)))
     ))
   ) {
     throw new ErrorCopia('El contenido de la copia no coincide.')
