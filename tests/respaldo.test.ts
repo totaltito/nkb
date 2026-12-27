@@ -314,6 +314,30 @@ const articulo = (cambios: Partial<Articulo> = {}): Articulo => ({
   ...cambios,
 })
 
+describe('historial de cambios bibliográficos en respaldos', () => {
+  it('conserva las diferencias, su estado y la URL de la fuente original', async () => {
+    const historial = [{
+      id: 'cambio-1',
+      campo: 'resumen' as const,
+      anterior: 'Resumen anterior',
+      nuevo: 'Resumen actualizado',
+      fuente: 'Europe PMC',
+      urlFuente: 'https://europepmc.org/article/MED/12345',
+      fecha: '2026-12-27T12:00:00.000Z',
+      estado: 'pendiente' as const,
+    }]
+    const { zip, manifiesto } = await crearPaqueteRespaldo({
+      fichas: [],
+      articulos: [articulo({ historialCientifico: historial })],
+      papelera: [],
+      afirmaciones: [],
+    })
+    expect(manifiesto.versionEsquema).toBe(14)
+    const copia = await leerCopia(new File([zip], 'historial.zip'))
+    expect(copia.articulos?.[0].historialCientifico).toEqual(historial)
+  })
+})
+
 describe('restauración conservadora y Papelera', () => {
   it('conserva la ficha del teléfono y guarda la versión de la copia en Papelera', async () => {
     await db.open()
