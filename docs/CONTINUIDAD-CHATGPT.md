@@ -656,3 +656,33 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 - PR #69, HEAD `b455b0e880e482d68f50da19c8e6ec32ecffab6f`, tiene push #804 (run id `52182718572`) y pull_request #805 (run id `52182724065`) en success. Ambos incluyen la prueba temporal 1.1.0.
 - La respuesta 403 Bunny Shield de SciELO sigue siendo no concluyente; no se ha introducido proxy ni cambiado el endpoint.
 - No se ha fusionado ningún PR, modificado `main` ni desplegado.
+
+
+## 31. Confirmación de CI y estado final de revisión (27-12-2026)
+
+### Continuidad documental
+- PR #59 apunta al HEAD `203355ad6b06479ca7a08c8db1e09199045ef792` en la consulta de estado.
+- En ese HEAD, push #806 (run id `52183633498`) y pull_request #807 (run id `52183637647`) finalizaron `success`.
+- El HEAD documental anterior `05878ae1eddbf8f019f3d9b02bdbc8ab904f5089` también tenía push #792 y pull_request #793 en `success`; la verificación vigente es #806/#807.
+
+### Estado de PRs reconsultado
+- PR #59: abierto, draft, mergeable; documentación y continuidad.
+- PR #60: abierto, draft, mergeable; correcciones cardiovasculares. CI previo verde; siguen pendientes revisión de precisión y comprobaciones manuales de accesibilidad/dispositivo.
+- PR #61: abierto, draft, mergeable; buscador y retomar estudio. Smoke test integrado Chromium cubrió el recorrido del artículo; patologías, PDF y persistencia de posición requieren revisión manual adicional.
+- PR #62: abierto, draft, mergeable; tutorial. Smoke test integrado cubrió apertura y alta/baja del paquete DEMO; revisión visual de las nueve etapas en móvil pendiente.
+- PR #63: abierto, draft, mergeable; visibilidad de contraseñas. Smoke test cubrió contraseña maestra; PIN, importación/exportación, teclado y lector de pantalla pendientes.
+- PR #64: abierto, draft, mergeable; SciELO. CI verde, pero el probe desde GitHub Actions recibe HTTP 403 Bunny Shield; conectividad real y CORS desde navegador normal siguen sin confirmar.
+- PR #65: abierto, no draft, mergeable; fake-indexeddb 6.2.9. Push #726 y pull_request #727: success.
+- PR #66: abierto, no draft, mergeable; React y tipos React 19 con React DOM/tipos DOM 18. Push #728 y pull_request #729: failure por conflicto de dependencias ERESOLVE. No forzar ni integrar.
+- PR #67: abierto, no draft, mergeable; tslib 2.9.1. Push #730 y pull_request #731: success.
+- PR #68: abierto, no draft, mergeable; vite-plugin-pwa 2.0.0. El build y smoke offline integrados pasaron, pero npm audit reporta vulnerabilidades moderadas en la cadena dev/build. La prueba temporal de 1.1.0 también pasó build/offline, pero conserva tres hallazgos moderados (glob, minimatch y workbox-build); no se ha aplicado downgrade ni override. No aprobar seguridad solo por el smoke test.
+- PR #69: abierto, draft, mergeable; instrumento temporal de QA. No fusionar.
+
+### Criterio de integración
+- La integración conjunta en el runner combinó #59–#65, #67 y #68 y superó instalación, pruebas, build y recorrido Chromium; #66 quedó excluido.
+- El éxito de integración no reemplaza pruebas manuales, evaluación clínica del contenido ni revisión de seguridad de dependencias.
+- #65 y #67 son candidatos técnicos de bajo alcance con CI verde; su integración sigue requiriendo autorización del usuario.
+- #68 requiere resolver o aceptar explícitamente el riesgo moderado de la cadena de build antes de recomendar integración.
+- #64 requiere confirmar SciELO desde navegador normal o decidir mantener la fuente como experimental/no habilitada.
+- No fusionar PRs, cerrar PRs, modificar `main` ni desplegar sin autorización expresa.
+- No se ha modificado `main`, no se ha fusionado ningún PR y no se ha desplegado.
