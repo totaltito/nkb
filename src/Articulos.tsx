@@ -9,6 +9,7 @@ const vacio = {
     (typeof camposArticulo)[number][0], string>),
   id: '',
   estado: 'pendiente' as Estado,
+  resumen: '',
 }
 
 type Orden = 'modificada' | 'titulo' | 'anio'
@@ -38,7 +39,7 @@ export default function Articulos({ visible }: { visible: boolean }) {
     const filtrados = lista.filter((a) => {
       const coincideTexto = coincideBusqueda([
         a.titulo, a.autores, a.anio, a.revista, a.doi, a.pmid,
-        a.tipoEstudio, a.objetivo, a.poblacion, a.resultados,
+        a.tipoEstudio, a.objetivo, a.poblacion, a.resultados, a.resumen,
       ], busqueda)
       return coincideTexto && (filtroEstado === 'todos' || a.estado === filtroEstado)
     })
@@ -168,7 +169,7 @@ export default function Articulos({ visible }: { visible: boolean }) {
           onClick={() => { setBorrador(a); setAviso(''); window.scrollTo(0, 0) }}>
           <strong>{a.titulo}</strong>
           <br />
-          {[a.autores, a.anio, a.revista, a.estado].filter(Boolean).join(' · ') || 'Sin más datos'}
+          {[a.autores, a.anio, a.revista, a.estado, a.preguntasRelacionadas?.length ? 'Vinculado a ' + a.preguntasRelacionadas.length + ' pregunta(s)' : ''].filter(Boolean).join(' · ') || 'Sin más datos'}
         </button>
       ))}
       {listaVisible.length === 0 && <p>No hay artículos que coincidan con la búsqueda.</p>}
