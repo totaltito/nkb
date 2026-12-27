@@ -698,3 +698,57 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 - Investigación de advisories: los reportes públicos identifican glob y minimatch transitivos en workbox-build 7.4.1; el upstream Workbox tiene seguimiento abierto sobre sus rangos de dependencias. No se aplicó workaround no verificado. Referencias: https://github.com/GoogleChrome/workbox/issues/3599 y https://github.com/GoogleChrome/workbox/issues/3580.
 - La etapa de auditoría automatizada y documentación queda cerrada: CI documental verde, integración automatizada verde, riesgos y pruebas manuales restantes registrados. La etapa de integración/publicación del producto **no** queda cerrada: requiere autorización expresa para merge/deploy y comprobaciones manuales de dispositivo, accesibilidad y SciELO.
 - Sin cambios en `main`; no se fusionó ni cerró ningún PR; no se desplegó.
+
+## 33. Criterios mínimos de aceptación y pendientes extensibles (27-12-2026)
+
+Esta sección sustituye las listas abiertas de comprobaciones repetitivas por criterios mínimos, evidencia disponible y pendientes concretos. No amplía el alcance funcional ni convierte las pruebas manuales futuras en requisitos para seguir desarrollando indefinidamente.
+
+### Criterios mínimos por cambio
+
+| PR | Requisito funcional mínimo | Evidencia disponible | Pendiente / decisión |
+|---|---|---|---|
+| #59 | La documentación debe reflejar el alcance real, límites y continuidad sin modificar la aplicación. | PR documental; CI del HEAD vigente informado como success. | Ningún pendiente funcional. Actualizar solo cuando cambie una decisión o el estado real. |
+| #60 | Los flujos por fase deben ser coherentes para normal, estenosis e insuficiencia mitral; el movimiento reducido no debe forzar animación. | Pruebas unitarias de fases/variantes y CI success; cambios de accesibilidad incluidos. | Revisión puntual con teclado/lector de pantalla y un móvil real. No ampliar el modelo ni crear cálculos clínicos. |
+| #61 | Elegir un artículo o patología desde búsqueda debe llevar al destino concreto; «Retomar» debe reabrir el artículo estudiado. | Smoke Chromium integrado: artículo localizado, ficha abierta y entorno de estudio retomado sin errores JS. | Confirmar manualmente patología, PDF y restauración de sección/posición. Si se detecta fallo reproducible, corregirlo; no ampliar a todos los tipos de resultado sin necesidad. |
+| #62 | El tutorial debe abrirse, conservar su avance y permitir añadir/retirar el paquete DEMO sin borrar datos personales. | Smoke Chromium integrado: tutorial abierto, datos DEMO añadidos y retirados correctamente. | Revisión visual breve de legibilidad y navegación en móvil. No exigir nueve pruebas manuales independientes si el recorrido principal funciona. |
+| #63 | El usuario debe poder mostrar y volver a ocultar credenciales sin alterar su almacenamiento ni seguridad. | Smoke Chromium integrado: contraseña maestra alterna visible/oculta; CI success. | Comprobar una vez PIN y exportación/importación, más foco/teclado. Lector de pantalla solo para confirmar nombre y estado accesibles del control. |
+| #64 | SciELO solo cuenta como fuente operativa si entrega resultados utilizables y no interrumpe las otras fuentes cuando falla. | Tests de normalización, CDATA, deduplicación y resiliencia; CI success. El runner recibió HTTP 403 Bunny Shield, no RSS. | No declarar conectividad real. Mantener como experimental/no imprescindible hasta probar desde navegador normal; si no funciona, dejarla desactivada o retirarla sin afectar las otras cuatro fuentes. |
+| #65 | La actualización de fake-indexeddb no debe cambiar comportamiento de la app ni romper instalación/pruebas. | Patch limitado a versión/lockfile; CI individual e integración conjunta success. | Sin pendiente funcional conocido. |
+| #66 | React y sus tipos deben mantener versiones compatibles entre sí y con React DOM. | CI falla en npm ci por React 19 frente a react-dom 18 y tipos desalineados. | Bloqueado. No forzar instalación; reconsiderar solo como migración coordinada y separada. |
+| #67 | La actualización de tslib debe conservar instalación, tests y build. | Patch limitado a versión/lockfile; CI individual e integración conjunta success. | Sin pendiente funcional conocido. |
+| #68 | La PWA debe generar service worker y permitir abrir/desbloquear contenido local sin conexión. | Build y smoke Chromium integrado: service worker activo, recarga offline HTTP 200, biblioteca local desbloqueada y sin errores JS. | Hay hallazgos moderados en dependencias de build y falta instalación/actualización real en dispositivo. No integrar hasta decidir mitigación compatible o aceptación explícita del riesgo. |
+| #69 | El runner debe comprobar la integración sin introducir cambios de QA en la aplicación publicada. | Integración temporal, tests, build y smoke Chromium success. | Herramienta temporal únicamente; nunca fusionar. |
+
+### Pendientes imprescindibles antes de considerar cada función cerrada
+
+1. #60: comprobar que el control manual y el aviso de movimiento reducido son utilizables con teclado y en móvil; no equivale a una certificación completa de accesibilidad.
+2. #61: confirmar los destinos de patología y PDF y que la posición guardada del artículo se recupera.
+3. #62: confirmar que el recorrido se entiende y se lee correctamente en una pantalla móvil; los datos DEMO deben seguir siendo claramente identificables y reversibles.
+4. #63: confirmar que el control se aplica también a PIN y contraseñas de copia de seguridad y que tiene etiqueta/estado accesible.
+5. #64: una prueba desde navegador normal del origen publicado. Hasta entonces, no depender de SciELO para la búsqueda principal.
+6. #68: decidir el riesgo moderado de build y realizar una instalación/actualización real de PWA antes de adoptar el cambio de versión.
+
+Estas comprobaciones se ejecutan una vez por criterio y se registra el resultado. Solo se repiten si cambia el código relacionado, falla una prueba o aparece un defecto reproducible.
+
+### Mejoras que pueden reservarse para futuras decisiones
+
+No bloquean la integración de las funciones básicas y no deben implementarse sin una necesidad educativa concreta:
+
+- Extender «Retomar tu aprendizaje» a otros tipos de contenido si los registros de uso muestran que reduce pasos reales.
+- Convertir el tutorial de estenosis mitral en una plantilla reutilizable para otras patologías cuando exista contenido revisado y una ruta de estudio clara.
+- Incorporar OCR para PDF escaneados si la falta de texto seleccionable impide estudiar documentos relevantes.
+- Valorar biometría, sincronización o copia remota solo tras definir privacidad, recuperación y seguridad de datos.
+- Evaluar IA o traducción automática solo con un diseño explícito de privacidad, coste y control del estudiante; el flujo manual actual sigue siendo válido.
+- Añadir recursos visuales o modelos de otros sistemas solo cuando expliquen mejor un concepto que texto/esquema y exista contenido fiable.
+- Revisar la actualización mayor de React como proyecto independiente, no como arreglo incidental de Dependabot.
+- Reevaluar dependencias PWA cuando exista una solución reproducible para los hallazgos moderados.
+
+### Decisión de cierre de esta revisión
+
+- La evidencia automatizada es suficiente para considerar probados los flujos principales cubiertos por el smoke test; no certifica todos los dispositivos ni toda la accesibilidad.
+- #59, #60, #61, #62, #63, #65 y #67 quedan como candidatos funcionales/técnicos para una decisión de integración, sujetos a los pendientes puntuales anteriores.
+- #64 queda experimental hasta verificar el servicio real; #66 bloqueado por incompatibilidad; #68 retenido por riesgo moderado de build y prueba de actualización real pendiente.
+- #69 se conserva solo como herramienta temporal de QA.
+- No se fusiona, cierra ni publica ningún PR por esta anotación. No se modifica `main`.
+- No abrir otra ronda de auditoría salvo cambio de código, fallo reproducible o decisión explícita de producto.
+
