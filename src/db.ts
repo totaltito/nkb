@@ -51,6 +51,28 @@ export type PreguntaCaso = {
   modificada: string
 }
 
+export type NivelDesarrollo = 'basico' | 'en-estudio' | 'desarrollado'
+export type TipoRelacionPatologia = 'patologia' | 'caso' | 'articulo' | 'concepto'
+export type RelacionPatologia = {
+  id: string
+  tipo: TipoRelacionPatologia
+  destinoId: string
+  etiqueta: string
+  origen: 'manual' | 'sugerida'
+  verificacion: 'respaldada' | 'pendiente'
+}
+export type Patologia = {
+  id: string
+  nombre: string
+  sistemaId: string
+  descripcion: string
+  nivelDesarrollo: NivelDesarrollo
+  relaciones: RelacionPatologia[]
+  creada: string
+  modificada: string
+}
+export type SistemaPatologias = { id: string; nombre: string; orden: number }
+
 export type MotivoPapelera =
   | 'conflicto-id'
   | 'conflicto-doi'
