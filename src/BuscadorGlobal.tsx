@@ -14,6 +14,7 @@ const tipos: {id:'todos'|Tipo;label:string}[] = [
 
 
 function fragmentoPdf(texto:string,consulta:string) {
+  if(!consulta.trim())return 'Texto indexado'
   const indice=texto.toLocaleLowerCase('es').indexOf(consulta.trim().toLocaleLowerCase('es'))
   if(indice<0)return 'Texto indexado'
   return '…'+texto.slice(Math.max(0,indice-55),Math.min(texto.length,indice+consulta.length+110)).trim()+'…'
@@ -54,7 +55,7 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
         ...conceptos.filter(x=>contiene(x.nombre,x.explicacionPersonal,x.etiquetas.join(' '))).map(x=>({id:x.id,tipo:'nota' as const,titulo:x.nombre,detalle:'Concepto del glosario',destino:'conocimientos',sistemaId:sistemaDeArticulo(x.articuloIds[0]),fecha:x.modificada})),
         ...preguntasCaso.filter(x=>contiene(x.texto)).map(x=>({id:x.id,tipo:'pregunta' as const,titulo:x.texto,detalle:'Pregunta de caso',destino:'estudio',sistemaId:sistemaDeCaso(x.casoId),fecha:x.modificada})),
         ...preguntasEstudio.filter(x=>contiene(x.texto)).map(x=>({id:x.id,tipo:'pregunta' as const,titulo:x.texto,detalle:'Pregunta de estudio',destino:'conocimientos',sistemaId:sistemaDeArticulo(x.articuloId),fecha:x.modificada})),
-        ...pdfs.filter(x=>contiene(x.titulo,x.nombreArchivo)).map(x=>({id:x.id,tipo:'pdf' as const,titulo:x.titulo,detalle:'Documento PDF local · búsqueda por nombre',destino:'biblioteca',sistemaId:sistemaDeArticulo(x.articuloId),fecha:x.modificada})),
+        ...pdfs.filter(x=>contiene(x.titulo,x.nombreArchivo,x.textoExtraido)).map(x=>({id:x.id,tipo:'pdf' as const,titulo:x.titulo,detalle:x.textoExtraido?'PDF · '+fragmentoPdf(x.textoExtraido,consulta):'PDF local · '+x.nombreArchivo,destino:'biblioteca',sistemaId:sistemaDeArticulo(x.articuloId),fecha:x.modificada})),
         ...objetivos.filter(x=>contiene(x.titulo,x.descripcion)).map(x=>({id:x.id,tipo:'objetivo' as const,titulo:x.titulo,detalle:'Objetivo de aprendizaje',destino:'progreso',sistemaId:x.relaciones.find(r=>r.tipo==='patologia')?.destinoId?patologias.find(p=>p.id===x.relaciones.find(r=>r.tipo==='patologia')?.destinoId)?.sistemaId:x.relaciones.find(r=>r.tipo==='articulo')?sistemaDeArticulo(x.relaciones.find(r=>r.tipo==='articulo')?.destinoId):undefined,fecha:x.modificada})),
         ...bitacora.filter(x=>contiene(x.contenido)).map(x=>({id:x.id,tipo:'bitacora' as const,titulo:x.contenido.slice(0,90),detalle:'Bitácora de estudio'+(x.duracionMin?' · '+x.duracionMin+' min':''),destino:'estudio',sistemaId:x.articuloId?sistemaDeArticulo(x.articuloId):x.casoId?sistemaDeCaso(x.casoId):undefined,fecha:x.fecha})),
       ]
@@ -85,7 +86,7 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
           :visibles.map(r=><button key={r.tipo+'-'+r.id} onClick={()=>abrirResultado(r)}><strong>{r.titulo}</strong><small>{r.detalle}</small></button>)}
         {filtrados.length>60&&<p>Se muestran los primeros 60 de {filtrados.length} resultados. Afina la búsqueda para encontrar uno concreto.</p>}
       </div>
-      <small className="global-search-note">La búsqueda se realiza en este dispositivo. En PDF busca por título y nombre de archivo, no por el texto interno.</small>
+      <small className="global-search-note">La búsqueda se realiza en este dispositivo. En PDF busca también el texto interno de los documentos que hayas indexado desde el lector.</small>
     </div>}
   </div>
 }
