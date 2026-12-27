@@ -140,7 +140,7 @@ export default function NovedadesCientificas() {
   const ultima=fecha?new Date(fecha).toLocaleString('es-CL'):'Sin revisión previa'
   return <section className="hub-updates">
     <div className="hub-section-heading"><div><p className="eyebrow">ACTUALIZACIÓN CIENTÍFICA</p><h2>Novedades de tus patologías</h2></div><button className="progress-shortcut" disabled={cargando||!navigator.onLine} onClick={()=>void actualizar()}>{cargando?'Buscando…':'Actualizar'}</button></div>
-    <p className="updates-caption">Al abrir NKB con conexión se revisan novedades como máximo una vez al día. No se modifican tus síntesis ni apuntes.</p>
+    <p className="updates-caption">Al abrir NKB con conexión se revisan como máximo tres patologías y cinco resultados por patología, priorizando publicaciones de los últimos tres años. Se comparan solo los resultados recuperados; no es una revisión exhaustiva. No se modifican tus síntesis ni apuntes.</p>
     {aviso&&<p className="updates-status" role="status">{aviso}</p>}
     {cambios.some(c=>c.estado==='pendiente')&&<section className="updates-history">
       <div className="hub-section-heading"><div><p className="eyebrow">COMPARACIÓN DE EVIDENCIA</p><h3>Cambios en artículos guardados</h3></div><strong>{cambios.filter(c=>c.estado==='pendiente').length} pendientes</strong></div>
