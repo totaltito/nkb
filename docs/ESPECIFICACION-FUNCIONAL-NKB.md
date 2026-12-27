@@ -449,7 +449,7 @@ Cada etapa debe desarrollarse en cambios pequeños, con pruebas, revisión móvi
 - Crear/editar patologías.
 - Relaciones patología-concepto-caso-artículo.
 - Estados de desarrollo.
-- Primer modelo cardiovascular y estructura de los otros cuatro.
+- Modelo cardiovascular como recurso especializado; los demás sistemas se organizan con contenidos de estudio y recursos visuales seleccionados, sin exigir simuladores propios.
 - No presentar contenido no verificado como evidencia.
 
 ### Etapa 3 — Biblioteca científica unificada
@@ -503,8 +503,8 @@ Cada etapa debe desarrollarse en cambios pequeños, con pruebas, revisión móvi
 ### Etapa 10 — Actualizaciones y ampliación de modelos
 - Comprobación de novedades.
 - Comparación de síntesis anterior/nueva.
-- Modelos renal, respiratorio, digestivo e inmunológico/reumatológico.
-- Ampliación del catálogo y recursos educativos.
+- Recursos visuales educativos seleccionados para los sistemas restantes, solo cuando aporten valor al estudio.
+- Ampliación del catálogo y mejora de los contenidos de estudio.
 
 ## 16. Criterios de aceptación transversales
 
