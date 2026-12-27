@@ -235,6 +235,8 @@ jobs:
             const resultadoArticulo = page.getByRole('button', { name: /Upstream and Downstream Cardiovascular Changes/ });
             await resultadoArticulo.waitFor();
             await resultadoArticulo.click();
+            await page.getByRole('button', { name: 'Abrir entorno de estudio' }).waitFor();
+            await page.getByRole('button', { name: 'Abrir entorno de estudio' }).click();
             await page.getByRole('button', { name: 'Ocultar entorno de estudio' }).waitFor();
 
             // La tarjeta de Inicio debe recuperar el artículo estudiado y su entorno.
