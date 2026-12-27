@@ -477,3 +477,13 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .global-search-extra-filters select{width:100%;min-width:0;min-height:40px;padding:.45rem .55rem;border:1px solid var(--line);border-radius:.65rem;background:var(--surface-soft);color:var(--text);font-size:.72rem}
 .global-search-results{max-height:42vh;overflow:auto}
 @media(max-width:360px){.global-search-extra-filters{grid-template-columns:1fr}}
+
+.encryption-gate{min-height:100dvh;display:grid;place-items:center;padding:22px;background:var(--bg)}
+.encryption-gate-card{width:min(100%,480px);padding:25px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
+.encryption-gate-card>.brand-mark{display:grid;margin-bottom:18px}
+.encryption-gate-card h1{margin:0 0 10px;font-size:clamp(25px,6vw,32px);letter-spacing:-.04em}
+.encryption-gate-card>p:not(.eyebrow){color:var(--muted);line-height:1.55}
+.encryption-gate-card label{display:block;margin:15px 0}
+.encryption-gate-card .button{margin-top:8px}
+.encryption-warning{margin-top:16px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);color:var(--muted);font-size:12px;line-height:1.5}
+.encryption-warning p{margin:5px 0 0}

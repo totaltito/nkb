@@ -13,11 +13,11 @@ export default function Glosario() {
 
   async function cargar() {
     const [terminos, fuentes] = await Promise.all([
-      db.conceptos.orderBy('nombre').toArray(),
-      db.articulos.orderBy('titulo').toArray(),
+      db.conceptos.toArray(),
+      db.articulos.toArray(),
     ])
-    setConceptos(terminos)
-    setArticulos(fuentes)
+    setConceptos(terminos.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')))
+    setArticulos(fuentes.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es')))
   }
 
   useEffect(() => { void cargar() }, [])

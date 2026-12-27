@@ -1,4 +1,6 @@
 import Dexie, { type Table } from 'dexie'
+import { applyEncryptionMiddleware, NON_INDEXED_FIELDS } from 'dexie-encrypted'
+import { claveCifrado } from './seguridadLocal'
 
 export const estados = ['pendiente', 'revisado', 'corregido', 'validado', 'descartado'] as const
 export type Estado = (typeof estados)[number]
@@ -90,6 +92,7 @@ export type Patologia = {
   modificada: string
 }
 export type SistemaPatologias = { id: string; nombre: string; orden: number }
+export type ConfiguracionCifradoLocal = { id: 'maestra'; version: 1; sal: string }
 
 export type FuncionAsistenteIA = 'explicar' | 'profundizar' | 'comparar' | 'relacionar' | 'analizar' | 'crear-apuntes'
 export type BorradorIA = { id:string; funcion:FuncionAsistenteIA; contenido:string; fecha:string; estado:'pendiente'|'integrado'|'descartado' }
@@ -154,7 +157,7 @@ export type DocumentoPdf = {
   nombreArchivo: string
   mime: 'application/pdf'
   tamano: number
-  contenido: Blob
+  contenido: Uint8Array
   articuloId?: string
   marcadores: MarcadorPdf[]
   anotaciones: AnotacionPdf[]
@@ -222,7 +225,29 @@ export const db = new Dexie('nkb') as Dexie & {
   preguntasEstudio: Table<PreguntaEstudio, string>
   objetivos: Table<ObjetivoAprendizaje, string>
   documentosPdf: Table<DocumentoPdf, string>
+  configuracionCifrado: Table<ConfiguracionCifradoLocal, string>
 }
+// El cifrado se instala antes de declarar el esquema. Los índices permanecen disponibles
+// para búsquedas; el resto de los campos de cada registro se cifra en IndexedDB.
+applyEncryptionMiddleware(db, claveCifrado, {
+  fichas: NON_INDEXED_FIELDS,
+  articulos: NON_INDEXED_FIELDS,
+  papelera: NON_INDEXED_FIELDS,
+  afirmaciones: NON_INDEXED_FIELDS,
+  casos: NON_INDEXED_FIELDS,
+  preguntas: NON_INDEXED_FIELDS,
+  patologias: NON_INDEXED_FIELDS,
+  sistemasPatologias: NON_INDEXED_FIELDS,
+  estudiosArticulos: NON_INDEXED_FIELDS,
+  conceptos: NON_INDEXED_FIELDS,
+  preguntasEstudio: NON_INDEXED_FIELDS,
+  objetivos: NON_INDEXED_FIELDS,
+  documentosPdf: NON_INDEXED_FIELDS,
+}, async () => {
+  // Nunca borrar tablas ante una contraseña incorrecta o una configuración distinta.
+  throw new Error('No se pudo verificar la contraseña de cifrado. Los datos locales se conservaron.')
+})
+
 db.version(1).stores({ fichas: 'id, modificada' })
 db.version(2).stores({ articulos: 'id, modificada' })
 db.version(3).stores({ papelera: 'id, tipo, registroId, motivo, fecha' })
@@ -235,7 +260,7 @@ db.version(5).stores({
 db.version(6).stores({
   casos: 'id, estado, modificada',
   preguntas: 'id, casoId, estado, modificada',
-  patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
+  patologias: 'id, sistemaId, nivelDesarrollo, modificada',
   sistemasPatologias: 'id, orden',
 })
 
@@ -261,7 +286,7 @@ db.version(8).stores({
   patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
   sistemasPatologias: 'id, orden',
   estudiosArticulos: 'id, articuloId, modificada',
-  conceptos: 'id, nombre, modificada',
+  conceptos: 'id, modificada',
   preguntasEstudio: 'id, articuloId, estado, modificada',
 })
 
@@ -293,5 +318,62 @@ db.version(10).stores({
   conceptos: 'id, nombre, modificada',
   preguntasEstudio: 'id, articuloId, estado, modificada',
   objetivos: 'id, estado, modificada',
-  documentosPdf: 'id, titulo, articuloId, modificada',
+  documentosPdf: 'id, articuloId, modificada',
+})
+
+
+// Versión 11: añade la tabla interna de configuración que utiliza dexie-encrypted.
+// No elimina ni cambia los índices ni los registros existentes.
+db.version(11).stores({})
+
+
+// Versión 12: retira índices de campos de contenido para que también puedan cifrarse.
+db.version(12).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+  estudiosArticulos: 'id, articuloId, modificada',
+  conceptos: 'id, modificada',
+  preguntasEstudio: 'id, articuloId, estado, modificada',
+  objetivos: 'id, estado, modificada',
+  documentosPdf: 'id, articuloId, modificada',
+})
+.upgrade(async (tx) => {
+  // Las versiones anteriores guardaban PDF como Blob. Convertirlos a bytes antes
+  // de aplicar el middleware: el cifrado necesita un formato binario estable.
+  const documentos = await tx.table('documentosPdf').toArray() as unknown as { id: string; contenido: Blob | Uint8Array }[]
+  for (const documento of documentos) {
+    if (documento.contenido instanceof Blob) {
+      await tx.table('documentosPdf').put({
+        ...documento,
+        contenido: new Uint8Array(await documento.contenido.arrayBuffer()),
+      })
+    }
+  }
+})
+
+
+// Versión 13: conserva la sal de derivación en IndexedDB para poder recuperar
+// la configuración si se limpia accidentalmente el almacenamiento local del navegador.
+// Esta tabla solo contiene la sal (no la contraseña ni la clave) y queda fuera del cifrado.
+db.version(13).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+  estudiosArticulos: 'id, articuloId, modificada',
+  conceptos: 'id, modificada',
+  preguntasEstudio: 'id, articuloId, estado, modificada',
+  objetivos: 'id, estado, modificada',
+  documentosPdf: 'id, articuloId, modificada',
+  configuracionCifrado: 'id',
 })
