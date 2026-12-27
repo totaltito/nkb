@@ -1,4 +1,6 @@
 import Dexie, { type Table } from 'dexie'
+import { applyEncryptionMiddleware, NON_INDEXED_FIELDS } from 'dexie-encrypted'
+import { claveCifrado } from './seguridadLocal'
 
 export const estados = ['pendiente', 'revisado', 'corregido', 'validado', 'descartado'] as const
 export type Estado = (typeof estados)[number]
@@ -223,6 +225,27 @@ export const db = new Dexie('nkb') as Dexie & {
   objetivos: Table<ObjetivoAprendizaje, string>
   documentosPdf: Table<DocumentoPdf, string>
 }
+// El cifrado se instala antes de declarar el esquema. Los índices permanecen disponibles
+// para búsquedas; el resto de los campos de cada registro se cifra en IndexedDB.
+applyEncryptionMiddleware(db, claveCifrado, {
+  fichas: NON_INDEXED_FIELDS,
+  articulos: NON_INDEXED_FIELDS,
+  papelera: NON_INDEXED_FIELDS,
+  afirmaciones: NON_INDEXED_FIELDS,
+  casos: NON_INDEXED_FIELDS,
+  preguntas: NON_INDEXED_FIELDS,
+  patologias: NON_INDEXED_FIELDS,
+  sistemasPatologias: NON_INDEXED_FIELDS,
+  estudiosArticulos: NON_INDEXED_FIELDS,
+  conceptos: NON_INDEXED_FIELDS,
+  preguntasEstudio: NON_INDEXED_FIELDS,
+  objetivos: NON_INDEXED_FIELDS,
+  documentosPdf: NON_INDEXED_FIELDS,
+}, async () => {
+  // Nunca borrar tablas ante una contraseña incorrecta o una configuración distinta.
+  throw new Error('No se pudo verificar la contraseña de cifrado. Los datos locales se conservaron.')
+})
+
 db.version(1).stores({ fichas: 'id, modificada' })
 db.version(2).stores({ articulos: 'id, modificada' })
 db.version(3).stores({ papelera: 'id, tipo, registroId, motivo, fecha' })
@@ -295,3 +318,8 @@ db.version(10).stores({
   objetivos: 'id, estado, modificada',
   documentosPdf: 'id, titulo, articuloId, modificada',
 })
+
+
+// Versión 11: añade la tabla interna de configuración que utiliza dexie-encrypted.
+// No elimina ni cambia los índices ni los registros existentes.
+db.version(11).stores({})
