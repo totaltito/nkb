@@ -91,6 +91,8 @@ export type Patologia = {
 }
 export type SistemaPatologias = { id: string; nombre: string; orden: number }
 
+export type FuncionAsistenteIA = 'explicar' | 'profundizar' | 'comparar' | 'relacionar' | 'analizar' | 'crear-apuntes'
+export type BorradorIA = { id:string; funcion:FuncionAsistenteIA; contenido:string; fecha:string; estado:'pendiente'|'integrado'|'descartado' }
 export type EstudioArticulo = {
   id: string
   articuloId: string
@@ -99,6 +101,7 @@ export type EstudioArticulo = {
   sintesis: string
   apuntes: string
   etiquetas: string[]
+  borradoresIA?: BorradorIA[]
   modificada: string
 }
 export type ConceptoEstudio = {

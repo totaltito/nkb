@@ -452,3 +452,17 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .hub-customizer-row button:disabled{opacity:.35}
 .hub-card-section{min-width:0}
 @media(max-width:420px){.hub-customize-bar{align-items:flex-start}.hub-customizer-row label{font-size:.72rem}}
+.study-ai-panel{display:grid;gap:.75rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface)}
+.study-ai-panel label{display:grid;gap:.3rem;font-size:.8rem}
+.study-ai-panel textarea{resize:vertical;font-size:.78rem;line-height:1.45}
+.study-ai-panel .intro-warning{margin:0}
+.study-ai-drafts{display:grid;gap:.6rem}
+.study-ai-drafts h4{margin:0}
+.study-ai-draft{display:grid;gap:.5rem;padding:.8rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface-soft)}
+.study-ai-draft>div:first-child{display:grid;gap:.2rem}
+.study-ai-draft>div:first-child strong{font-size:.8rem}
+.study-ai-draft small{font-size:.65rem;color:var(--muted)}
+.study-ai-draft>p{margin:0;max-height:260px;overflow:auto;white-space:pre-wrap;font-size:.76rem;line-height:1.5}
+.study-ai-actions{display:flex;gap:.45rem;flex-wrap:wrap}
+.study-ai-actions .button{width:auto;min-height:36px;padding:.4rem .55rem;font-size:.7rem}
+@media(max-width:420px){.study-ai-panel{padding:.75rem}.study-ai-actions .button{flex:1}}
