@@ -93,7 +93,7 @@ describe('leer copia de seguridad', () => {
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
   })
 
-  it('exporta el esquema 9 incluyendo clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
+  it('exporta el esquema 10 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
     const archivada: RegistroPapelera = {
       id: 'papelera-exportada',
       tipo: 'ficha',
@@ -107,7 +107,7 @@ describe('leer copia de seguridad', () => {
       '2026-12-26T12:00:00.000Z',
     )
     expect(manifiesto.versionEsquema).toBe(9)
-    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0 })
+    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
     expect(leido.articulos).toHaveLength(1)
@@ -116,7 +116,21 @@ describe('leer copia de seguridad', () => {
   })
 
 
-  it('conserva resumen y vínculos de preguntas en los artículos del respaldo v6', async () => {
+
+  it('respalda y restaura los datos del entorno de estudio, conceptos y preguntas', async () => {
+    const estudio = { id:'articulo-1', articuloId:'articulo-1', seccionActual:'resultados', posicion:45, sintesis:'Síntesis propia', apuntes:'Mi observación', etiquetas:['hemodinamica'], modificada:'2026-12-27T10:00:00.000Z' }
+    const concepto = { id:'concepto-1', nombre:'Precarga', explicacionPersonal:'Volumen de llenado ventricular.', articuloIds:['articulo-1'], ubicaciones:[{articuloId:'articulo-1',ubicacion:'Resultados'}], etiquetas:['fisiologia'], creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z' }
+    const preguntaEstudio = { id:'pregunta-estudio-1', articuloId:'articulo-1', texto:'¿Cómo cambia la presión auricular?', estado:'pendiente' as const, creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z' }
+    const { zip } = await crearPaqueteRespaldo({
+      fichas:[], articulos:[articulo()], papelera:[], afirmaciones:[],
+      estudiosArticulos:[estudio], conceptos:[concepto], preguntasEstudio:[preguntaEstudio],
+    })
+    const leido = await leerCopia(new File([zip], 'entorno-estudio.zip'))
+    expect(leido.estudiosArticulos).toEqual([estudio])
+    expect(leido.conceptos).toEqual([concepto])
+    expect(leido.preguntasEstudio).toEqual([preguntaEstudio])
+  })
+\n  it('conserva resumen y vínculos de preguntas en los artículos del respaldo v6', async () => {
     const articuloVinculado = { ...articulo({ id: 'articulo-vinculado' }), resumen: 'Resumen bibliográfico', preguntasRelacionadas: ['pregunta-1'] }
     const { zip, manifiesto } = await crearPaqueteRespaldo(
       { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
