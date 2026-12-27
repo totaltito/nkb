@@ -223,6 +223,7 @@ export async function leerCopia(archivo: File) {
     !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera) ||
     !sinRepetir(afirmaciones) || !sinRepetir(casos) || !sinRepetir(preguntas) || !sinRepetir(patologias) || !sinRepetir(sistemasPatologias) || !sinRepetir(estudiosArticulos) || !sinRepetir(conceptos) || !sinRepetir(preguntasEstudio) || !sinRepetir(objetivos) || !sinRepetir(documentosPdf) ||
     preguntas.some((p) => !casos.some((c) => c.id === p.casoId)) ||
+    (manifiesto.versionEsquema >= 13 && documentosPdf.some(d => d.articuloId && !idsArticulos.has(d.articuloId))) ||
     (manifiesto.versionEsquema >= 10 && (
       estudiosArticulos.some(e => !idsArticulos.has(e.articuloId)) ||
       conceptos.some(c => c.articuloIds.some(id => !idsArticulos.has(id)) || c.ubicaciones.some(u => !idsArticulos.has(u.articuloId))) ||
