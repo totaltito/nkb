@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { db, type Articulo, type CambioCientificoArticulo, type CampoCambioCientifico, type Patologia } from './db'
-import { cambiarEstadoCambioArticulo, coincideArticuloPorIdentidad, detectarCambiosArticulo, etiquetasCamposCambio } from './actualizacionCientifica'
+import { db, type Articulo, type CambioCientificoArticulo, type CampoCambioCientifico, type ClasificacionCambioCientifico, type Patologia } from './db'
+import { cambiarEstadoCambioArticulo, clasificarCambioArticulo, coincideArticuloPorIdentidad, detectarCambiosArticulo, etiquetasCamposCambio } from './actualizacionCientifica'
 import { buscarLiteraturaMultifuente, type ResultadoLiteratura } from './literatura'
 
 type Novedad = ResultadoLiteratura & { patologiaId:string; patologiaNombre:string }
@@ -40,6 +40,16 @@ export default function NovedadesCientificas() {
       const indice=articulos.findIndex(a=>a.id===articulo.id)
       if(indice>=0)articulos[indice]=actualizado
     }
+  }
+
+
+  async function clasificarCambio(cambio:CambioVisible,clasificacion:ClasificacionCambioCientifico) {
+    const articulo=await db.articulos.get(cambio.articuloId)
+    if(!articulo)return
+    const actualizado=clasificarCambioArticulo(articulo,cambio.id,clasificacion)
+    if(actualizado===articulo)return
+    await db.articulos.put({...actualizado,modificada:new Date().toISOString()})
+    await cargarCambios()
   }
 
   async function resolverCambio(cambio:CambioVisible,estado:'aplicado'|'descartado') {
@@ -134,11 +144,12 @@ export default function NovedadesCientificas() {
     {aviso&&<p className="updates-status" role="status">{aviso}</p>}
     {cambios.some(c=>c.estado==='pendiente')&&<section className="updates-history">
       <div className="hub-section-heading"><div><p className="eyebrow">COMPARACIÓN DE EVIDENCIA</p><h3>Cambios en artículos guardados</h3></div><strong>{cambios.filter(c=>c.estado==='pendiente').length} pendientes</strong></div>
-      <p className="updates-caption">NKB detectó diferencias entre los metadatos guardados y los recuperados de las fuentes. No se aplican automáticamente.</p>
+      <p className="updates-caption">NKB compara los metadatos y resúmenes recuperados con los artículos guardados. La comparación se limita a los resultados de esta búsqueda; no es una revisión exhaustiva. Ningún cambio se aplica automáticamente.</p>
       {cambios.filter(c=>c.estado==='pendiente').map(c=><article className="update-entry" key={c.articuloId+'-'+c.id}>
         <small>{c.fecha.slice(0,10)} · {c.fuente} · {etiquetasCamposCambio[c.campo]}</small>
         {c.urlFuente&&<a href={c.urlFuente} target="_blank" rel="noreferrer">Abrir registro de la fuente</a>}
         <strong>{c.tituloArticulo}</strong>
+        <label>Tipo de cambio tras revisar la fuente<select value={c.clasificacion??(c.campo==='resumen'?'sin-clasificar':'metadatos')} onChange={e=>void clasificarCambio(c,e.target.value as ClasificacionCambioCientifico)}><option value="sin-clasificar">Pendiente de valorar</option><option value="metadatos">Solo metadatos</option><option value="ampliacion">Amplía el conocimiento</option><option value="cambio">Modifica el conocimiento</option><option value="contradiccion">Posible contradicción</option></select></label>
         <details><summary>Comparar dato anterior y nuevo</summary>
           <div className="change-comparison"><small>Guardado en NKB</small><p>{c.anterior||'Sin dato'}</p><small>Encontrado en la fuente</small><p>{c.nuevo}</p></div>
         </details>
@@ -148,7 +159,7 @@ export default function NovedadesCientificas() {
     {cambios.some(c=>c.estado!=='pendiente')&&<details className="updates-history-archive">
       <summary>Historial de cambios revisados ({cambios.filter(c=>c.estado!=='pendiente').length})</summary>
       {cambios.filter(c=>c.estado!=='pendiente').map(c=><article className="update-entry" key={c.articuloId+'-'+c.id}>
-        <small>{c.fecha.slice(0,10)} · {c.fuente} · {etiquetasCamposCambio[c.campo]} · {c.estado==='aplicado'?'Aplicado':'Descartado'}</small>
+        <small>{c.fecha.slice(0,10)} · {c.fuente} · {etiquetasCamposCambio[c.campo]} · {c.estado==='aplicado'?'Aplicado':'Descartado'} · {c.clasificacion??'Sin clasificar'}</small>
         {c.urlFuente&&<a href={c.urlFuente} target="_blank" rel="noreferrer">Abrir registro de la fuente</a>}
         <strong>{c.tituloArticulo}</strong><p>{c.anterior||'Sin dato'} → {c.nuevo}</p>
       </article>)}
