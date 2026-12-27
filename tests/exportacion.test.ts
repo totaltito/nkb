@@ -68,6 +68,16 @@ describe('exportación Markdown y documento imprimible', () => {
     expect(html).toContain('Guardar como PDF')
   })
 
+  it('conserva los respaldos de afirmaciones sin ficha en Markdown y PDF', () => {
+    const suelta: Afirmacion = { ...afirmacion, id: 'afirmacion-suelta', fichaId: undefined }
+    const paquete = unzipSync(crearPaqueteMarkdown({ ...todo, afirmaciones: [suelta] }))
+    const markdown = strFromU8(paquete['afirmaciones/sin-ficha.md'])
+    const html = htmlImpresion({ ...todo, afirmaciones: [suelta] })
+    expect(markdown).toContain('Resultados, p. 4')
+    expect(markdown).toContain('10.1234/prueba')
+    expect(html).toContain('Fragmento de fuente')
+  })
+
   it('permite preparar la impresión de una ficha individual', () => {
     const html = htmlImpresion(todo, ficha.id)
     expect(html).toContain('Estenosis mitral')
