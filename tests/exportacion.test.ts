@@ -57,7 +57,7 @@ describe('exportación Markdown y documento imprimible', () => {
     expect(nombres.some((n) => n.startsWith('articulos/'))).toBe(true)
     const fichaMd = strFromU8(archivos[nombres.find((n) => n.startsWith('fichas/'))!])
     expect(fichaMd).toContain('Artículo de prueba')
-    expect(strFromU8(archivos['LEEME.md'])).toContain('Biblioteca NKB')
+    expect(strFromU8(archivos['LEEME.md'])).toContain('Nursing Knowledge Base')
   })
 
   it('escapa HTML y prepara una vista imprimible con las fuentes', () => {
