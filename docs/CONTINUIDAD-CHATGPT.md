@@ -1,0 +1,89 @@
+# Continuidad de desarrollo NKB — ChatGPT
+
+**Fecha de auditoría:** 27 de diciembre de 2026  
+**Repositorio:** https://github.com/totaltito/nkb  
+**Rama base auditada:** `main`  
+**Último commit auditado:** `602a12f54defc581c0fb666b402573c93046e42a`  
+**Aplicación:** https://totaltito.github.io/nkb/
+
+## 1. Propósito de este documento
+
+Este archivo permite retomar el desarrollo en una conversación nueva de ChatGPT sin depender del historial de un chat anterior. Es un registro de continuidad, no reemplaza la especificación funcional ni el estado técnico.
+
+Fuentes de verdad, en este orden:
+1. Código y pruebas de la rama que se esté trabajando.
+2. Historial de commits, Pull Requests y GitHub Actions.
+3. `docs/ESPECIFICACION-FUNCIONAL-NKB.md` para el diseño aprobado.
+4. `docs/ESTADO-IMPLEMENTACION.md` para funciones y límites documentados.
+5. Este documento para el punto de continuidad de la auditoría.
+
+No asumir que una función está completa solo porque figure en documentación. Verificar el código y los criterios de aceptación.
+
+## 2. Estado de GitHub al auditar
+
+- `main` apunta a `602a12f54defc581c0fb666b402573c93046e42a`.
+- El último commit se titula `Consolidar fuentes clínicas y estado del proyecto`.
+- No había Pull Requests abiertos.
+- Los PR #56 (bitácora), #57 (índice de texto PDF) y #58 (fuentes clínicas y estado) estaban fusionados.
+- La ejecución de validación asociada al cambio reciente terminó correctamente: `npm ci`, `npm test` y `npm run build`.
+- La ejecución de publicación terminó correctamente, incluyendo `actions/deploy-pages`.
+- La rama `main` no tenía protección activa al momento de la auditoría. Activar reglas de protección es una tarea de configuración del repositorio; no se modifica desde el código de la aplicación.
+
+## 3. Evaluación del plan funcional de 11 etapas
+
+Esta clasificación es una auditoría preliminar del código existente, no una certificación de que cada criterio visual, científico y móvil esté completamente satisfecho.
+
+| Etapa | Evaluación | Evidencia y pendientes |
+|---|---|---|
+| 0. Especificación y diseño técnico | Documentada | La especificación funcional y el diseño de modelos están en `docs/`. |
+| 1. Base visual y navegación | Implementada en su base | HUB, navegación inferior, buscador global, temas claro/oscuro, tarjetas reordenables y autoría. |
+| 2. Biblioteca de patologías | Implementada en su base | CRUD de patologías, catálogo por sistemas, niveles de desarrollo, relaciones y vínculos a modelos. El contenido clínico introductorio sigue pendiente de revisión científica. |
+| 3. Biblioteca científica unificada | Implementada en su base | Registro de artículos, fuentes externas, grupos de resultados y evaluación crítica. Revisar cobertura y límites de cada proveedor antes de prometer exhaustividad. |
+| 4. Conocimientos y entorno de estudio | Implementada en su base | Fuente por secciones, síntesis, apuntes, conceptos, preguntas, etiquetas, guardado automático y persistencia de sección/posición aproximada. IA y traducción son flujos manuales. |
+| 5. Modelo cardiovascular interactivo | Parcial | Existe visualización propia del ciclo cardíaco con variantes normal, estenosis e insuficiencia mitral, fases y control de reproducción/velocidad. Falta cerrar revisión científica trazable, aceptación móvil/offline y pruebas específicas. |
+| 6. PDF y documentos | Implementada en su base | Lector local, búsqueda de texto, selección, marcadores y anotaciones. OCR para documentos escaneados sigue pendiente. |
+| 7. Glosario, progreso y objetivos | Implementada en su base | Glosario, resumen de progreso y componente de objetivos. Auditar en detalle rutas flexibles y criterios de experiencia antes de dar todo el alcance por cerrado. |
+| 8. Autoevaluación | Implementada en su base | Preguntas y respuestas vinculables a artículos, casos y patologías; verificar cobertura de todos los formatos y revisión de borradores. |
+| 9. Asistente IA y traducción | Implementada en modalidad manual | NKB prepara prompts y guarda respuestas como borradores; traducción manual conserva original. No existe integración cloud automática y no debe añadirse sin diseño de privacidad/costos. |
+| 10. Actualizaciones científicas y ampliación de modelos | Parcial | Hay seguimiento limitado de novedades y catálogo de cinco sistemas. Solo cardiovascular tiene visualización especializada; los otros cuatro son secuencias introductorias. |
+
+## 4. Próximo trabajo recomendado
+
+Retomar la **Etapa 5: completar y validar el modelo cardiovascular**, sin comenzar todavía una expansión masiva a otros sistemas.
+
+Orden propuesto para una entrega pequeña:
+1. Revisar `docs/DISENO-SISTEMA-MODELOS-INTERACTIVOS.md`, `src/modelos.ts`, `src/ModeloCardiovascular.tsx` y `src/ModelosPatologia.tsx`.
+2. Contrastar cada explicación fisiológica y cada variante con fuentes científicas verificables. Distinguir contenido introductorio de contenido revisado.
+3. Verificar que las fuentes citadas respaldan realmente las afirmaciones; no inventar referencias, cifras ni relaciones causales.
+4. Comprobar funcionamiento de las variantes normal, estenosis e insuficiencia mitral, controles, navegación desde distintas patologías y reutilización del modelo.
+5. Revisar accesibilidad, pantallas Android, rendimiento y disponibilidad offline.
+6. Añadir pruebas automatizadas para la lógica que corresponda y ejecutar `npm ci`, `npm test` y `npm run build`.
+7. Actualizar `docs/ESTADO-IMPLEMENTACION.md` solo con lo que se haya verificado.
+8. Presentar un Pull Request pequeño para revisión. No fusionar ni publicar sin aprobación del usuario.
+
+No crear todavía modelos clínicos cuantitativos ni presentar los modelos cualitativos como calculadoras o simuladores clínicos.
+
+## 5. Límites conocidos que deben preservarse
+
+- Actualización científica: hasta tres patologías y cinco resultados por patología, con prioridad de los últimos tres años; no equivale a vigilancia exhaustiva ni revisión sistemática.
+- Cochrane: cobertura automática limitada a registros de Cochrane Database of Systematic Reviews indexados en PubMed; no equivale a toda Cochrane Library ni CENTRAL.
+- NICE: enlace al portal público; no consumir API sin licencia/autorización.
+- PDF: OCR no integrado.
+- Modelos renal, respiratorio, digestivo e inmunológico: secuencias didácticas cualitativas, no simulaciones cuantitativas.
+- Desbloqueo biométrico: no integrado; existe PIN.
+- Dependencias: el último estado documentado registra vulnerabilidades moderadas en `glob`, `minimatch` y `workbox-build`; reevaluar con auditoría actual antes de actualizar. Evitar upgrades mayores incompatibles.
+- No incluir datos identificables de pacientes ni claves/secretos en el repositorio.
+
+## 6. Protocolo de continuidad para ChatGPT
+
+Al abrir una conversación nueva:
+1. Leer este documento y los dos documentos principales de diseño/estado.
+2. Consultar GitHub para confirmar el HEAD actual; no asumir que el SHA aquí anotado sigue siendo el último.
+3. Revisar PR abiertos, últimos commits y Actions.
+4. Comprobar si existe una rama de trabajo no fusionada antes de crear otra.
+5. Retomar únicamente el siguiente paso aprobado.
+6. Trabajar en rama y PR; no modificar `main` directamente.
+7. Antes de que el contexto de conversación se agote, actualizar este documento en la misma rama/PR o en un cambio de documentación separado, incluyendo SHA, archivos, pruebas, pendientes y siguiente paso.
+8. No afirmar que un cambio fue guardado, fusionado o desplegado hasta verificar la respuesta de GitHub.
+
+**Principio rector:** el código real y GitHub determinan el estado; el chat solo coordina el trabajo.
