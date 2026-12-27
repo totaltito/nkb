@@ -127,10 +127,26 @@ export function crearPaqueteMarkdown(todo: BibliotecaExportable) {
   }
   const sueltas = todo.afirmaciones.filter((a) => !a.fichaId)
   if (sueltas.length) {
+    const mapa = articuloPorId(todo.articulos)
     archivos['afirmaciones/sin-ficha.md'] = strToU8([
       '# Afirmaciones sin ficha asociada',
       '',
-      ...sueltas.flatMap((a) => [`## ${a.texto}`, '', `- Tipo: ${etiquetasNaturaleza[a.naturaleza]}`, `- Revisión: ${etiquetasEstado[a.estado]}`, '']),
+      ...sueltas.flatMap((a) => [
+        `## ${a.texto}`, '',
+        `- Tipo: ${etiquetasNaturaleza[a.naturaleza]}`,
+        `- Revisión: ${etiquetasEstado[a.estado]}`,
+        ...(a.respaldos.length ? a.respaldos.flatMap((r) => {
+          const articulo = r.articuloId ? mapa.get(r.articuloId) : undefined
+          return [
+            `- Fuente: ${articulo ? [articulo.autores, articulo.titulo, articulo.revista, articulo.anio].filter(Boolean).join('. ') : 'No vinculada o no disponible'}`,
+            `  - DOI: ${articulo?.doi || 'No informado'}`,
+            `  - Ubicación: ${r.ubicacion || 'No informada'}`,
+            `  - Relación: ${etiquetasRelacion[r.relacion]}`,
+            ...(r.fragmento ? [`  - Fragmento: “${r.fragmento}”`] : []),
+          ]
+        }) : ['- Sin respaldo registrado.']),
+        '',
+      ]),
     ].join('\n'))
   }
   return zipSync(archivos)
@@ -174,9 +190,14 @@ export function htmlImpresion(todo: BibliotecaExportable, fichaId?: string) {
   ).join('')
   const contenidoArticulos = fichaId ? '' : todo.articulos.map(htmlArticulo).join('')
   const sueltas = fichaId ? [] : afirmaciones.filter((a) => !a.fichaId)
-  const contenidoSueltas = sueltas.map((a) =>
-    `<section class="documento"><h2>${parrafo(a.texto)}</h2><p>${etiquetasNaturaleza[a.naturaleza]} · ${etiquetasEstado[a.estado]}</p></section>`,
-  ).join('')
+  const mapaArticulos = articuloPorId(todo.articulos)
+  const contenidoSueltas = sueltas.map((a) => {
+    const fuentes = a.respaldos.map((r) => {
+      const art = r.articuloId ? mapaArticulos.get(r.articuloId) : undefined
+      return `<div class="fuente"><p><strong>Fuente:</strong> ${parrafo(art ? [art.autores, art.titulo, art.revista, art.anio].filter(Boolean).join('. ') : 'No vinculada o no disponible')}</p><p><strong>DOI:</strong> ${parrafo(art?.doi || 'No informado')}</p><p><strong>Ubicación:</strong> ${parrafo(r.ubicacion || 'No informada')} · <strong>Relación:</strong> ${etiquetasRelacion[r.relacion]}</p>${r.fragmento ? `<blockquote>${parrafo(r.fragmento)}</blockquote>` : ''}</div>`
+    }).join('') || '<p>Sin respaldo registrado.</p>'
+    return `<section class="documento"><h2>${parrafo(a.texto)}</h2><p>${etiquetasNaturaleza[a.naturaleza]} · ${etiquetasEstado[a.estado]}</p>${fuentes}</section>`
+  }).join('')
   const titulo = fichaId ? (fichas[0]?.titulo || 'Ficha NKB') : 'Biblioteca NKB'
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${parrafo(titulo)}</title><style>
     body{font-family:Arial,sans-serif;color:#17212b;line-height:1.5;margin:24px}h1{font-size:24px;border-bottom:2px solid #426b68;padding-bottom:8px}h2{font-size:19px;margin-top:24px}h3{font-size:15px;margin-bottom:4px}.meta{color:#555;font-size:12px}.documento{page-break-after:always;break-after:page}.documento:last-child{page-break-after:auto;break-after:auto}.contenido{white-space:normal}.afirmacion,.campo{margin:12px 0;padding:8px;border:1px solid #ddd;break-inside:avoid}.fuente{margin:8px 0 8px 12px;padding-left:10px;border-left:3px solid #ddd}blockquote{margin:8px 0;padding:8px;background:#f5f5f5}.aviso{font-size:11px;color:#555;margin-top:24px}
