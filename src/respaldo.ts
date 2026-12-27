@@ -210,11 +210,15 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
     const firma = (p: RegistroPapelera) =>
       JSON.stringify({ tipo: p.tipo, registroId: p.registroId, motivo: p.motivo, registro: p.registro })
     const firmasExistentes = new Set(papeleraActual.map(firma))
+    const idsPapelera = new Set(papeleraActual.map((p) => p.id))
     const nuevosUnicos = new Map<string, RegistroPapelera>()
     for (const p of [...(copia.papelera ?? []), ...archivosNuevos]) {
       const clave = firma(p)
       if (!firmasExistentes.has(clave)) {
-        nuevosUnicos.set(p.id, p)
+        const id = idsPapelera.has(p.id) ? crypto.randomUUID() : p.id
+        const guardable = { ...p, id }
+        nuevosUnicos.set(id, guardable)
+        idsPapelera.add(id)
         firmasExistentes.add(clave)
       }
     }
