@@ -155,3 +155,49 @@ jobs:
           }
           if (items === 0) throw new Error('La consulta de prueba no devolvió elementos RSS.');
           NODE
+
+      - name: Instalar Chromium para prueba PWA
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.0
+          npx playwright install chromium
+      - name: Probar service worker y navegación offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/nkb-preview.log 2>&1 &
+          for intento in {1..30}; do
+            if curl -fsS http://127.0.0.1:4173/nkb/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const context = await browser.newContext();
+            const page = await context.newPage();
+            const errores = [];
+            page.on('pageerror', error => errores.push(error.message));
+            const response = await page.goto('http://127.0.0.1:4173/nkb/', { waitUntil: 'networkidle' });
+            if (!response?.ok()) throw new Error('La PWA no respondió correctamente al abrirse.');
+            const registro = await page.evaluate(async () => {
+              if (!('serviceWorker' in navigator)) return null;
+              const r = await Promise.race([
+                navigator.serviceWorker.ready,
+                new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout esperando service worker')), 20000))
+              ]);
+              return { scope: r.scope, script: r.active?.scriptURL ?? '', active: Boolean(r.active) };
+            });
+            if (!registro?.active) throw new Error('No se activó el service worker.');
+            await page.reload({ waitUntil: 'networkidle' });
+            await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), { timeout: 15000 });
+            await context.setOffline(true);
+            const offline = await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+            const contenido = await page.locator('body').innerText();
+            if (!offline?.ok() || !contenido.trim()) throw new Error('La navegación offline no recuperó la aplicación.');
+            if (errores.length) throw new Error('Errores JavaScript: ' + errores.join(' | '));
+            console.log(JSON.stringify({ serviceWorker: registro, offlineStatus: offline.status(), bodyVisible: Boolean(contenido.trim()), pageErrors: errores }, null, 2));
+            await context.setOffline(false);
+          } finally {
+            await browser.close();
+          }
+          NODE
