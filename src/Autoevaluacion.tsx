@@ -41,6 +41,7 @@ export default function Autoevaluacion() {
 
   const lista=useMemo(()=>preguntas.filter(p=>filtro==='todas'||(p.tipo??'respuesta-breve')===filtro),[preguntas,filtro])
   const actual=preguntas.find(p=>p.id===practicandoId)
+  const opcionesBorrador=borrador.opcionesTexto.split('\\n').map(x=>x.trim()).filter(Boolean)
 
   function editar(p:PreguntaEstudio) {
     setBorrador({
@@ -116,7 +117,7 @@ export default function Autoevaluacion() {
 
   return <section className="self-assessment">
     <div className="page-intro"><p className="eyebrow">PRÁCTICA ACTIVA</p><h2>Autoevaluación y repaso</h2><p>Crea preguntas desde tus lecturas o casos y practica a tu ritmo. No hay notas ni calificaciones obligatorias.</p></div>
-    <details className="assessment-builder" open>
+    <details className="assessment-builder">
       <summary>{borrador.id?'Editar pregunta':'Crear pregunta de estudio'}</summary>
       <label>Tipo de pregunta<select value={borrador.tipo} onChange={e=>setBorrador(v=>({...v,tipo:e.target.value as TipoPreguntaEstudio}))}>{tipos.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
       <label>Enunciado<textarea rows={3} value={borrador.texto} onChange={e=>setBorrador(v=>({...v,texto:e.target.value}))} placeholder="Escribe la pregunta o el problema clínico que quieres practicar." /></label>
