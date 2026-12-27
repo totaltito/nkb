@@ -4,9 +4,10 @@ import Articulos from './Articulos'
 import Fichas from './Fichas'
 import Inicio from './Inicio'
 import Respaldo from './Respaldo'
+import Papelera from './Papelera'
 
 const secciones = {
-  inicio: 'Inicio', fichas: 'Fichas', articulos: 'Artículos', respaldo: 'Respaldo',
+  inicio: 'Inicio', fichas: 'Fichas', articulos: 'Artículos', papelera: 'Papelera', respaldo: 'Respaldo',
 } as const
 type Seccion = keyof typeof secciones
 
@@ -45,6 +46,9 @@ function App() {
       </div>
       <div hidden={seccion !== 'articulos'}>
         <Articulos key={restauraciones} visible={seccion === 'articulos'} />
+      </div>
+      <div hidden={seccion !== 'papelera'}>
+        <Papelera key={restauraciones} visible={seccion === 'papelera'} />
       </div>
       {seccion === 'respaldo' && <Respaldo alRestaurar={() => setRestauraciones((n) => n + 1)} />}
     </main>
