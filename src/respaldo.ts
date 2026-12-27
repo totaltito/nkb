@@ -169,7 +169,7 @@ export async function leerCopia(archivo: File) {
   return { fecha: manifiesto.fecha, fichas, articulos, papelera, afirmaciones, casos, preguntas }
 }
 
-type Registro = { id: string; titulo: string; modificada: string }
+type Registro = { id: string; modificada: string }
 
 export function comparar<T extends Registro>(telefono: T[], copia: T[]) {
   const actuales = new Map(telefono.map((x) => [x.id, x]))
