@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { db } from './db'
+import NovedadesCientificas from './NovedadesCientificas'
 
 type Conteos = { casos: number; fichas: number; articulos: number; preguntas: number }
 
@@ -50,6 +51,8 @@ export default function Inicio({ onNavigate }: { onNavigate: (destino: string) =
           <span className="hub-card-icon">✧</span><strong>Conocimientos</strong><span>Consulta tus fichas y evidencias.</span><small>{conteos.fichas} fichas guardadas</small>
         </button>
       </div>
+
+      <NovedadesCientificas />
 
       <div className="hub-section-heading"><div><p className="eyebrow">TU ACTIVIDAD</p><h2>Tu biblioteca, en cifras</h2></div></div>
       <div className="stats-strip">
