@@ -22,6 +22,7 @@ export function detectarCambiosArticulo(
   nuevos: Partial<Record<CampoCambioCientifico, string>>,
   fuente: string,
   fecha: string,
+  urlFuente?: string,
 ): CambioCientificoArticulo[] {
   const historial = articulo.historialCientifico ?? []
   const cambios: CambioCientificoArticulo[] = []
@@ -31,7 +32,7 @@ export function detectarCambiosArticulo(
     const anterior = campo === 'resumen' ? (articulo.resumen ?? '') : articulo[campo]
     if (normalizar(anterior, campo) === normalizar(nuevo, campo)) continue
     const yaRegistrado = historial.some(c =>
-      c.campo === campo && normalizar(c.nuevo, campo) === normalizar(nuevo, campo),
+      c.campo === campo && (c.estado === 'pendiente' || normalizar(c.nuevo, campo) === normalizar(nuevo, campo)),
     )
     if (yaRegistrado) continue
     cambios.push({
@@ -40,6 +41,7 @@ export function detectarCambiosArticulo(
       anterior,
       nuevo,
       fuente,
+      urlFuente,
       fecha,
       estado: 'pendiente',
     })
