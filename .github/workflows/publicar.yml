@@ -23,6 +23,7 @@ jobs:
           node-version: 22
       - run: npm ci
       # La publicación se detiene si las pruebas automáticas fallan.
+      # La restauración y la Papelera se validan antes de cada publicación.
       - run: npm test
       - run: npm run build
       - uses: actions/configure-pages@v5
