@@ -5,7 +5,7 @@ import Bitacora from './Bitacora'
 
 export default function Estudio() {
   const [vista,setVista]=useState<'casos'|'repaso'|'bitacora'>(()=>{try{const destino=sessionStorage.getItem('nkb-estudio-vista');sessionStorage.removeItem('nkb-estudio-vista');return destino==='bitacora'?'bitacora':'casos'}catch{return 'casos'}})
-  useEffect(()=>{const abrir=()=>setVista('bitacora');window.addEventListener('nkb:abrir-bitacora',abrir);return()=>window.removeEventListener('nkb:abrir-bitacora',abrir)},[])
+  useEffect(()=>{const abrir=()=>{setVista('bitacora');try{sessionStorage.removeItem('nkb-estudio-vista')}catch{}};window.addEventListener('nkb:abrir-bitacora',abrir);return()=>window.removeEventListener('nkb:abrir-bitacora',abrir)},[])
   return <section className="study-workspace">
     <div className="knowledge-tabs" role="tablist" aria-label="Herramientas de estudio">
       <button role="tab" aria-selected={vista==='casos'} className={vista==='casos'?'selected':''} onClick={()=>setVista('casos')}>Casos de estudio</button>
