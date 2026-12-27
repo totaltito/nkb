@@ -104,6 +104,46 @@ async function huella(datos: Uint8Array) {
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+
+const marcaProtegida = new TextEncoder().encode('NKBENC01')
+const iteracionesDerivacion = 250000
+
+async function derivarClave(password: string, salt: Uint8Array, uso: KeyUsage[]) {
+  if (!crypto.subtle) throw new ErrorCopia('Este navegador no permite cifrar copias de seguridad.')
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt, iterations:iteracionesDerivacion, hash:'SHA-256' },
+    material,
+    { name:'AES-GCM', length:256 },
+    false,
+    uso,
+  )
+}
+
+export async function cifrarRespaldo(datos: Uint8Array, password: string) {
+  if (password.length < 8) throw new ErrorCopia('La contraseña debe tener al menos 8 caracteres.')
+  const salt=crypto.getRandomValues(new Uint8Array(16))
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const clave=await derivarClave(password,salt,['encrypt'])
+  const cifrado=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},clave,datos))
+  const salida=new Uint8Array(marcaProtegida.length+salt.length+iv.length+cifrado.length)
+  salida.set(marcaProtegida,0);salida.set(salt,8);salida.set(iv,24);salida.set(cifrado,36)
+  return salida
+}
+
+export async function descifrarRespaldo(datos: Uint8Array, password?: string) {
+  if(datos.length<8||!marcaProtegida.every((b,i)=>datos[i]===b))return datos
+  if(!password)throw new ErrorCopia('Esta copia está protegida. Introduce su contraseña para abrirla.')
+  if(datos.length<52)throw new ErrorCopia('La copia protegida está incompleta o dañada.')
+  const salt=datos.slice(8,24),iv=datos.slice(24,36),cifrado=datos.slice(36)
+  try{
+    const clave=await derivarClave(password,salt,['decrypt'])
+    return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv},clave,cifrado))
+  }catch{
+    throw new ErrorCopia('Contraseña incorrecta o copia protegida dañada.')
+  }
+}
+
 const normalizarDoi = (valor: string) => valor.trim().toLowerCase()
   .replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '')
 
@@ -150,7 +190,7 @@ export async function crearPaqueteRespaldo(
   return { zip, manifiesto }
 }
 
-export async function exportar(documentosIds: string[] = []) {
+export async function exportar(documentosIds: string[] = [], password?: string) {
   const todo = await db.transaction(
     'r', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf], actual,
   ) as Awaited<ReturnType<typeof actual>>
@@ -158,17 +198,20 @@ export async function exportar(documentosIds: string[] = []) {
   const documentosSeleccionados = todo.documentosPdf.filter(doc => documentosIds.includes(doc.id))
   const { zip, manifiesto } = await crearPaqueteRespaldo({ ...todo, documentosPdf: documentosSeleccionados }, fecha)
   const nombre = `nkb-respaldo-${fecha.slice(0, 19).replace(/:/g, '-')}.zip`
-  const url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }))
+  const archivo = password ? await cifrarRespaldo(zip,password) : zip
+  const nombreFinal = password ? nombre.replace(/\\.zip$/,'.nkb.enc') : nombre
+  const url = URL.createObjectURL(new Blob([archivo], { type: password ? 'application/octet-stream' : 'application/zip' }))
   const enlace = document.createElement('a')
   enlace.href = url
-  enlace.download = nombre
+  enlace.download = nombreFinal
   enlace.click()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
-  return { nombre, conteos: manifiesto.conteos, foto: JSON.stringify(todo) }
+  return { nombre: nombreFinal, conteos: manifiesto.conteos, foto: JSON.stringify(todo) }
 }
 
-export async function leerCopia(archivo: File) {
-  const zip = unzipSync(new Uint8Array(await archivo.arrayBuffer()))
+export async function leerCopia(archivo: File, password?: string) {
+  const bytes = new Uint8Array(await archivo.arrayBuffer())
+  const zip = unzipSync(await descifrarRespaldo(bytes,password))
   const m = zip['manifest.json']
   const datos = zip['datos.json']
   if (!m || !datos) throw new ErrorCopia('No es una copia de NKB.')
