@@ -261,7 +261,7 @@ export default function Casos() {
           id: crypto.randomUUID(), origen: 'articulo' as const, estado: 'pendiente' as const, creada: ahora, modificada: ahora,
           titulo: resultado.titulo, autores: resultado.autores, anio: resultado.anio, revista: resultado.revista,
           doi, pmid: resultado.pmid, url: resultado.url, resumen: resultado.resumen, preguntasRelacionadas: [preguntaBusqueda.id],
-          tipoEstudio: '', objetivo: '', poblacion: '', metodologia: '', resultados: '', limitaciones: '', sesgo: '', conclusiones: '', relevancia: '',
+          tipoEstudio: resultado.tipoEstudio, objetivo: '', poblacion: '', metodologia: '', resultados: '', limitaciones: '', sesgo: 'Pendiente de evaluación metodológica', conclusiones: '', relevancia: `Pregunta: ${resultado.relevanciaPregunta}; caso: ${resultado.relevanciaCaso} (clasificación preliminar)`,
         }
         await db.articulos.add(registro)
         setAvisoLiteratura('Artículo guardado en tu biblioteca y vinculado a esta pregunta.')
