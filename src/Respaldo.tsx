@@ -129,11 +129,11 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
         <label>Repetir contraseña<input type="password" autoComplete="new-password" value={confirmacionClave} onChange={e=>setConfirmacionClave(e.target.value)} /></label>
         <p>La contraseña no se guarda en NKB. Si la pierdes, no será posible recuperar la copia. La protección cifra el archivo de respaldo, no los datos que permanecen en el teléfono.</p>
       </div>}
-      <button style={campo} onClick={() => void alExportar()}>Exportar biblioteca (ZIP habitual, sin PDF)</button>
+      <button style={campo} onClick={() => void alExportar()}>{proteger ? 'Exportar copia protegida' : 'Exportar biblioteca (ZIP habitual, sin PDF)'}</button>
       {documentosPdf.length > 0 && <div className="backup-pdf-select"><h3>Incluir documentos PDF en una copia ampliada</h3><p>Selecciona los documentos que quieres incluir. Los PDF pueden aumentar bastante el tamaño del ZIP.</p>
         <label><input type="checkbox" checked={seleccionados.length===documentosPdf.length} onChange={e=>setSeleccionados(e.target.checked?documentosPdf.map(d=>d.id):[])} /> Seleccionar todos</label>
         {documentosPdf.map(d=><label key={d.id}><input type="checkbox" checked={seleccionados.includes(d.id)} onChange={e=>setSeleccionados(v=>e.target.checked?[...v,d.id]:v.filter(id=>id!==d.id))} /> {d.titulo} · {(d.tamano/1024/1024).toFixed(1)} MB</label>)}
-        <button style={campo} disabled={seleccionados.length===0} onClick={()=>void alExportar(seleccionados)}>Exportar ZIP con {seleccionados.length} PDF seleccionados</button>
+        <button style={campo} disabled={seleccionados.length===0} onClick={()=>void alExportar(seleccionados)}>Exportar copia con {seleccionados.length} PDF seleccionados</button>
       </div>}
       <label>Contraseña de la copia (solo si está protegida)<input type="password" autoComplete="current-password" value={claveImportacion} onChange={e=>setClaveImportacion(e.target.value)} /></label>
       <label>
