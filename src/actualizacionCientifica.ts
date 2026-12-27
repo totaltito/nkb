@@ -13,7 +13,7 @@ export const etiquetasCamposCambio: Record<CampoCambioCientifico, string> = {
 
 function normalizar(valor: string, campo: CampoCambioCientifico) {
   let texto = valor.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('es')
-  if (campo === 'doi') texto = texto.replace(/^https?:\/\/(dx\.)?doi\.org\//, '')
+  if (campo === 'doi') texto = texto.replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/i, '')
   return texto
 }
 
