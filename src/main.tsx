@@ -6,6 +6,7 @@ import Fichas from './Fichas'
 import Inicio from './Inicio'
 import Respaldo from './Respaldo'
 import Papelera from './Papelera'
+import './app.css'
 
 const secciones = {
   casos: 'Casos de estudio', inicio: 'Inicio', fichas: 'Fichas',
@@ -30,13 +31,12 @@ function App() {
   }, [])
 
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 16, maxWidth: 640, margin: '0 auto' }}>
-      <h1>NKB</h1>
-      <nav style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+    <main className="app-shell">
+      <header className="app-header"><div className="brand-mark">N</div><div><h1>NKB</h1><p>Nursing Knowledge Base</p></div></header>
+      <nav className="app-nav" aria-label="Navegación principal">
         {(Object.keys(secciones) as Seccion[]).map((s) => (
           <a key={s} href={`#${s}`} aria-current={s === seccion ? 'page' : undefined}
-            style={{ flex: 1, padding: 10, textAlign: 'center', border: '1px solid',
-              borderRadius: 8, fontWeight: s === seccion ? 'bold' : 'normal' }}>
+            className={s === seccion ? 'nav-link active' : 'nav-link'}>
             {secciones[s]}
           </a>
         ))}

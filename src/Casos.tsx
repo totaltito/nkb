@@ -62,6 +62,7 @@ export default function Casos() {
   const [buscandoLiteratura, setBuscandoLiteratura] = useState(false)
   const [avisoLiteratura, setAvisoLiteratura] = useState('')
   const [detalleBusqueda, setDetalleBusqueda] = useState<ResultadoBusqueda | null>(null)
+  const [incluirCasos, setIncluirCasos] = useState(false)
 
   const casoActivo = useMemo(() => casos.find((c) => c.id === seleccionado), [casos, seleccionado])
   const recomendaciones = useMemo(() => casoActivo ? recomendarInicio(casoActivo, preguntas) : [], [casoActivo, preguntas])
@@ -145,7 +146,7 @@ export default function Casos() {
     }
   }
 
-  async function buscarTexto(texto: string, categoria: CategoriaPregunta, etapa: number, existente?: PreguntaCaso) {
+  async function buscarTexto(texto: string, categoria: CategoriaPregunta, etapa: number, existente?: PreguntaCaso, conCasos = false) {
     if (!casoActivo || !texto.trim()) return
     try {
       const ahora = new Date().toISOString()
@@ -158,12 +159,13 @@ export default function Casos() {
         await cargarPreguntas(casoActivo.id)
       }
       setPreguntaBusqueda(pregunta)
+      setIncluirCasos(conCasos)
       setResultadosLiteratura([])
       setDetalleBusqueda(null)
       setBuscandoLiteratura(true)
       setAvisoLiteratura('Buscando en PubMed, Europe PMC, OpenAlex y Crossref…')
       const contexto = [casoActivo.titulo, casoActivo.contexto, casoActivo.objetivo].filter(Boolean).join(' ')
-      const resultado = await buscarLiteraturaMultifuente(texto, 10, contexto)
+      const resultado = await buscarLiteraturaMultifuente(texto, 10, contexto, categoria, conCasos)
       setDetalleBusqueda(resultado)
       setResultadosLiteratura(resultado.resultados)
       const correctas = resultado.fuentes.filter(f => f.estado !== 'error').length
@@ -200,9 +202,9 @@ export default function Casos() {
     } catch { setAvisoLiteratura('No se pudo guardar el artículo. No se modificó la biblioteca.') }
   }
   return (
-    <section>
-      <h2>Mis casos de estudio</h2>
-      <p>Un espacio para organizar las preguntas clínicas y desarrollar el aprendizaje de cada caso.</p>
+    <section className="cases-page">
+      <div className="page-intro"><p className="eyebrow">TU ESPACIO DE APRENDIZAJE</p><h2>Casos de estudio</h2>
+      <p>Organiza tus dudas clínicas y conviértelas en un recorrido de aprendizaje.</p></div>
       {!casoActivo && (
         <>
           <button style={campo} onClick={nuevoCaso}>+ Crear caso de estudio</button>
@@ -247,8 +249,8 @@ export default function Casos() {
       {casoActivo && (
         <>
           <button style={{ ...campo, width: 'auto' }} onClick={() => { setSeleccionado(''); setAviso('') }}>← Todos los casos</button>
-          <div style={{ border: '1px solid #999', borderRadius: 10, padding: 12, marginBottom: 14 }}>
-            <h2>{casoActivo.titulo}</h2>
+          <div className="case-summary">
+            <div><p className="eyebrow">CASO ACTIVO</p><h2>{casoActivo.titulo}</h2></div>
             <p>{casoActivo.contexto || 'No se ha añadido contexto clínico.'}</p>
             {casoActivo.objetivo && <p><strong>Objetivo:</strong> {casoActivo.objetivo}</p>}
             <button style={campo} onClick={() => editarCaso(casoActivo)}>Editar datos del caso</button>
@@ -277,7 +279,7 @@ export default function Casos() {
             </div>
           )}
 
-          <section aria-labelledby="inicio-estudio" style={{ border: '1px solid #287d70', borderRadius: 10, padding: 12, marginBottom: 16 }}>
+          <section aria-labelledby="inicio-estudio" className="study-start panel panel-primary">
             <h3 id="inicio-estudio">¿Por dónde empezar?</h3>
             <p>Una orientación inicial generada a partir del contexto y las preguntas de este caso. Puedes seguirla, adaptarla o ignorarla.</p>
             <PreguntasInicio caso={casoActivo} pasos={recomendaciones}
@@ -289,7 +291,7 @@ export default function Casos() {
             <small>Estas son sugerencias educativas generales, no recomendaciones clínicas ni conclusiones respaldadas todavía por artículos de tu biblioteca. Se ajustarán al agregar o cambiar preguntas.</small>
           </section>
 
-          <section aria-label="Recorrido general del estudio" style={{ margin: '0 0 18px', padding: '10px 0' }}>
+          <section aria-label="Recorrido general del estudio" className="study-journey">
             <h3 style={{ margin: '0 0 6px' }}>Recorrido del estudio</h3>
             <p style={{ margin: '0 0 10px' }}><small>Etapa actual: {casoActivo.etapaActual} de 6 · Las etapas futuras se habilitarán progresivamente.</small></p>
             <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '2px 2px 10px', WebkitOverflowScrolling: 'touch' }}>
@@ -315,10 +317,12 @@ export default function Casos() {
             </div>
           </section>
           {preguntaBusqueda && (
-            <section aria-label="Búsqueda de literatura" style={{ border: '1px solid #287d70', borderRadius: 10, padding: 12, marginTop: 14 }}>
+            <section aria-label="Búsqueda de literatura" className="search-results panel">
+              <p className="eyebrow">BÚSQUEDA POR {({ fisiologia: 'FISIOLOGÍA', fisiopatologia: 'FISIOPATOLOGÍA', tratamiento: 'TRATAMIENTO', cuidados: 'CUIDADOS DE ENFERMERÍA', farmacologia: 'FARMACOLOGÍA', diagnostico: 'DIAGNÓSTICO', general: 'PREGUNTA GENERAL' } as Record<CategoriaPregunta, string>)[preguntaBusqueda.categoria]}</p>
               <h3>Literatura para esta pregunta</h3>
               <p><strong>{preguntaBusqueda.texto}</strong></p>
-              <p>Fuentes consultadas: PubMed, Europe PMC, OpenAlex y Crossref. Se requiere conexión a internet.</p>
+              <p className="muted">Fuentes consultadas: PubMed, Europe PMC, OpenAlex y Crossref.</p>
+              <label className="case-filter"><input type="checkbox" checked={incluirCasos} onChange={e => { const v=e.target.checked; setIncluirCasos(v); void buscarTexto(preguntaBusqueda.texto,preguntaBusqueda.categoria,preguntaBusqueda.etapa ?? 1,preguntaBusqueda,v) }} /> Incluir reportes y series de casos en esta búsqueda</label>
               {buscandoLiteratura && <p>Buscando artículos…</p>}
               <p role="status">{avisoLiteratura}</p>
               {detalleBusqueda && (
@@ -339,12 +343,12 @@ export default function Casos() {
                 </details>
               )}
               {resultadosLiteratura.map((r) => (
-                <article key={r.id} style={{ borderTop: '1px solid #bbb', padding: '10px 0' }}>
-                  <strong>{r.titulo}</strong>
+                <article key={r.id} className="result-card">
+                  <strong className="result-title">{r.titulo}</strong>
                   <p><small>{[r.autores, r.anio, r.revista].filter(Boolean).join(' · ') || 'Metadatos incompletos'} · {r.fuente}</small></p>
-                  <p><small>Tipo de estudio: {r.tipoEstudio}</small></p>
-                  <p><small>Calidad metodológica: pendiente de evaluación; los metadatos no permiten establecerla.</small></p>
-                  <p><small>Relevancia para la pregunta: {r.relevanciaPregunta}. Relevancia para el caso: {r.relevanciaCaso} (preliminar).</small></p>
+                  <p><span className="result-tag">{r.tipoEstudio}</span></p>
+                  <p className="muted">Calidad metodológica: pendiente de evaluación humana.</p>
+                  <p className="relevance-line">Coincidencia con la pregunta: <strong>{r.relevanciaPregunta}</strong> · Relación con el caso: {r.relevanciaCaso} (preliminar).</p>
                   {r.doi && <p><small>DOI: {r.doi}</small></p>}
                   {r.pmid && <p><small>PMID: {r.pmid}</small></p>}
                   {r.resumen && <details><summary>Ver resumen disponible</summary><p>{r.resumen}</p></details>}
