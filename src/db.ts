@@ -111,11 +111,30 @@ export type ConceptoEstudio = {
   creada: string
   modificada: string
 }
+export type TipoPreguntaEstudio = 'seleccion-multiple' | 'respuesta-breve' | 'razonamiento-clinico' | 'fisiologia' | 'aplicacion-enfermeria' | 'caso-integrador'
+export type OpcionPreguntaEstudio = { id: string; texto: string }
+export type IntentoPreguntaEstudio = {
+  id: string
+  respuesta: string
+  resultado: 'correcta' | 'requiere-revision' | 'auto-revisada'
+  coincidencias?: string[]
+  fecha: string
+}
+
 export type PreguntaEstudio = {
   id: string
   articuloId?: string
   texto: string
   estado: 'pendiente' | 'en-revision' | 'resuelta' | 'descartada'
+  tipo?: TipoPreguntaEstudio
+  opciones?: OpcionPreguntaEstudio[]
+  respuestaCorrecta?: string
+  respuestaEsperada?: string
+  palabrasClave?: string[]
+  explicacion?: string
+  casoId?: string
+  patologiaId?: string
+  historial?: IntentoPreguntaEstudio[]
   creada: string
   modificada: string
 }
