@@ -35,11 +35,11 @@ export default function Inicio({ onNavigate }: { onNavigate: (destino: string, r
   useEffect(() => {
     let activo = true
     Promise.all([
-      db.casos.count(), db.fichas.count(), db.articulos.count(), db.preguntas.count(),
+      db.casos.count(), db.fichas.count(), db.preguntas.count(),
       db.estudiosArticulos.toArray(), db.articulos.toArray(),
-    ]).then(([casos, fichas, articulos, preguntas, estudios, articulosGuardados]) => {
+    ]).then(([casos, fichas, preguntas, estudios, articulosGuardados]) => {
       if (activo) {
-        setConteos({ casos, fichas, articulos, preguntas })
+        setConteos({ casos, fichas, articulos: articulosGuardados.length, preguntas })
         const idsDisponibles = new Set(articulosGuardados.map(a => a.id))
         const ultimo = estudios.filter(e => idsDisponibles.has(e.articuloId)).sort((a,b)=>b.modificada.localeCompare(a.modificada))[0]
         const articulo = ultimo && articulosGuardados.find(a=>a.id===ultimo.articuloId)
