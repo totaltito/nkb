@@ -9,6 +9,7 @@ import Papelera from './Papelera'
 import Patologias from './Patologias'
 import MiProgreso from './MiProgreso'
 import BuscadorGlobal from './BuscadorGlobal'
+import { crearVerificadorPin, verificarPin } from './bloqueo'
 import './app.css'
 
 type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
@@ -50,12 +51,21 @@ function leerPreferencia<T extends string>(clave: string, valores: T[], defecto:
   }
 }
 
-function Configuracion({ tema, modo, cambiarTema, cambiarModo }: {
+function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guardarPin, quitarPin }: {
   tema: Tema
   modo: Modo
   cambiarTema: (v: Tema) => void
   cambiarModo: (v: Modo) => void
+  pinActivo: boolean
+  guardarPin: (pin: string, confirmar: string) => Promise<boolean>
+  quitarPin: (pin: string) => Promise<boolean>
 }) {
+  const [nuevoPin,setNuevoPin]=useState('')
+  const [confirmacionPin,setConfirmacionPin]=useState('')
+  const [pinActual,setPinActual]=useState('')
+  const [mensajePin,setMensajePin]=useState('')
+  async function guardarNuevoPin(){const ok=await guardarPin(nuevoPin,confirmacionPin);setMensajePin(ok?'PIN guardado. Se solicitará al abrir NKB.':'No se pudo guardar: usa seis dígitos y confirma que coincidan.');if(ok){setNuevoPin('');setConfirmacionPin('')}}
+  async function desactivarPin(){const ok=await quitarPin(pinActual);setMensajePin(ok?'Bloqueo por PIN desactivado.':'PIN incorrecto.');if(ok)setPinActual('')}
   return (
     <section className="settings-page">
       <div className="page-intro">
