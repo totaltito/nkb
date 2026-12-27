@@ -10,7 +10,7 @@ La contraseña maestra se transforma en una clave de 256 bits con PBKDF2-HMAC-SH
 
 IndexedDB necesita conservar algunos campos para localizar y ordenar registros. Permanecen visibles los identificadores, fechas de modificación, estados y algunos identificadores de relación. Se retiraron los índices de nombres de conceptos y patologías, y de títulos/nombres de archivos PDF para que esos textos también se cifren. Los índices restantes no contienen el cuerpo de los apuntes o documentos, pero sí pueden revelar estructura y actividad de la biblioteca.
 
-Las preferencias visuales y la sal de derivación se conservan en el almacenamiento del navegador. La sal no es secreta; permite derivar la misma clave al volver a introducir la contraseña.
+Las preferencias visuales y la sal de derivación se conservan en el almacenamiento del navegador. La sal no es secreta; se conserva en IndexedDB y como copia auxiliar en el almacenamiento local del navegador para derivar la misma clave al volver a introducir la contraseña.
 
 ## Primera activación y migración
 
@@ -21,7 +21,7 @@ Ante una contraseña incorrecta o un error de validación de clave, la aplicaci�
 ## Responsabilidades del usuario
 
 - Usa una frase de contraseña larga, única y fácil de conservar en un gestor de contraseñas.
-- No borres los datos del sitio de NKB en Chrome: la sal se conserva en el almacenamiento local del navegador.
+- No borres los datos del sitio de NKB en Chrome: la sal también se conserva en IndexedDB, pero borrar todos los datos del sitio elimina tanto la biblioteca como su configuración.
 - Guarda una copia de seguridad protegida con contraseña en otro lugar seguro.
 - La contraseña maestra no se puede recuperar. Si se pierde, no será posible descifrar la biblioteca local.
 - Los PDF y archivos Markdown exportados por separado no se cifran automáticamente; protégelos al guardarlos o compartirlos.
