@@ -422,3 +422,23 @@ describe('recuperación segura desde Papelera', () => {
     expect(await db.papelera.get(archivada.id)).toBeUndefined()
   })
 })
+
+
+describe('estructura opcional de evidencias', () => {
+  it('dispone de una tabla independiente para afirmaciones sin exigirla al crear fichas', async () => {
+    await db.open()
+    const afirmacion = {
+      id: 'afirmacion-prueba',
+      fichaId: ficha.id,
+      texto: 'Afirmación de prueba',
+      naturaleza: 'interpretacion' as const,
+      estado: 'pendiente' as const,
+      respaldos: [{ articuloId: 'articulo-1', ubicacion: 'Resultados, p. 4', fragmento: 'Fragmento citado', relacion: 'directa' as const }],
+      creada: '2026-12-26T10:00:00.000Z',
+      modificada: '2026-12-26T11:00:00.000Z',
+    }
+    await db.afirmaciones.put(afirmacion)
+    expect(await db.afirmaciones.get(afirmacion.id)).toEqual(afirmacion)
+    expect(await db.fichas.get(ficha.id)).toBeUndefined()
+  })
+})
