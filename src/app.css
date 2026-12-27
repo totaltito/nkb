@@ -280,3 +280,25 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .glossary-origin{font-size:.67rem;padding:.2rem .45rem;border-radius:99px;background:var(--surface);color:var(--muted)}
 .glossary-list>.detail-head input{max-width:220px;margin:0}
 @media(max-width:520px){.glossary-list>.detail-head{display:grid}.glossary-list>.detail-head input{max-width:none}}
+
+.progress-page{display:grid;gap:1rem;padding-bottom:1.5rem}
+.progress-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+.progress-overview article{display:grid;gap:.25rem;padding:.9rem;border:1px solid var(--line);border-radius:.9rem;background:var(--surface)}
+.progress-overview article span{font-size:.72rem;color:var(--muted)}
+.progress-overview article strong{font-size:1.55rem;color:var(--primary)}
+.progress-overview article small{font-size:.65rem}
+.progress-card{display:grid;gap:.7rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface)}
+.progress-card h3{margin:0}
+.progress-metric{display:flex;justify-content:space-between;gap:.6rem;font-size:.78rem}
+.progress-meter{height:8px;overflow:hidden;border-radius:99px;background:var(--surface-soft)}
+.progress-meter i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.progress-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.progress-counts div{display:grid;gap:.2rem;padding:.65rem .35rem;border-radius:.7rem;background:var(--surface-soft);text-align:center}
+.progress-counts strong{font-size:1.2rem;color:var(--primary)}
+.progress-counts span{font-size:.67rem;color:var(--muted)}
+.progress-recent{display:grid;gap:.5rem;margin-top:.4rem;padding-top:.7rem;border-top:1px solid var(--line)}
+.progress-recent h4{margin:0;font-size:.85rem}
+.progress-recent div{display:flex;justify-content:space-between;gap:.6rem;font-size:.75rem}
+.progress-recent small{text-transform:capitalize}
+.progress-last{margin:0;color:var(--muted);font-size:.72rem}
+@media(min-width:620px){.progress-overview{grid-template-columns:repeat(4,minmax(0,1fr))}}

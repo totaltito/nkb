@@ -7,6 +7,7 @@ import Inicio from './Inicio'
 import Respaldo from './Respaldo'
 import Papelera from './Papelera'
 import Patologias from './Patologias'
+import MiProgreso from './MiProgreso'
 import './app.css'
 
 type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
@@ -155,7 +156,7 @@ function App() {
       {seccion === 'biblioteca' && <div className="legacy-page"><BibliotecaCientifica key={restauraciones} visible /></div>}
       {seccion === 'estudio' && <Casos />}
       {seccion === 'conocimientos' && <div className="legacy-page"><Conocimientos key={restauraciones} /></div>}
-      {seccion === 'progreso' && <VistaPreparacion seccion="progreso" />}
+      {seccion === 'progreso' && <MiProgreso />}
       {seccion === 'papelera' && <Papelera visible />}
       {seccion === 'respaldo' && <Respaldo alRestaurar={() => setRestauraciones((n) => n + 1)} />}
       {seccion === 'configuracion' && <Configuracion tema={tema} modo={modo} cambiarTema={cambiarTema} cambiarModo={cambiarModo} />}
