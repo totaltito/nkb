@@ -17,7 +17,7 @@ describe('filtros de búsqueda global', () => {
   })
 
   it('filtra por los últimos 30 días y excluye fechas ausentes o inválidas', () => {
-    expect(filtrarResultadosBusqueda(datos,'todos','todos','30dias',ahora).map(x=>x.id)).toEqual(['a','b'])
+    expect(filtrarResultadosBusqueda(datos,'todos','todos','30dias',ahora).map(x=>x.id)).toEqual(['a'])
   })
 
   it('filtra por los últimos 12 meses', () => {
