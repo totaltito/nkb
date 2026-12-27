@@ -167,11 +167,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/nkb-preview.log 2>&1 &
+          npx vite preview --host 127.0.0.1 --port 4173 > /tmp/nkb-preview.log 2>&1 &
           for intento in {1..30}; do
             if curl -fsS http://127.0.0.1:4173/nkb/ > /dev/null; then break; fi
             sleep 1
           done
+          if ! curl -fsS http://127.0.0.1:4173/nkb/ > /dev/null; then
+            cat /tmp/nkb-preview.log
+            exit 1
+          fi
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
           const browser = await chromium.launch({ headless: true });
