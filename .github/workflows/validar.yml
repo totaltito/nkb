@@ -100,7 +100,7 @@ jobs:
           assert lock["packages"][""]["devDependencies"]["vite-plugin-pwa"] == "2.0.0"
           assert lock["packages"]["node_modules/tslib"]["version"] == "2.9.1"
           assert lock["packages"]["node_modules/vite-plugin-pwa"]["version"] == "2.0.0"
-          package_path.write_text(json.dumps(package, indent=2) + "\\n")
+          package_path.write_text(json.dumps(package, indent=2) + "\n")
           PY
                 git add package.json package-lock.json
                 git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" commit --no-edit
