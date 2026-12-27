@@ -8,20 +8,113 @@ import Respaldo from './Respaldo'
 import Papelera from './Papelera'
 import './app.css'
 
-const secciones = {
-  casos: 'Casos de estudio', inicio: 'Inicio', fichas: 'Fichas',
-  articulos: 'Artículos', papelera: 'Papelera', respaldo: 'Respaldo',
-} as const
-type Seccion = keyof typeof secciones
+type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
+type Tema = 'cientifico' | 'elegante'
+type Modo = 'claro' | 'oscuro'
+
+const seccionesPrincipales: { id: Seccion; nombre: string; icono: string }[] = [
+  { id: 'inicio', nombre: 'Inicio', icono: '⌂' },
+  { id: 'patologias', nombre: 'Patologías', icono: '＋' },
+  { id: 'biblioteca', nombre: 'Biblioteca', icono: '▤' },
+  { id: 'estudio', nombre: 'Estudio', icono: '◉' },
+  { id: 'conocimientos', nombre: 'Conocimientos', icono: '✧' },
+  { id: 'progreso', nombre: 'Mi progreso', icono: '↗' },
+]
+
+const titulos: Record<Seccion, string> = {
+  inicio: 'Tu espacio de aprendizaje',
+  patologias: 'Patologías',
+  biblioteca: 'Biblioteca científica',
+  estudio: 'Casos de estudio',
+  conocimientos: 'Conocimientos y apuntes',
+  progreso: 'Mi progreso',
+  papelera: 'Papelera',
+  respaldo: 'Copias de seguridad',
+  configuracion: 'Configuración',
+}
 
 function leer(): Seccion {
   const s = location.hash.slice(1)
-  return s in secciones ? (s as Seccion) : 'casos'
+  return s in titulos ? (s as Seccion) : 'inicio'
+}
+
+function leerPreferencia<T extends string>(clave: string, valores: T[], defecto: T): T {
+  try {
+    const valor = localStorage.getItem(clave)
+    return valores.includes(valor as T) ? valor as T : defecto
+  } catch {
+    return defecto
+  }
+}
+
+function Configuracion({ tema, modo, cambiarTema, cambiarModo }: {
+  tema: Tema
+  modo: Modo
+  cambiarTema: (v: Tema) => void
+  cambiarModo: (v: Modo) => void
+}) {
+  return (
+    <section className="settings-page">
+      <div className="page-intro">
+        <p className="eyebrow">PERSONALIZA TU ESPACIO</p>
+        <h2>Configuración</h2>
+        <p>Elige la apariencia que te resulte más cómoda. Puedes cambiarla cuando quieras.</p>
+      </div>
+      <div className="settings-card">
+        <h3>Estilo visual</h3>
+        <p>Los dos estilos estarán disponibles en modo claro y oscuro.</p>
+        <div className="theme-options">
+          <button className={tema === 'cientifico' ? 'theme-choice selected' : 'theme-choice'} onClick={() => cambiarTema('cientifico')} aria-pressed={tema === 'cientifico'}>
+            <span className="theme-swatch scientific-swatch" aria-hidden="true"><i /><i /></span>
+            <strong>Científico</strong><small>Azul y turquesa</small>
+          </button>
+          <button className={tema === 'elegante' ? 'theme-choice selected' : 'theme-choice'} onClick={() => cambiarTema('elegante')} aria-pressed={tema === 'elegante'}>
+            <span className="theme-swatch elegant-swatch" aria-hidden="true"><i /><i /></span>
+            <strong>Elegante</strong><small>Azul oscuro, blanco y turquesa</small>
+          </button>
+        </div>
+      </div>
+      <div className="settings-card">
+        <h3>Apariencia</h3>
+        <div className="mode-options" role="group" aria-label="Modo de apariencia">
+          <button className={modo === 'claro' ? 'mode-choice selected' : 'mode-choice'} onClick={() => cambiarModo('claro')} aria-pressed={modo === 'claro'}>☀ Claro</button>
+          <button className={modo === 'oscuro' ? 'mode-choice selected' : 'mode-choice'} onClick={() => cambiarModo('oscuro')} aria-pressed={modo === 'oscuro'}>☾ Oscuro</button>
+        </div>
+      </div>
+      <div className="settings-card">
+        <h3>Acerca de NKB</h3>
+        <p className="author-credit">Desarrollada por Raúl Hernández EU</p>
+        <p className="muted">Nursing Knowledge Base · Biblioteca científica personal y entorno de aprendizaje para enfermería.</p>
+      </div>
+      <div className="settings-card">
+        <h3>Herramientas</h3>
+        <a className="utility-link" href="#papelera">Papelera <span>›</span></a>
+        <a className="utility-link" href="#respaldo">Copias de seguridad <span>›</span></a>
+      </div>
+    </section>
+  )
+}
+
+function VistaPreparacion({ seccion }: { seccion: 'patologias' | 'progreso' }) {
+  const patologias = seccion === 'patologias'
+  return (
+    <section className="page-placeholder">
+      <p className="eyebrow">{patologias ? 'BIBLIOTECA DE PATOLOGÍAS' : 'SEGUIMIENTO DEL APRENDIZAJE'}</p>
+      <h2>{patologias ? 'Tu biblioteca de patologías está en preparación' : 'Tu progreso se irá construyendo contigo'}</h2>
+      <p>{patologias
+        ? 'Aquí estará el catálogo por sistemas, con espacios permanentes para estudiar cada patología. La primera ruta modelo será cardiovascular, comenzando por la estenosis mitral.'
+        : 'En esta etapa puedes continuar utilizando tus casos, fichas y artículos. El seguimiento automático y los objetivos se incorporarán más adelante.'}</p>
+      <div className="placeholder-note"><strong>{patologias ? 'Próxima etapa' : 'Mientras tanto'}</strong><span>{patologias ? 'Catálogo inicial y organización por sistemas.' : 'Tus datos actuales siguen guardados en este dispositivo.'}</span></div>
+      <a className="text-link" href={patologias ? '#estudio' : '#inicio'}>{patologias ? 'Ir a casos de estudio' : 'Volver al inicio'} <span>→</span></a>
+    </section>
+  )
 }
 
 function App() {
-  const [seccion, setSeccion] = useState(leer)
+  const [seccion, setSeccion] = useState<Seccion>(leer)
   const [restauraciones, setRestauraciones] = useState(0)
+  const [tema, setTema] = useState<Tema>(() => leerPreferencia<Tema>('nkb-tema', ['cientifico', 'elegante'], 'cientifico'))
+  const [modo, setModo] = useState<Modo>(() => leerPreferencia<Modo>('nkb-modo', ['claro', 'oscuro'], 'claro'))
 
   useEffect(() => {
     const cambiar = () => setSeccion(leer())
@@ -30,30 +123,56 @@ function App() {
     return () => window.removeEventListener('hashchange', cambiar)
   }, [])
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = tema
+    document.documentElement.dataset.mode = modo
+    try {
+      localStorage.setItem('nkb-tema', tema)
+      localStorage.setItem('nkb-modo', modo)
+    } catch {
+      // La aplicación sigue funcionando aunque el navegador no permita guardar preferencias.
+    }
+  }, [tema, modo])
+
+  const cambiarTema = (valor: Tema) => setTema(valor)
+  const cambiarModo = (valor: Modo) => setModo(valor)
+
   return (
     <main className="app-shell">
-      <header className="app-header"><div className="brand-mark">N</div><div><h1>NKB</h1><p>Nursing Knowledge Base</p></div></header>
-      <nav className="app-nav" aria-label="Navegación principal">
-        {(Object.keys(secciones) as Seccion[]).map((s) => (
-          <a key={s} href={`#${s}`} aria-current={s === seccion ? 'page' : undefined}
-            className={s === seccion ? 'nav-link active' : 'nav-link'}>
-            {secciones[s]}
+      <header className="app-header">
+        <a className="brand-lockup" href="#inicio" aria-label="NKB, ir al inicio">
+          <span className="brand-mark">N</span>
+          <span><strong>NKB</strong><small>Nursing Knowledge Base</small></span>
+        </a>
+        <a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a>
+      </header>
+
+      <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
+
+      {seccion === 'inicio' && <Inicio onNavigate={(destino) => { location.hash = destino }} />}
+      {seccion === 'patologias' && <VistaPreparacion seccion="patologias" />}
+      {seccion === 'biblioteca' && <div className="legacy-page"><Articulos key={restauraciones} visible /></div>}
+      {seccion === 'estudio' && <Casos />}
+      {seccion === 'conocimientos' && <div className="legacy-page"><Fichas key={restauraciones} visible /></div>}
+      {seccion === 'progreso' && <VistaPreparacion seccion="progreso" />}
+      {seccion === 'papelera' && <Papelera visible />}
+      {seccion === 'respaldo' && <Respaldo alRestaurar={() => setRestauraciones((n) => n + 1)} />}
+      {seccion === 'configuracion' && <Configuracion tema={tema} modo={modo} cambiarTema={cambiarTema} cambiarModo={cambiarModo} />}
+
+      <footer className="app-footer">
+        <span>Desarrollada por Raúl Hernández EU</span>
+        <a href="#configuracion">Acerca de NKB</a>
+      </footer>
+
+      <nav className="bottom-nav" aria-label="Navegación principal">
+        {seccionesPrincipales.map((item) => (
+          <a key={item.id} href={`#${item.id}`} aria-current={item.id === seccion ? 'page' : undefined}
+            className={item.id === seccion ? 'bottom-nav-link active' : 'bottom-nav-link'}>
+            <span className="bottom-nav-icon" aria-hidden="true">{item.icono}</span>
+            <span>{item.nombre}</span>
           </a>
         ))}
       </nav>
-
-      {seccion === 'casos' && <Casos />}
-      {seccion === 'inicio' && <Inicio />}
-      <div hidden={seccion !== 'fichas'}>
-        <Fichas key={restauraciones} visible={seccion === 'fichas'} />
-      </div>
-      <div hidden={seccion !== 'articulos'}>
-        <Articulos key={restauraciones} visible={seccion === 'articulos'} />
-      </div>
-      <div hidden={seccion !== 'papelera'}>
-        <Papelera key={restauraciones} visible={seccion === 'papelera'} />
-      </div>
-      {seccion === 'respaldo' && <Respaldo alRestaurar={() => setRestauraciones((n) => n + 1)} />}
     </main>
   )
 }
