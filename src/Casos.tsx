@@ -160,6 +160,7 @@ export default function Casos() {
         texto: borradorPregunta.texto.trim(),
         categoria: borradorPregunta.categoria,
         estado: anterior?.estado ?? 'abierta',
+        etapa: anterior?.etapa,
         creada: anterior?.creada ?? ahora,
         modificada: ahora,
       }
