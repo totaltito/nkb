@@ -237,3 +237,22 @@ HEAD actual PR #61: `5a7593afac3941b1137912297affcc1fcd4d6ff8`.
 - No hay cambios en `main` ni nuevo despliegue.
 
 Criterio de continuidad: no añadir una función genérica de historial de sesiones. La tarjeta actual debe resolver el caso concreto de retomar la lectura sin duplicar datos ni añadir pantallas.
+
+
+
+## 14. Continuidad — acceso directo a PDF desde búsqueda (27-12-2026)
+
+- Se verificó el estado de PR #59, #60 y #61: los tres continúan abiertos, en borrador, sin fusionar y con mergeable=true.
+- PR #59 HEAD: `e5b9c565b9a0724f6182d85968d0cc40d01c03ae`. Sus ejecuciones push #651 y pull_request #652 terminaron correctamente.
+- PR #60 HEAD: `7ad84fd3271ae22259f05ddd047140fc779f40cf`. Sus ejecuciones push #623 y pull_request #624 terminaron correctamente.
+- PR #61 se amplió para que seleccionar un resultado PDF en el buscador global cambie a la pestaña de documentos y abra ese archivo en el lector, sin crear tablas ni migraciones.
+- PR #61 HEAD actual: `49929f975d5573dca5ab3b6e464f8a379e944acb`. Las ejecuciones push #656 y pull_request #657 estaban en cola al registrar este checkpoint; no declarar CI correcto hasta consultar el resultado.
+- PR #61 incluye ahora acceso directo a artículos, patologías y PDF, además de retomar el último artículo estudiado desde Inicio. La búsqueda de notas, conceptos y preguntas todavía navega a su sección general; no se afirma que abra el registro concreto.
+- La prueba manual de PR #61 sigue pendiente: seleccionar resultados de cada tipo, comprobar el lector PDF, verificar que el artículo correcto se abre en modo estudio y confirmar recuperación de sección/posición. No se ha probado en Android físico.
+- No se ha fusionado ni desplegado ninguno de estos PR. No hay cambios en `main`.
+
+### Próxima prioridad
+1. Consultar los resultados de CI #656 y #657 del HEAD actual de PR #61.
+2. Realizar, si el usuario puede abrir una vista de prueba local, la comprobación manual descrita. No desplegar para facilitar la prueba sin autorización expresa.
+3. En una siguiente mejora pequeña, evaluar acceso directo a una ficha/apunte, concepto o pregunta desde búsqueda. Antes de tocarlo, identificar cómo se selecciona cada registro en su componente y conservar la navegación actual como fallback.
+4. Mantener la regla de producto: cada cambio debe reducir pasos para encontrar, comprender, relacionar, aprender o retomar contenidos de enfermería. Evitar ampliar el alcance sin beneficio educativo claro.
