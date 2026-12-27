@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ErrorCopia, exportar, leerCopia, planificar, restaurar } from './respaldo'
 import {
   abrirVentanaImpresion, descargarZipMarkdown, htmlImpresion,
   leerBibliotecaExportable, mostrarImpresion,
 } from './exportacion'
 import { campo } from './estilos'
+import { db, type DocumentoPdf } from './db'
 
 type ItemPlan = { id: string; titulo?: string; texto?: string }
 type PlanRegistros = {
@@ -24,6 +25,10 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   const [vista, setVista] = useState<Vista | null>(null)
   const [foto, setFoto] = useState('')
   const [guardada, setGuardada] = useState(false)
+  const [documentosPdf, setDocumentosPdf] = useState<DocumentoPdf[]>([])
+  const [seleccionados, setSeleccionados] = useState<string[]>([])
+
+  useEffect(() => { void db.documentosPdf.orderBy('titulo').toArray().then(setDocumentosPdf).catch(() => setDocumentosPdf([])) }, [])
 
   function limpiar() {
     setVista(null)
@@ -31,12 +36,12 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     setGuardada(false)
   }
 
-  async function alExportar() {
+  async function alExportar(documentosIds: string[] = []) {
     try {
-      const r = await exportar()
+      const r = await exportar(documentosIds)
       setFoto(r.foto)
       setGuardada(false)
-      setAviso(`Copia con ${r.conteos.objetivos ?? 0} objetivos, ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
+      setAviso(`Copia con ${r.conteos.documentosPdf ?? 0} PDF, ${r.conteos.objetivos ?? 0} objetivos, ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
     } catch {
       setAviso('No se pudo crear la copia.')
     }
@@ -86,7 +91,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     try {
       const resultado = await restaurar(vista.copia, foto)
       limpiar()
-      setAviso(`Combinación completada. Casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas} (versiones alternativas: ${resultado.preguntasEnConflicto}); objetivos nuevos: ${resultado.objetivosNuevos} (versiones alternativas: ${resultado.objetivosEnConflicto}); fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
+      setAviso(`Combinación completada. Casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas} (versiones alternativas: ${resultado.preguntasEnConflicto}); objetivos nuevos: ${resultado.objetivosNuevos} (versiones alternativas: ${resultado.objetivosEnConflicto}); PDF nuevos: ${resultado.documentosPdfNuevos} (versiones alternativas: ${resultado.documentosPdfEnConflicto}); fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
       alRestaurar()
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No se pudo restaurar.'
@@ -99,6 +104,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     ? [
       ['Casos de estudio', vista.plan.casos as PlanRegistros],
       ['Objetivos de aprendizaje', vista.plan.objetivos as PlanRegistros],
+      ['Documentos PDF', vista.plan.documentosPdf as PlanRegistros],
       ['Preguntas', vista.plan.preguntas as PlanRegistros],
       ['Fichas', vista.plan.fichas as PlanRegistros],
       ['Artículos', vista.plan.articulos as PlanRegistros | null],
@@ -108,8 +114,13 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   return (
     <section>
       <h2>Copia de seguridad</h2>
-      <p>Este ZIP es el respaldo principal: permite recuperar la biblioteca dentro de NKB.</p>
-      <button style={campo} onClick={alExportar}>Exportar biblioteca (ZIP de recuperación)</button>
+      <p>Este ZIP es el respaldo principal: permite recuperar la biblioteca dentro de NKB. La opción habitual excluye PDF; puedes elegir algunos en una copia ampliada.</p>
+      <button style={campo} onClick={() => void alExportar()}>Exportar biblioteca (ZIP habitual, sin PDF)</button>
+      {documentosPdf.length > 0 && <div className="backup-pdf-select"><h3>Incluir documentos PDF en una copia ampliada</h3><p>Selecciona los documentos que quieres incluir. Los PDF pueden aumentar bastante el tamaño del ZIP.</p>
+        <label><input type="checkbox" checked={seleccionados.length===documentosPdf.length} onChange={e=>setSeleccionados(e.target.checked?documentosPdf.map(d=>d.id):[])} /> Seleccionar todos</label>
+        {documentosPdf.map(d=><label key={d.id}><input type="checkbox" checked={seleccionados.includes(d.id)} onChange={e=>setSeleccionados(v=>e.target.checked?[...v,d.id]:v.filter(id=>id!==d.id))} /> {d.titulo} · {(d.tamano/1024/1024).toFixed(1)} MB</label>)}
+        <button style={campo} disabled={seleccionados.length===0} onClick={()=>void alExportar(seleccionados)}>Exportar ZIP con {seleccionados.length} PDF seleccionados</button>
+      </div>}
       <label>
         Restaurar desde un ZIP
         <input style={campo} type="file" accept=".zip"
