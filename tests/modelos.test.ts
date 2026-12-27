@@ -22,6 +22,11 @@ describe('catálogo de modelos educativos reutilizables', () => {
     expect(estenosis[0]).toBe(insuficiencia[0])
   })
 
+  it('declara las variantes fisiológicas y patológicas disponibles para el modelo mitral', () => {
+    const ciclo = MODELOS_EDUCATIVOS.find(x => x.id === 'ciclo-cardiaco')
+    expect(ciclo?.variantes).toEqual(['normal', 'estenosis', 'insuficiencia'])
+  })
+
   it('no muestra un modelo en patologías de otro sistema', () => {
     const renal = { ...crearPatologia('renal', 'Enfermedad renal'), sistemaId: 'renal-urinario' }
     expect(modelosVinculados(renal, ['ciclo-cardiaco'])).toEqual([])
