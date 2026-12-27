@@ -38,7 +38,7 @@ function recomendarInicio(caso: Caso, preguntas: PreguntaCaso[]): Recomendacion[
   if (categoriasAbiertas.length) {
     const nombres: Record<CategoriaPregunta, string> = {
       general: 'generales', fisiologia: 'fisiología', fisiopatologia: 'fisiopatología',
-      farmacologia: 'farmacología', diagnostico: 'diagnóstico y evaluación',
+      farmacologia: 'farmacología', diagnostico: 'diagnóstico y evaluación', guias: 'guías clínicas', revisiones: 'revisiones sistemáticas / Cochrane',
       tratamiento: 'tratamiento', cuidados: 'cuidados de enfermería',
     }
     pasos[pasos.length - 1] = {
@@ -170,7 +170,7 @@ export default function Casos() {
       setResultadosLiteratura(resultado.resultados)
       const correctas = resultado.fuentes.filter(f => f.estado !== 'error').length
       setAvisoLiteratura(resultado.resultados.length
-        ? `${resultado.resultados.length} artículos únicos. ${correctas} de 4 fuentes respondieron; revisa la estrategia y las clasificaciones preliminares.`
+        ? `${resultado.resultados.length} artículos únicos. ${correctas} de ${resultado.fuentes.length} fuentes respondieron; revisa la estrategia y las clasificaciones preliminares.`
         : 'No se encontraron resultados en las fuentes disponibles. Revisa la estrategia o amplía los términos.')
     } catch (error) {
       setAvisoLiteratura(error instanceof Error ? error.message : 'No se pudo completar la búsqueda.')
@@ -318,10 +318,10 @@ export default function Casos() {
           </section>
           {preguntaBusqueda && (
             <section aria-label="Búsqueda de literatura" className="search-results panel">
-              <p className="eyebrow">BÚSQUEDA POR {({ fisiologia: 'FISIOLOGÍA', fisiopatologia: 'FISIOPATOLOGÍA', tratamiento: 'TRATAMIENTO', cuidados: 'CUIDADOS DE ENFERMERÍA', farmacologia: 'FARMACOLOGÍA', diagnostico: 'DIAGNÓSTICO', general: 'PREGUNTA GENERAL' } as Record<CategoriaPregunta, string>)[preguntaBusqueda.categoria]}</p>
+              <p className="eyebrow">BÚSQUEDA POR {({ fisiologia: 'FISIOLOGÍA', fisiopatologia: 'FISIOPATOLOGÍA', tratamiento: 'TRATAMIENTO', cuidados: 'CUIDADOS DE ENFERMERÍA', farmacologia: 'FARMACOLOGÍA', diagnostico: 'DIAGNÓSTICO', guias: 'GUÍAS CLÍNICAS', revisiones: 'REVISIONES / COCHRANE', general: 'PREGUNTA GENERAL' } as Record<CategoriaPregunta, string>)[preguntaBusqueda.categoria]}</p>
               <h3>Literatura para esta pregunta</h3>
               <p><strong>{preguntaBusqueda.texto}</strong></p>
-              <p className="muted">Fuentes consultadas: PubMed, Europe PMC, OpenAlex y Crossref.</p>
+              <p className="muted">Fuentes consultadas: {detalleBusqueda?.fuentes.map(f => f.nombre).join(', ')}.</p>
               <label className="case-filter"><input type="checkbox" checked={incluirCasos} onChange={e => { const v=e.target.checked; setIncluirCasos(v); void buscarTexto(preguntaBusqueda.texto,preguntaBusqueda.categoria,preguntaBusqueda.etapa ?? 1,preguntaBusqueda,v) }} /> Incluir reportes y series de casos en esta búsqueda</label>
               {buscandoLiteratura && <p>Buscando artículos…</p>}
               <p role="status">{avisoLiteratura}</p>
