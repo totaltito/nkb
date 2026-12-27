@@ -1,9 +1,15 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { strToU8, unzipSync, zipSync } from 'fflate'
 import { comparar, crearPaqueteRespaldo, leerCopia, restaurar } from '../src/respaldo'
 import { db, type Articulo, type Caso, type PreguntaCaso, type RegistroPapelera } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
+
+beforeEach(async () => {
+  await db.open()
+  await db.documentosPdf.clear()
+  await db.objetivos.clear()
+})
 
 async function crearArchivo(
   datos: { fichas: unknown[]; articulos?: unknown[]; papelera?: unknown[]; afirmaciones?: unknown[]; casos?: unknown[]; preguntas?: unknown[] },
