@@ -125,7 +125,7 @@ export default function Articulos({ visible }: { visible: boolean }) {
           )}
         </label>
       ))}
-      <button style={campo} onClick={completarDesdeDoi} disabled={buscandoDoi}>
+      <label>Resumen del artículo (si está disponible)<textarea style={campo} rows={5} value={borrador.resumen ?? ''}\n        onChange={(e) => setBorrador({ ...borrador, resumen: e.target.value })} /></label>\n      <button style={campo} onClick={completarDesdeDoi} disabled={buscandoDoi}>
         {buscandoDoi ? 'Buscando…' : 'Completar datos desde DOI'}
       </button>
       <label>
