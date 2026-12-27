@@ -71,7 +71,7 @@ export default function PreguntasInicio({ caso, pasos, onBuscar }: Props) {
                 </div>
               ))}
               <label style={{ display: 'block', marginTop: 10 }}>
-                **Pregunta libre opcional**
+                <strong>Pregunta libre opcional</strong>
                 <textarea style={campo} rows={2} value={libre}
                   placeholder="Escribe aquí una duda específica que quieras investigar…"
                   onChange={e => setLibres(actual => ({ ...actual, [etapa]: e.target.value }))} />
