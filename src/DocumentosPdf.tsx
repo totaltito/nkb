@@ -16,10 +16,10 @@ export default function DocumentosPdf() {
   async function cargar() {
     const [docs, arts] = await Promise.all([
       db.documentosPdf.orderBy('modificada').reverse().toArray(),
-      db.articulos.orderBy('titulo').toArray(),
+      db.articulos.toArray(),
     ])
     setDocumentos(docs)
-    setArticulos(arts.map(a=>({id:a.id,titulo:a.titulo})))
+    setArticulos(arts.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es')).map(a=>({id:a.id,titulo:a.titulo})))
     if (actual) {
       const actualizado = docs.find(d=>d.id===actual.id)
       if (actualizado) setActual(actualizado)
