@@ -186,7 +186,7 @@ function App() {
           <span className="brand-mark">N</span>
           <span><strong>NKB</strong><small>Nursing Knowledge Base</small></span>
         </a>
-        <div className="header-actions"><BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
+        <div className="header-actions">{pinGuardado && <button className="lock-button" onClick={()=>{setBloqueado(true);setPinIngresado('')}} aria-label="Bloquear NKB" title="Bloquear NKB">⌑</button>}<BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
       </header>
 
       <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
@@ -199,7 +199,7 @@ function App() {
       {seccion === 'progreso' && <MiProgreso />}
       {seccion === 'papelera' && <Papelera visible />}
       {seccion === 'respaldo' && <Respaldo alRestaurar={() => setRestauraciones((n) => n + 1)} />}
-      {seccion === 'configuracion' && <Configuracion tema={tema} modo={modo} cambiarTema={cambiarTema} cambiarModo={cambiarModo} />}
+      {seccion === 'configuracion' && <Configuracion tema={tema} modo={modo} cambiarTema={cambiarTema} cambiarModo={cambiarModo} pinActivo={Boolean(pinGuardado)} guardarPin={guardarPin} quitarPin={quitarPin} />}
 
       <footer className="app-footer">
         <span>Desarrollada por Raúl Hernández EU</span>
