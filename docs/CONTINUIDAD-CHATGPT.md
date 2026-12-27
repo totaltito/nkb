@@ -307,3 +307,8 @@ El conjunto de demostración de PR #62 ahora incorpora una revisión real de acc
 - Se crea también un registro `EstudioArticulo` y se vincula la revisión a los conceptos, pregunta de autoevaluación, objetivo, bitácora y relaciones de la patología.
 - El PDF no se copia automáticamente al almacenamiento local; el estudiante puede descargarlo desde el editor oficial e importarlo desde el módulo PDF.
 - HEAD PR #62: `b44271cf28398745ce99cd6a6145bf2f75a2ef38`; CI pendiente de ejecución.
+### Última revisión del paquete de demostración
+- La ficha bibliográfica utiliza la autoría completa, DOI, PMCID, enlace al texto completo y metodología declarada por el artículo: revisión narrativa.
+- El registro `EstudioArticulo` queda vinculado al artículo; conceptos, autoevaluación, objetivo, bitácora y patología también quedan relacionados.
+- El botón de retirada elimina el artículo y su registro de estudio junto a los demás IDs reservados de demostración.
+- HEAD actual PR #62: `3c959b0a62268a63b909ce65f23c0a4fd6b4a389`. CI aún pendiente al registrar esta actualización.
