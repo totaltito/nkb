@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
 import { comparar, leerCopia, restaurar } from '../src/respaldo'
 import { db, type Articulo, type RegistroPapelera } from '../src/db'
@@ -316,6 +316,22 @@ describe('recuperación segura desde Papelera', () => {
     await recuperarRegistro(archivada)
     expect(await db.fichas.get(ficha.id)).toEqual(ficha)
     expect(await db.papelera.get(archivada.id)).toBeUndefined()
+  })
+
+  it('revierte la recuperación si falla al retirar el elemento de Papelera', async () => {
+    const archivada: RegistroPapelera = {
+      id: 'papelera-fallo-borrado', tipo: 'ficha', registroId: ficha.id,
+      motivo: 'eliminado', fecha: '2026-12-25T10:00:00.000Z', registro: ficha,
+    }
+    await preparar(archivada)
+    const borrar = vi.spyOn(db.papelera, 'delete').mockRejectedValueOnce(new Error('Fallo simulado al borrar'))
+    try {
+      await expect(recuperarRegistro(archivada)).rejects.toThrow('Fallo simulado al borrar')
+      expect(await db.fichas.get(ficha.id)).toBeUndefined()
+      expect(await db.papelera.get(archivada.id)).toEqual(archivada)
+    } finally {
+      borrar.mockRestore()
+    }
   })
 
   it('recupera una ficha con ID ocupado usando otro ID y sin reemplazar la local', async () => {
