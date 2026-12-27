@@ -66,8 +66,13 @@ export default function ModeloCardiovascular() {
     const preferencia = window.matchMedia('(prefers-reduced-motion: reduce)')
     const actualizarPreferencia = () => setMovimientoReducido(preferencia.matches)
     actualizarPreferencia()
-    preferencia.addEventListener('change', actualizarPreferencia)
-    return () => preferencia.removeEventListener('change', actualizarPreferencia)
+    if (typeof preferencia.addEventListener === 'function') {
+      preferencia.addEventListener('change', actualizarPreferencia)
+      return () => preferencia.removeEventListener('change', actualizarPreferencia)
+    }
+    // Compatibilidad con navegadores móviles antiguos que implementan el API legado.
+    preferencia.addListener(actualizarPreferencia)
+    return () => preferencia.removeListener(actualizarPreferencia)
   }, [])
 
   useEffect(() => {
@@ -155,8 +160,14 @@ export default function ModeloCardiovascular() {
       <label>Velocidad<select value={velocidad} onChange={e => setVelocidad(Number(e.target.value))}><option value={0.5}>Lenta</option><option value={1}>Normal</option><option value={1.5}>Rápida</option></select></label>
     </div>
 
-    <div className="phase-progress" aria-label="Seleccionar fase del ciclo">
-      {fases.map((item, i) => <button key={item.nombre} className={i === fase ? 'phase-dot active' : 'phase-dot'} onClick={() => { setFase(i); setReproduciendo(false) }} aria-label={'Ir a ' + item.nombre} aria-current={i === fase ? 'step' : undefined}><span>{i + 1}</span><small>{item.nombre}</small></button>)}
+    {movimientoReducido && <p className="model-motion-note" role="status">La reproducción automática está desactivada por la preferencia de movimiento reducido del dispositivo. Puedes avanzar entre fases manualmente.</p>}
+    <div className="phase-progress" role="group" aria-label="Seleccionar fase del ciclo">
+      {fases.map((item, i) => {
+        const nombre = modo === 'insuficiencia' && i === 4
+          ? 'Contracción ventricular inicial'
+          : item.nombre
+        return <button key={item.nombre} className={i === fase ? 'phase-dot active' : 'phase-dot'} onClick={() => { setFase(i); setReproduciendo(false) }} aria-label={'Ir a ' + nombre} aria-current={i === fase ? 'step' : undefined}><span>{i + 1}</span><small>{nombre}</small></button>
+      })}
     </div>
     <article className="phase-explanation" aria-live="polite">
       <p className="eyebrow">{actual.momento} · FASE {fase + 1} DE {fases.length}</p>
