@@ -12,6 +12,13 @@ const tipos: {id:'todos'|Tipo;label:string}[] = [
   {id:'pdf',label:'PDF'},{id:'objetivo',label:'Objetivos'},{id:'bitacora',label:'Bitácora'},
 ]
 
+
+function fragmentoPdf(texto:string,consulta:string) {
+  const indice=texto.toLocaleLowerCase('es').indexOf(consulta.trim().toLocaleLowerCase('es'))
+  if(indice<0)return 'Texto indexado'
+  return '…'+texto.slice(Math.max(0,indice-55),Math.min(texto.length,indice+consulta.length+110)).trim()+'…'
+}
+
 export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)=>void}) {
   const [abierto,setAbierto]=useState(false)
   const [consulta,setConsulta]=useState('')
