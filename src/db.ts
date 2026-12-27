@@ -156,7 +156,7 @@ export type DocumentoPdf = {
   nombreArchivo: string
   mime: 'application/pdf'
   tamano: number
-  contenido: Blob
+  contenido: Uint8Array
   articuloId?: string
   marcadores: MarcadorPdf[]
   anotaciones: AnotacionPdf[]
