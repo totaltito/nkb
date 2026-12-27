@@ -8,6 +8,7 @@ import Respaldo from './Respaldo'
 import Papelera from './Papelera'
 import Patologias from './Patologias'
 import MiProgreso from './MiProgreso'
+import BuscadorGlobal from './BuscadorGlobal'
 import './app.css'
 
 type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
@@ -146,7 +147,7 @@ function App() {
           <span className="brand-mark">N</span>
           <span><strong>NKB</strong><small>Nursing Knowledge Base</small></span>
         </a>
-        <a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a>
+        <div className="header-actions"><BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
       </header>
 
       <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
