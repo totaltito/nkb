@@ -141,7 +141,7 @@ export default function ModeloCardiovascular() {
         {RECORRIDO_SANGUINEO.map((paso, i) => <button key={paso.nombre} className={pasoRecorrido === i ? "selected" : ""} onClick={() => setPasoRecorrido(i)} aria-pressed={pasoRecorrido === i}><span>{i + 1}</span><strong>{paso.nombre}</strong></button>)}
       </div>
       <div className="route-explanation" aria-live="polite"><strong>{RECORRIDO_SANGUINEO[pasoRecorrido].nombre}</strong><p>{RECORRIDO_SANGUINEO[pasoRecorrido].detalle}</p></div>
-      <div className="model-controls"><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + RECORRIDO_SANGUINEO.length - 1) % RECORRIDO_SANGUINEO.length)}>← Anterior</button><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + 1) % recorrido.length)}>Siguiente →</button></div>
+      <div className="model-controls"><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + RECORRIDO_SANGUINEO.length - 1) % RECORRIDO_SANGUINEO.length)}>← Anterior</button><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + 1) % RECORRIDO_SANGUINEO.length)}>Siguiente →</button></div>
     </div>
     <div className="structure-explorer">
       <h4>Explorar estructuras</h4>
