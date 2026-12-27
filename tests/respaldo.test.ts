@@ -1,9 +1,15 @@
 import 'fake-indexeddb/auto'
-import { describe, expect, it, vi } from 'vitest'
-import { strToU8, zipSync } from 'fflate'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { strToU8, unzipSync, zipSync } from 'fflate'
 import { comparar, crearPaqueteRespaldo, leerCopia, restaurar } from '../src/respaldo'
 import { db, type Articulo, type Caso, type PreguntaCaso, type RegistroPapelera } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
+
+beforeEach(async () => {
+  await db.open()
+  await db.documentosPdf.clear()
+  await db.objetivos.clear()
+})
 
 async function crearArchivo(
   datos: { fichas: unknown[]; articulos?: unknown[]; papelera?: unknown[]; afirmaciones?: unknown[]; casos?: unknown[]; preguntas?: unknown[] },
@@ -106,8 +112,8 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(12)
-    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0 })
+    expect(manifiesto.versionEsquema).toBe(13)
+    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0, documentosPdf: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
     expect(leido.articulos).toHaveLength(1)
@@ -131,13 +137,62 @@ describe('leer copia de seguridad', () => {
     expect(leido.preguntasEstudio).toEqual([preguntaEstudio])
   })
 
+  it('respalda PDF seleccionados con huella, marcadores y anotaciones y los restaura', async () => {
+    const bytes = new Blob(['%PDF-1.4\\nDocumento de prueba'], { type:'application/pdf' })
+    const documento = {
+      id:'pdf-1', titulo:'Artículo guardado', nombreArchivo:'articulo.pdf', mime:'application/pdf' as const,
+      tamano:bytes.size, contenido:bytes, articuloId:'articulo-1',
+      marcadores:[{id:'m1',pagina:2,etiqueta:'Métodos',creada:'2026-12-27T10:00:00.000Z'}],
+      anotaciones:[{id:'n1',pagina:3,texto:'Revisar este resultado',creada:'2026-12-27T10:00:00.000Z',modificada:'2026-12-27T10:00:00.000Z'}],
+      creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
+    }
+    const {zip,manifiesto}=await crearPaqueteRespaldo({
+      fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],documentosPdf:[documento],
+    })
+    expect(manifiesto.versionEsquema).toBe(13)
+    expect(manifiesto.conteos.documentosPdf).toBe(1)
+    const copia=await leerCopia(new File([zip],'pdfs.zip'))
+    expect(copia.documentosPdf).toHaveLength(1)
+    expect(await copia.documentosPdf[0].contenido.text()).toContain('%PDF-1.4')
+    expect(copia.documentosPdf[0].marcadores).toEqual(documento.marcadores)
+    expect(copia.documentosPdf[0].anotaciones).toEqual(documento.anotaciones)
+
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf, async () => {
+      await db.fichas.clear(); await db.articulos.clear(); await db.papelera.clear(); await db.afirmaciones.clear()
+      await db.casos.clear(); await db.preguntas.clear(); await db.patologias.clear(); await db.sistemasPatologias.clear()
+      await db.estudiosArticulos.clear(); await db.conceptos.clear(); await db.preguntasEstudio.clear(); await db.objetivos.clear(); await db.documentosPdf.clear()
+    })
+    const foto=JSON.stringify({
+      fichas:[],articulos:[],papelera:[],afirmaciones:[],casos:[],preguntas:[],patologias:[],
+      sistemasPatologias:[],estudiosArticulos:[],conceptos:[],preguntasEstudio:[],objetivos:[],documentosPdf:[],
+    })
+    const resultado=await restaurar(copia,foto)
+    expect(resultado.documentosPdfNuevos).toBe(1)
+    expect((await db.documentosPdf.get('pdf-1'))?.titulo).toBe('Artículo guardado')
+  })
+
+  it('rechaza un PDF del ZIP cuya huella no coincide', async () => {
+    const bytes = new Blob(['%PDF-1.4\\nOriginal'], { type:'application/pdf' })
+    const documento = {
+      id:'pdf-hash', titulo:'PDF', nombreArchivo:'hash.pdf', mime:'application/pdf' as const,
+      tamano:bytes.size, contenido:bytes, marcadores:[], anotaciones:[],
+      creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
+    }
+    const {zip}=await crearPaqueteRespaldo({fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],documentosPdf:[documento]})
+    const archivos=unzipSync(zip)
+    archivos['documentos-pdf/0.pdf']=strToU8('%PDF-1.4\\nAlterado')
+    const alterado=new File([zipSync(archivos)],'pdf-alterado.zip')
+    await expect(leerCopia(alterado)).rejects.toThrow('Un documento PDF está dañado o no coincide con su huella.')
+  })
+
   it('conserva resumen y vínculos de preguntas en los artículos del respaldo v6', async () => {
     const articuloVinculado = { ...articulo({ id: 'articulo-vinculado' }), resumen: 'Resumen bibliográfico', preguntasRelacionadas: ['pregunta-1'] }
     const { zip, manifiesto } = await crearPaqueteRespaldo(
       { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(12)
+    expect(manifiesto.versionEsquema).toBe(13)
     const leido = await leerCopia(new File([zip], 'respaldo-v6.zip'))
     expect(leido.articulos?.[0].resumen).toBe('Resumen bibliográfico')
     expect(leido.articulos?.[0].preguntasRelacionadas).toEqual(['pregunta-1'])
@@ -530,7 +585,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(12) // incluye vínculos bibliográficos y objetivos
+    expect(manifiesto.versionEsquema).toBe(13) // incluye vínculos bibliográficos y objetivos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))
@@ -633,7 +688,7 @@ describe('restauración de versiones alternativas de casos', () => {
     const { zip, manifiesto } = await crearPaqueteRespaldo({
       fichas:[], articulos:[], papelera:[], afirmaciones:[], objetivos:[objetivo],
     })
-    expect(manifiesto.versionEsquema).toBe(12)
+    expect(manifiesto.versionEsquema).toBe(13)
     expect(manifiesto.conteos.objetivos).toBe(1)
     const copia = await leerCopia(new File([zip], 'objetivos.zip'))
     expect(copia.objetivos).toEqual([objetivo])

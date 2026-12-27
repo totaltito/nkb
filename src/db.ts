@@ -120,6 +120,23 @@ export type PreguntaEstudio = {
   modificada: string
 }
 
+export type MarcadorPdf = { id: string; pagina: number; etiqueta: string; creada: string }
+export type AnotacionPdf = { id: string; pagina: number; texto: string; creada: string; modificada: string }
+export type DocumentoPdf = {
+  id: string
+  titulo: string
+  nombreArchivo: string
+  mime: 'application/pdf'
+  tamano: number
+  contenido: Blob
+  articuloId?: string
+  marcadores: MarcadorPdf[]
+  anotaciones: AnotacionPdf[]
+  creada: string
+  modificada: string
+  versionRestaurada?: boolean
+}
+
 export type ObjetivoAprendizaje = {
   id: string
   titulo: string
@@ -178,6 +195,7 @@ export const db = new Dexie('nkb') as Dexie & {
   conceptos: Table<ConceptoEstudio, string>
   preguntasEstudio: Table<PreguntaEstudio, string>
   objetivos: Table<ObjetivoAprendizaje, string>
+  documentosPdf: Table<DocumentoPdf, string>
 }
 db.version(1).stores({ fichas: 'id, modificada' })
 db.version(2).stores({ articulos: 'id, modificada' })
@@ -234,4 +252,20 @@ db.version(9).stores({
   conceptos: 'id, nombre, modificada',
   preguntasEstudio: 'id, articuloId, estado, modificada',
   objetivos: 'id, estado, modificada',
+})
+
+db.version(10).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+  estudiosArticulos: 'id, articuloId, modificada',
+  conceptos: 'id, nombre, modificada',
+  preguntasEstudio: 'id, articuloId, estado, modificada',
+  objetivos: 'id, estado, modificada',
+  documentosPdf: 'id, titulo, articuloId, modificada',
 })
