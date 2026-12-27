@@ -32,6 +32,8 @@ describe('catálogo de modelos educativos reutilizables', () => {
     expect(obtenerFlujosFase(0, 'normal')).toEqual({ flujoMitral: false, flujoAortico: false, flujoRegurgitante: false })
     expect(obtenerFlujosFase(1, 'normal')).toEqual({ flujoMitral: true, flujoAortico: false, flujoRegurgitante: false })
     expect(obtenerFlujosFase(5, 'normal')).toEqual({ flujoMitral: false, flujoAortico: true, flujoRegurgitante: false })
+    expect(obtenerFlujosFase(4, 'normal')).toEqual({ flujoMitral: false, flujoAortico: false, flujoRegurgitante: false })
+    expect(obtenerFlujosFase(4, 'insuficiencia')).toEqual({ flujoMitral: false, flujoAortico: false, flujoRegurgitante: true })
     expect(obtenerFlujosFase(5, 'insuficiencia')).toEqual({ flujoMitral: false, flujoAortico: true, flujoRegurgitante: true })
     expect(obtenerFlujosFase(3, 'estenosis').flujoMitral).toBe(true)
   })
