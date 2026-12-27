@@ -24,7 +24,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
       const r = await exportar()
       setFoto(r.foto)
       setGuardada(false)
-      setAviso(`Copia con ${r.conteos.fichas} fichas y ${r.conteos.articulos} artículos: ${r.nombre}`)
+      setAviso(`Copia con ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
     } catch {
       setAviso('No se pudo crear la copia.')
     }
@@ -48,7 +48,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     try {
       const resultado = await restaurar(vista.copia, foto)
       limpiar()
-      setAviso(`Restauración completada. Fichas nuevas: ${resultado.fichasNuevas}; fichas ya existentes: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; artículos omitidos por conflicto: ${resultado.articulosEnConflicto}. Las versiones existentes del teléfono se conservaron.`)
+      setAviso(`Combinación completada. Fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
       alRestaurar()
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No se pudo restaurar.'
@@ -103,7 +103,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
               {' '}Vi la copia nueva en Descargas
             </label>
           )}
-          <p>La restauración solo añadirá registros nuevos. Nunca borrará ni sobrescribirá registros del teléfono. Las versiones en conflicto se omitirán temporalmente hasta implementar la papelera.</p>
+          <p>La combinación nunca borrará ni sobrescribirá registros del teléfono. Las versiones en conflicto se guardarán en Papelera para recuperarlas posteriormente.</p>
           <button style={campo} disabled={!foto || !guardada} onClick={alRestaurarCopia}>
             Combinar sin borrar
           </button>
