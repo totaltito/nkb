@@ -190,3 +190,31 @@ Antes de proponer o implementar cualquier función, responder: ¿facilita encont
 El inventario de recursos visuales existentes debe hacerse antes de cualquier eliminación. Clasificar cada elemento como conservar, optimizar, reemplazar o retirar según utilidad educativa, peso, licencia, fiabilidad y efecto en el rendimiento. No retirar recursos ni modificar la aplicación publicada sin revisión y autorización.
 
 Este criterio modifica la prioridad de la especificación: para los sistemas no cardiovasculares, los recursos visuales ligeros sustituyen la expectativa de construir modelos interactivos especializados. Las próximas tareas deben priorizar completar y validar funciones de estudio existentes, no añadir complejidad visual.
+
+
+
+## 12. Continuidad — estado CI y mejora de búsqueda (27-12-2026)
+
+### Estado verificado de Pull Requests
+- PR #59, documentación: abierto, en borrador, sin fusionar. HEAD: `2d4312c9085b48755bbb8b4b513e4caab980c6d8`. GitHub Actions push #630 y pull_request #631 terminaron correctamente.
+- PR #60, correcciones acotadas del modelo cardiovascular: abierto, en borrador, sin fusionar. HEAD: `7ad84fd3271ae22259f05ddd047140fc779f40cf`. GitHub Actions push #623 y pull_request #624 terminaron correctamente. Esto valida instalación, pruebas y compilación, no la revisión manual en Android, teclado o lector de pantalla.
+- PR #61, acceso directo desde el buscador: https://github.com/totaltito/nkb/pull/61. Rama `fix/buscador-acceso-directo`, HEAD `d9dd8c9dd027b0c1aeb6d8baf6d78f6d083b5022`. PR abierto, en borrador y sin fusionar. GitHub Actions push #637 terminó correctamente (`npm ci`, `npm test` y `npm run build`); pull_request #638 estaba en ejecución al registrar este checkpoint.
+- Ninguno de estos PR se ha fusionado ni desplegado. No se ha modificado `main`.
+
+### Mejora de experiencia de estudio detectada
+La auditoría de `src/BuscadorGlobal.tsx` detectó que el buscador obtenía IDs de los resultados, pero al seleccionarlos solo navegaba a la sección general. Por ejemplo, un resultado de artículo abría Biblioteca sin seleccionar el artículo.
+PR #61 transmite el tipo e ID del resultado y abre directamente:
+- Artículos: selecciona el artículo en Biblioteca científica.
+- Patologías: selecciona la patología y muestra su sistema correspondiente.
+Los demás tipos de resultado conservan por ahora su navegación anterior; no se afirma que el acceso directo esté resuelto para todos los tipos.
+
+### Inventario inicial de recursos visuales
+Se revisó el árbol completo de archivos versionados de `main` en el SHA `602a12f54defc581c0fb666b402573c93046e42a`. No se encontraron archivos de imagen, GIF, vídeo ni una carpeta estática de medios. El modelo cardiovascular dibuja su esquema mediante SVG dentro del componente. Este inventario cubre archivos versionados; no certifica todos los recursos remotos que pudieran enlazarse desde contenido o documentación.
+No hay archivos estáticos de imagen/GIF identificados que deban retirarse. No crear infraestructura visual nueva ni eliminar el SVG didáctico existente sin una evaluación educativa.
+
+### Próximos pasos
+1. Confirmar el resultado final de GitHub Actions #638 y revisar los jobs.
+2. Validar manualmente PR #61: abrir resultados de artículos y patologías desde otra sección y desde la misma sección; comprobar que se selecciona el elemento correcto y que la navegación habitual no se rompe.
+3. Mantener PR #59, #60 y #61 en borrador hasta revisión y autorización expresa. No fusionar ni desplegar.
+4. Continuar la auditoría de experiencia priorizando que la búsqueda, la lectura, las relaciones, la autoevaluación y la continuidad permitan estudiar con menos pasos. Ampliar el acceso directo a otros tipos de resultados solo si la implementación mantiene un alcance pequeño y verificable.
+5. No añadir simuladores ni infraestructura de imágenes/GIF por defecto. Cada mejora debe justificar cómo facilita encontrar, comprender, relacionar, aprender o retomar el estudio.
