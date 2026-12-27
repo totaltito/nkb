@@ -32,7 +32,7 @@ const esquemaArticulo = z.object({
   areas: z.array(z.enum(['fisiologia','fisiopatologia','manifestaciones','diagnostico','tratamiento','farmacologia','enfermeria'])).optional(),
   intenciones: z.array(z.enum(['fundamentos','mecanismo','reciente','comparar','guias','estudios','casos'])).optional(),
   evaluacion: esquemaEvaluacion.optional(),
-  historialCientifico: z.array(z.object({ id:z.string(), campo:z.enum(['titulo','autores','anio','revista','doi','pmid','url','resumen']), anterior:z.string(), nuevo:z.string(), fuente:z.string(), fecha:z.string(), estado:z.enum(['pendiente','aplicado','descartado']) })).optional(),
+  historialCientifico: z.array(z.object({ id:z.string(), campo:z.enum(['titulo','autores','anio','revista','doi','pmid','url','resumen']), anterior:z.string(), nuevo:z.string(), fuente:z.string(), urlFuente:z.string().optional(), fecha:z.string(), estado:z.enum(['pendiente','aplicado','descartado']) })).optional(),
 })
 const esquemaCaso = z.object({
   id: z.string().min(1), titulo: z.string(), contexto: z.string(), objetivo: z.string(),
