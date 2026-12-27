@@ -251,3 +251,12 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .model-disclaimer{margin:0}
 @media(max-width:420px){.cardiac-model{padding:.7rem;gap:.75rem}.cardiac-model-heading{flex-direction:column}.model-mode{grid-template-columns:1fr}.phase-dot small{font-size:.52rem}.model-controls{grid-template-columns:1fr 1.1fr 1fr}.phase-facts{grid-template-columns:1fr}.diagram-caption{font-size:.6rem}}
 @media(prefers-reduced-motion:reduce){.diagram-flow{animation:none}}
+
+.blood-route{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.blood-route button{display:flex;align-items:center;gap:.55rem;min-height:44px;padding:.55rem;border:1px solid var(--line);border-radius:.65rem;background:var(--surface);color:var(--text);text-align:left}
+.blood-route button.selected{border-color:var(--primary);background:var(--surface-soft);color:var(--primary)}
+.blood-route button span{display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:50%;background:var(--surface-soft);font-size:.72rem;font-weight:750}
+.blood-route button strong{font-size:.76rem}
+.route-explanation{padding:.7rem;border-radius:.65rem;background:var(--surface);border:1px solid var(--line)}
+.route-explanation p{margin:.3rem 0 0;font-size:.8rem;line-height:1.5}
+@media(max-width:420px){.blood-route{grid-template-columns:1fr}}
