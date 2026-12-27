@@ -126,13 +126,14 @@ describe('resultados de SciELO', () => {
     const xml = `<?xml version="1.0"?><rss version="2.0"><channel><item>
       <title><![CDATA[Cuidados de enfermería &amp; salud]]></title>
       <link>https://www.scielo.cl/scielo.php?script=sci_arttext&amp;pid=S0034-98872024000100001</link>
-      <description>Estudio sobre cuidados.</description><dc:creator>García A</dc:creator>
+      <description><![CDATA[<p>Estudio sobre cuidados &amp; salud.</p>]]></description><dc:creator>García A</dc:creator>
       <dc:date>2024-04-10</dc:date><dc:source>Revista Médica de Chile</dc:source>
     </item></channel></rss>`
     const [articulo] = normalizarResultadosScielo(xml)
     expect(articulo).toMatchObject({
       titulo: 'Cuidados de enfermería & salud', autores: 'García A', anio: '2024',
       revista: 'Revista Médica de Chile', url: 'https://www.scielo.cl/scielo.php?script=sci_arttext&pid=S0034-98872024000100001',
+      resumen: 'Estudio sobre cuidados & salud.',
       fuente: 'SciELO', accesoAbierto: true,
     })
   })
