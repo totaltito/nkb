@@ -186,7 +186,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(12)
+    expect(manifiesto.versionEsquema).toBe(13)
     const leido = await leerCopia(new File([zip], 'respaldo-v6.zip'))
     expect(leido.articulos?.[0].resumen).toBe('Resumen bibliográfico')
     expect(leido.articulos?.[0].preguntasRelacionadas).toEqual(['pregunta-1'])
@@ -579,7 +579,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(12) // incluye vínculos bibliográficos y objetivos
+    expect(manifiesto.versionEsquema).toBe(13) // incluye vínculos bibliográficos y objetivos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))
@@ -682,7 +682,7 @@ describe('restauración de versiones alternativas de casos', () => {
     const { zip, manifiesto } = await crearPaqueteRespaldo({
       fichas:[], articulos:[], papelera:[], afirmaciones:[], objetivos:[objetivo],
     })
-    expect(manifiesto.versionEsquema).toBe(12)
+    expect(manifiesto.versionEsquema).toBe(13)
     expect(manifiesto.conteos.objetivos).toBe(1)
     const copia = await leerCopia(new File([zip], 'objetivos.zip'))
     expect(copia.objetivos).toEqual([objetivo])
