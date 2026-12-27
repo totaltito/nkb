@@ -192,7 +192,7 @@ jobs:
             });
             if (!registro?.active) throw new Error('No se activó el service worker.');
             await page.reload({ waitUntil: 'networkidle' });
-            await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), { timeout: 15000 });
+            await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
             await context.setOffline(true);
             const offline = await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
             const contenido = await page.locator('body').innerText();
