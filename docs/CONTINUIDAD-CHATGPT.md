@@ -400,3 +400,27 @@ Priorizar pruebas manuales de los flujos de estudio ya implementados (buscador, 
 2. Si CI está verde, revisar el parser RSS frente a la respuesta real de SciELO y documentar con precisión cualquier limitación de CORS/conectividad.
 3. Actualizar el cuerpo del PR con los resultados confirmados y pendientes reales.
 4. Mantener todos los PR abiertos hasta que el usuario autorice expresamente su fusión.
+
+
+## 20. Revisión de integración y CI actualizado (27-12-2026)
+
+### CI confirmado
+- PR #59 HEAD `e4f77e8cfd30dcd33fb0c998ee436c972e905949`: push #738 (run id `52177875003`) y pull_request #739 (run id `52177882316`) completados con conclusión `success`.
+- PR #64 HEAD `0283d2ceb3b50ccfe1c34e0bb97f0166cddb2e7e`: push #736 (run id `52177823857`) y pull_request #737 (run id `52177830596`) completados con conclusión `success`.
+- Los HEAD de PR #60–#63 continúan siendo los registrados en las secciones anteriores; sus ejecuciones CI conocidas finalizaron correctamente.
+- Consulta actual de GitHub: PR #59–#64 abiertos, en borrador, no fusionados y con `mergeable=true`. No se ha modificado `main` ni se ha desplegado.
+
+### Revisión estática de cambios
+- PR #60: las seis fases del ciclo y las condiciones de flujo mitral/aórtico/regurgitante son coherentes con el modelo didáctico descrito. Se mantiene la limitación explícita de que es una representación cualitativa, no un cálculo hemodinámico.
+- PR #61: se revisó el paso de resultados de búsqueda a Biblioteca/Patologías y la apertura del artículo en modo estudio. La tarjeta de retomar utiliza registros locales `EstudioArticulo` y valida que el artículo todavía exista. Falta comprobar el recorrido real de navegación y recuperación de posición en navegador.
+- PR #62: se verificó que el identificador `cardiovascular-1` corresponde a la primera patología del catálogo cardiovascular (estenosis mitral). El paquete de demostración usa identificadores reservados y la retirada elimina esos registros y relaciones identificadas; no elimina la patología base ni registros personales. Falta comprobar la operación completa en la interfaz y la persistencia tras recargar.
+- PR #63: el componente de visibilidad mantiene el valor controlado y no modifica el cifrado ni el almacenamiento. Falta comprobar visualización, foco, teclado y lector de pantalla en los distintos campos.
+- PR #64: la revisión estática confirma normalización de RSS, extracción de CDATA antes de retirar HTML, procedencia múltiple al deduplicar y conservación de resultados de otras fuentes si SciELO falla. Las pruebas automatizadas no demuestran que el endpoint remoto responda desde el navegador ni que CORS permita la consulta.
+
+### Límites y siguiente trabajo
+1. La integración real de SciELO sigue sin confirmación: las consultas web al endpoint no fueron accesibles y eso no permite concluir que el servicio esté caído ni que CORS falle. No presentar la búsqueda remota como validada.
+2. Mantener como pendientes las pruebas manuales esenciales de PR #61–#63 y el flujo de datos demo de PR #62. No pedir al usuario que las realice todavía si pueden seguir avanzándose revisiones automatizadas o correcciones autónomas.
+3. Continuar con una auditoría cruzada de los flujos de estudio y del estado general de la aplicación; corregir solo defectos reproducibles o riesgos concretos.
+4. Preparar una propuesta de cierre de PR cuando la revisión técnica esté completa. No cambiar el estado de borrador, fusionar ni desplegar sin autorización expresa.
+
+**Criterio de cierre:** completar el recorrido encontrar → comprender → consultar evidencia → estudiar → relacionar → practicar → guardar progreso → retomar. No añadir módulos avanzados que no sean necesarios para ese recorrido.
