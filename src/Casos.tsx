@@ -175,10 +175,6 @@ export default function Casos() {
     } finally { setBuscandoLiteratura(false) }
   }
 
-  async function buscarParaPregunta(pregunta: PreguntaCaso) {
-    await buscarTexto(pregunta.texto, pregunta.categoria, pregunta.etapa ?? 1, pregunta)
-  }
-
   async function guardarResultado(resultado: ResultadoLiteratura) {
     if (!preguntaBusqueda) return
     try {
