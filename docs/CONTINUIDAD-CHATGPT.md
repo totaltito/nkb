@@ -633,3 +633,26 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 - La integración funcional y el recorrido Chromium continúan pasando, pero #68 no debe considerarse libre de riesgo de cadena de suministro. Antes de fusionar, decidir si probar vite-plugin-pwa 1.1.0, un override compatible de glob/minimatch o aceptar explícitamente el riesgo moderado de build-time.
 - No ejecutar npm audit fix, --force ni --legacy-peer-deps de forma automática. Mantener el bloqueo #66 independiente (React 19 / react-dom 18).
 - Evidencia: PR temporal #69, ejecución push #800 (run id 52182481765) y pull_request #801 (run id 52182486406), ambos success; los informes de auditoría están en los logs del job de integración.
+
+## 30. Verificación posterior de continuidad y alternativa PWA (27-12-2026)
+
+### Estado actualizado de CI
+- El HEAD actual de PR #59 es `f1a593742c4a94a513f54216c648eb736d6d9ac0`.
+- En ese SHA, GitHub Actions terminó correctamente: push #802 (run id `52182650760`) y pull_request #803 (run id `52182655037`).
+- La sección 29 quedó validada por ambos flujos; no hay CI pendiente para el HEAD actual de PR #59.
+- El PR #59 sigue abierto en borrador y no fusionado.
+
+### Evaluación temporal de vite-plugin-pwa 1.1.0
+- En la rama temporal de QA #69 se probó sustituir únicamente en el runner `vite-plugin-pwa 2.0.0` por `1.1.0`; no se modificaron package.json, package-lock.json ni ramas de producto.
+- La variante 1.1.0 instaló dependencias, ejecutó pruebas y compilación, generó el service worker (7 entradas de precache) y superó el smoke test Chromium.
+- El smoke test confirmó service worker activo, recarga offline HTTP 200, pantalla de desbloqueo disponible, desbloqueo de la biblioteca local, contenido visible y cero errores JavaScript.
+- La auditoría del árbol completo con 1.1.0 reportó 3 vulnerabilidades moderadas (glob, minimatch y workbox-build), 0 altas/críticas. `npm audit --omit=dev` reportó 0 vulnerabilidades en producción.
+- La variante 1.1.0 elimina del informe el hallazgo atribuido directamente a vite-plugin-pwa 2.0.0, pero **no corrige todos los hallazgos**. La prueba es evidencia de compatibilidad en el runner, no una recomendación automática de downgrade ni una aprobación de seguridad.
+- Antes de modificar PR #68 se debe identificar una resolución segura y compatible de glob/minimatch/Workbox, o decidir explícitamente si se acepta el riesgo moderado de build-time. No ejecutar `npm audit fix`, overrides ni downgrades sin validar lockfile, build, tests y PWA offline.
+
+### Estado de PRs y límites
+- PR #59–#68 permanecen abiertos y sin fusionar; PR #69 permanece abierto en borrador como QA temporal y **no debe fusionarse**.
+- PR #66 sigue fallando por el desacople React 19 / react-dom 18 y permanece excluido de la integración.
+- PR #69, HEAD `b455b0e880e482d68f50da19c8e6ec32ecffab6f`, tiene push #804 (run id `52182718572`) y pull_request #805 (run id `52182724065`) en success. Ambos incluyen la prueba temporal 1.1.0.
+- La respuesta 403 Bunny Shield de SciELO sigue siendo no concluyente; no se ha introducido proxy ni cambiado el endpoint.
+- No se ha fusionado ningún PR, modificado `main` ni desplegado.
