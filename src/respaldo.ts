@@ -385,6 +385,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
         const dois = new Set(articulosActuales.map((a) => normalizarDoi(a.doi)).filter(Boolean))
         const pmids = new Set(articulosActuales.map((a) => a.pmid.trim()).filter(Boolean))
         const aceptados: Articulo[] = []
+        const mapaArticulos = new Map<string, string>()
         for (const a of copia.articulos) {
           const doi = normalizarDoi(a.doi)
           const pmid = a.pmid.trim()
@@ -392,7 +393,14 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
           if (ids.has(a.id)) motivo = 'conflicto-id'
           else if (doi && dois.has(doi)) motivo = 'conflicto-doi'
           else if (pmid && pmids.has(pmid)) motivo = 'conflicto-pmid'
-          if (motivo) { archivosNuevos.push(archivar('articulo', a, motivo)); articulosEnConflicto++; continue }
+          if (motivo) {
+            const relacionado = motivo === 'conflicto-doi' && doi ? articulosActuales.find(x=>normalizarDoi(x.doi)===doi)
+              : motivo === 'conflicto-pmid' && pmid ? articulosActuales.find(x=>x.pmid.trim()===pmid)
+              : articulosActuales.find(x=>x.id===a.id)
+            mapaArticulos.set(a.id, relacionado?.id ?? a.id)
+            archivosNuevos.push(archivar('articulo', a, motivo)); articulosEnConflicto++; continue
+          }
+          mapaArticulos.set(a.id, a.id)
           aceptados.push(a); ids.add(a.id)
           if (doi) dois.add(doi)
           if (pmid) pmids.add(pmid)
@@ -520,7 +528,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       const bitacoraNuevas: EntradaBitacora[] = []
       let bitacoraEnConflicto = 0
       for (const entrada of copia.bitacora ?? []) {
-        const candidata = { ...entrada, casoId: entrada.casoId ? (mapaCasos.get(entrada.casoId) ?? entrada.casoId) : undefined }
+        const candidata = { ...entrada, articuloId: entrada.articuloId ? (mapaArticulos.get(entrada.articuloId) ?? entrada.articuloId) : undefined, casoId: entrada.casoId ? (mapaCasos.get(entrada.casoId) ?? entrada.casoId) : undefined }
         const existente = bitacoraActual.get(candidata.id)
         if (!existente) bitacoraNuevas.push(candidata)
         else if (JSON.stringify(existente) !== JSON.stringify(candidata)) {
