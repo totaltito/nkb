@@ -198,6 +198,25 @@ describe('leer copia de seguridad', () => {
     expect(copia.preguntasEstudio?.[0].opciones).toHaveLength(2)
   })
 
+  it('cifra y descifra una copia con contraseña sin guardarla en el archivo', async () => {
+    const original = new Uint8Array([78,75,66,1,2,3,4,5])
+    const protegida = await cifrarRespaldo(original,'clave-segura-123')
+    expect(protegida.slice(0,8)).toEqual(new TextEncoder().encode('NKBENC01'))
+    expect(await descifrarRespaldo(protegida,'clave-segura-123')).toEqual(original)
+    await expect(descifrarRespaldo(protegida,'clave-incorrecta')).rejects.toThrow('Contraseña incorrecta')
+    await expect(descifrarRespaldo(protegida)).rejects.toThrow('Introduce su contraseña')
+    await expect(cifrarRespaldo(original,'corta')).rejects.toThrow('al menos 8 caracteres')
+  })
+
+  it('abre una copia ZIP cifrada solo con la contraseña correcta', async () => {
+    const {zip}=await crearPaqueteRespaldo({fichas:[],articulos:[],papelera:[],afirmaciones:[]})
+    const protegida=await cifrarRespaldo(zip,'mi-clave-de-respaldo')
+    const archivo=new File([protegida],'nkb.nkb.enc')
+    await expect(leerCopia(archivo,'otra-clave')).rejects.toThrow('Contraseña incorrecta')
+    const copia=await leerCopia(archivo,'mi-clave-de-respaldo')
+    expect(copia.fichas).toEqual([])
+  })
+
   it('rechaza un PDF del ZIP cuya huella no coincide', async () => {
     const bytes = new Blob(['%PDF-1.4\\nOriginal'], { type:'application/pdf' })
     const documento = {
