@@ -34,7 +34,7 @@ const estructuras = [
   { id: 'pulmones', nombre: 'Circulación pulmonar', detalle: 'La sangre oxigenada retorna desde los pulmones a la aurícula izquierda por las venas pulmonares. Las alteraciones de la válvula mitral pueden elevar la presión auricular y repercutir sobre la circulación pulmonar.' },
 ]
 
-const recorrido = [
+export const RECORRIDO_SANGUINEO = [
   { nombre: 'Venas cavas', detalle: 'El retorno venoso de los tejidos llega a la aurícula derecha.' },
   { nombre: 'Aurícula derecha', detalle: 'La sangre pasa a través de la válvula tricúspide hacia el ventrículo derecho.' },
   { nombre: 'Ventrículo derecho', detalle: 'La contracción impulsa la sangre a través de la válvula pulmonar.' },
@@ -138,10 +138,10 @@ export default function ModeloCardiovascular() {
       <h4>Recorrido completo de la sangre</h4>
       <p>Sigue el trayecto por las cavidades derechas, los pulmones, las cavidades izquierdas y los tejidos.</p>
       <div className="blood-route" aria-label="Recorrido de la sangre">
-        {recorrido.map((paso, i) => <button key={paso.nombre} className={pasoRecorrido === i ? "selected" : ""} onClick={() => setPasoRecorrido(i)} aria-pressed={pasoRecorrido === i}><span>{i + 1}</span><strong>{paso.nombre}</strong></button>)}
+        {RECORRIDO_SANGUINEO.map((paso, i) => <button key={paso.nombre} className={pasoRecorrido === i ? "selected" : ""} onClick={() => setPasoRecorrido(i)} aria-pressed={pasoRecorrido === i}><span>{i + 1}</span><strong>{paso.nombre}</strong></button>)}
       </div>
-      <div className="route-explanation" aria-live="polite"><strong>{recorrido[pasoRecorrido].nombre}</strong><p>{recorrido[pasoRecorrido].detalle}</p></div>
-      <div className="model-controls"><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + recorrido.length - 1) % recorrido.length)}>← Anterior</button><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + 1) % recorrido.length)}>Siguiente →</button></div>
+      <div className="route-explanation" aria-live="polite"><strong>{RECORRIDO_SANGUINEO[pasoRecorrido].nombre}</strong><p>{recorrido[pasoRecorrido].detalle}</p></div>
+      <div className="model-controls"><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + RECORRIDO_SANGUINEO.length - 1) % recorrido.length)}>← Anterior</button><button className="button button-secondary" onClick={() => setPasoRecorrido(v => (v + 1) % recorrido.length)}>Siguiente →</button></div>
     </div>
     <div className="structure-explorer">
       <h4>Explorar estructuras</h4>
