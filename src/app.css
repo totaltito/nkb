@@ -494,3 +494,12 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .change-comparison{display:grid;gap:4px;margin:10px 0;padding:10px;border-radius:10px;background:var(--surface-soft)}
 .change-comparison small{font-weight:700;color:var(--muted)}
 .change-comparison p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+
+
+.clinical-sources{margin:22px 0;padding:16px;border:1px solid var(--line);border-radius:14px}
+.clinical-sources h3{margin:4px 0 8px}
+.clinical-sources>label{display:block;margin:12px 0}
+.clinical-source-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px;margin:14px 0}
+.clinical-source-list a{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--text);background:var(--surface)}
+.clinical-source-list a span{font-size:12px;color:var(--muted)}
+.search-focus-label{display:block;max-width:460px;margin:0 0 14px}
