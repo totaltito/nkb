@@ -70,7 +70,7 @@ export type PreguntaCaso = {
 }
 
 export type NivelDesarrollo = 'basico' | 'en-estudio' | 'desarrollado'
-export type TipoRelacionPatologia = 'patologia' | 'caso' | 'articulo' | 'concepto'
+export type TipoRelacionPatologia = 'patologia' | 'caso' | 'articulo' | 'concepto' | 'modelo'
 export type RelacionPatologia = {
   id: string
   tipo: TipoRelacionPatologia
