@@ -212,6 +212,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
       <button className={pestana==='sintesis'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('sintesis')}>Síntesis NKB</button>
       <button className={pestana==='apuntes'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('apuntes')}>Mis apuntes</button>
       <button className={pestana==='asistente'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('asistente')}>Asistente IA manual</button>
+      <button className={pestana==='traduccion'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('traduccion')}>Traducción</button>
     </div>
     {pestana==='fuente' && <div className="study-source"><p className="intro-warning">Contenido bibliográfico disponible en NKB. No equivale al texto completo del artículo.</p><h4>{contenidoActual.nombre}</h4><p>{contenidoActual.contenido}</p>{articulo.doi && <p>DOI: <a href={articulo.url || 'https://doi.org/'+articulo.doi.replace(/^https?:\/\/doi\.org\//,'')} target="_blank" rel="noreferrer">{articulo.doi}</a></p>}</div>}
     {pestana==='sintesis' && <label className="study-writing">Síntesis de conocimiento NKB<textarea rows={7} value={sintesis} onChange={e=>setSintesis(e.target.value)} placeholder="Escribe una síntesis propia basada en la fuente. Añade referencias y distingue lo que la fuente afirma de tu interpretación." /></label>}
