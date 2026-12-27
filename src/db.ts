@@ -45,6 +45,7 @@ export type PreguntaCaso = {
   texto: string
   categoria: CategoriaPregunta
   estado: EstadoPregunta
+  etapa?: number
   versionRestaurada?: boolean
   creada: string
   modificada: string
