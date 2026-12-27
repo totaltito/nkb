@@ -66,9 +66,9 @@ function inferirTipo(texto: string): string {
 function clasificar(r: Base, gs: Grupo[], contextoCaso: string): ResultadoLiteratura {
   const t = `${r.titulo} ${r.resumen}`.toLowerCase()
   const n = gs.filter(g => g.terminos.some(x => t.includes(x.toLowerCase()))).length
-  const palabrasCaso = [...new Set(contextoCaso.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').split(/[^a-z0-9]+/).filter(x => x.length > 4 && !stop.has(x)))];
-  const coincidenciasCaso = palabrasCaso.filter(x => t.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').includes(x)).length;
-  const relevanciaCaso: ResultadoLiteratura['relevanciaCaso'] = coincidenciasCaso >= 3 ? 'alta' : coincidenciasCaso > 0 ? 'moderada' : 'por revisar';
+  const terminosCaso = gruposDe(contextoCaso).flatMap(g => g.terminos);
+  const coincidenciasCaso = terminosCaso.filter(x => t.includes(x.toLowerCase())).length;
+  const relevanciaCaso: ResultadoLiteratura['relevanciaCaso'] = coincidenciasCaso >= 2 ? 'alta' : coincidenciasCaso > 0 ? 'moderada' : 'por revisar';
   return { ...r, tipoEstudio: inferirTipo(t), relevanciaPregunta: n >= Math.max(2, gs.length - 1) ? 'directa' : n ? 'parcial' : 'por revisar', relevanciaCaso, notaClasificacion: 'Evaluación automática preliminar basada en título y resumen disponible. Calidad metodológica pendiente de revisión humana.' }
 }
 type Epmc = { id?: string; source?: string; title?: string; authorString?: string; firstPublicationDate?: string; journalTitle?: string; doi?: string; pmid?: string; abstractText?: string; isOpenAccess?: string; fullTextUrlList?: { fullTextUrl?: { url?: string }[] } }
