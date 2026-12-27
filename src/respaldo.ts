@@ -202,7 +202,7 @@ export async function leerCopia(archivo: File) {
     (manifiesto.versionEsquema >= 10 && (estudiosArticulos.length !== (manifiesto.conteos.estudiosArticulos ?? -1) || conceptos.length !== (manifiesto.conteos.conceptos ?? -1) || preguntasEstudio.length !== (manifiesto.conteos.preguntasEstudio ?? -1))) ||
     !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera) ||
     !sinRepetir(afirmaciones) || !sinRepetir(casos) || !sinRepetir(preguntas) || !sinRepetir(patologias) || !sinRepetir(sistemasPatologias) || !sinRepetir(estudiosArticulos) || !sinRepetir(conceptos) || !sinRepetir(preguntasEstudio) ||
-    preguntas.some((p) => !casos.some((c) => c.id === p.casoId)),
+    preguntas.some((p) => !casos.some((c) => c.id === p.casoId)) ||
     (manifiesto.versionEsquema >= 10 && (
       estudiosArticulos.some(e => !idsArticulos.has(e.articuloId)) ||
       conceptos.some(c => c.articuloIds.some(id => !idsArticulos.has(id)) || c.ubicaciones.some(u => !idsArticulos.has(u.articuloId))) ||
