@@ -38,7 +38,7 @@ export default function NovedadesCientificas() {
         titulo:novedad.titulo,autores:novedad.autores,anio:novedad.anio,revista:novedad.revista,
         doi:novedad.doi,pmid:novedad.pmid,url:novedad.url,resumen:novedad.resumen,
       }
-      const detectados=detectarCambiosArticulo(articulo,nuevos,novedad.fuente,ahora)
+      const detectados=detectarCambiosArticulo(articulo,nuevos,novedad.fuente,ahora,novedad.url)
       if(!detectados.length)continue
       const actualizado:Articulo={...articulo,historialCientifico:[...(articulo.historialCientifico??[]),...detectados],modificada:ahora}
       await db.articulos.put(actualizado)
@@ -142,6 +142,7 @@ export default function NovedadesCientificas() {
       <p className="updates-caption">NKB detectó diferencias entre los metadatos guardados y los recuperados de las fuentes. No se aplican automáticamente.</p>
       {cambios.filter(c=>c.estado==='pendiente').map(c=><article className="update-entry" key={c.articuloId+'-'+c.id}>
         <small>{c.fecha.slice(0,10)} · {c.fuente} · {etiquetasCamposCambio[c.campo]}</small>
+        {c.urlFuente&&<a href={c.urlFuente} target="_blank" rel="noreferrer">Abrir registro de la fuente</a>}
         <strong>{c.tituloArticulo}</strong>
         <details><summary>Comparar dato anterior y nuevo</summary>
           <div className="change-comparison"><small>Guardado en NKB</small><p>{c.anterior||'Sin dato'}</p><small>Encontrado en la fuente</small><p>{c.nuevo}</p></div>
@@ -153,6 +154,7 @@ export default function NovedadesCientificas() {
       <summary>Historial de cambios revisados ({cambios.filter(c=>c.estado!=='pendiente').length})</summary>
       {cambios.filter(c=>c.estado!=='pendiente').map(c=><article className="update-entry" key={c.articuloId+'-'+c.id}>
         <small>{c.fecha.slice(0,10)} · {c.fuente} · {etiquetasCamposCambio[c.campo]} · {c.estado==='aplicado'?'Aplicado':'Descartado'}</small>
+        {c.urlFuente&&<a href={c.urlFuente} target="_blank" rel="noreferrer">Abrir registro de la fuente</a>}
         <strong>{c.tituloArticulo}</strong><p>{c.anterior||'Sin dato'} → {c.nuevo}</p>
       </article>)}
     </details>}
