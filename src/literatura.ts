@@ -52,7 +52,7 @@ export function generarEstrategiaBusqueda(pregunta: string, categoria = 'general
   const foco = focosPorCategoria[categoria] ?? focosPorCategoria.general
   const pmFoco = foco.terminos.length ? ' AND (' + [...(foco.mesh ?? []).map(m => '"' + m + '"[Mesh]'), ...foco.terminos.map(t => '"' + safe(t) + '"[tiab]')].join(' OR ') + ')' : ''
   const epFoco = foco.terminos.length ? ' AND TITLE_ABS:(' + foco.terminos.map(t => '"' + safe(t) + '"').join(' OR ') + ')' : ''
-  const solicitudCasos = /case report|case series|reporte de caso|serie de casos/i.test(p)
+  const solicitudCasos = /case report|case series|reportes? de casos?|series? de casos?/i.test(p)
   const excluirPubmed = !incluirCasos && !solicitudCasos ? ' NOT (Case Reports[pt] OR "case report"[ti] OR "case series"[ti])' : ''
   const excluirEpmc = !incluirCasos && !solicitudCasos ? ' NOT (PUB_TYPE:"case report" OR TITLE:"case report" OR TITLE:"case series")' : ''
   return {
@@ -173,7 +173,7 @@ export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10,
     try { const registros = await t.fn(); return { nombre: t.nombre, registros, estado: registros.length ? 'completada' as const : 'sin-resultados' as const, detalle: `${registros.length} registro(s)` } }
     catch (e) { return { nombre: t.nombre, registros: [] as Base[], estado: 'error' as const, detalle: e instanceof Error ? e.message : 'Error desconocido' } }
   }))
-  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso,incluirCasos || /case report|case series|reporte de caso|serie de casos/i.test(pregunta)), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle})) }
+  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso,incluirCasos || /case report|case series|reportes? de casos?|series? de casos?/i.test(pregunta)), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle})) }
 }
 export async function buscarLiteratura(pregunta: string, limite = 10): Promise<ResultadoLiteratura[]> {
   return (await buscarLiteraturaMultifuente(pregunta,limite)).resultados
