@@ -90,7 +90,7 @@ async function actual() {
 export async function crearPaqueteRespaldo(
   todo: {
     fichas: Ficha[]; articulos: Articulo[]; papelera: RegistroPapelera[];
-    afirmaciones: Afirmacion[]; casos?: Caso[]; preguntas?: PreguntaCaso[];
+    afirmaciones: Afirmacion[]; casos?: Caso[]; preguntas?: PreguntaCaso[];\n    patologias?: Patologia[]; sistemasPatologias?: SistemaPatologias[];
   },
   fecha = new Date().toISOString(),
 ) {
