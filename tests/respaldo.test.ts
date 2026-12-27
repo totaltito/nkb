@@ -505,7 +505,7 @@ describe('respaldo de casos y preguntas', () => {
   }
   const pregunta: PreguntaCaso = {
     id: 'pregunta-mitral', casoId: caso.id,
-    texto: '¿Cómo afecta la estenosis mitral al llenado ventricular?',
+    texto: '¿Cómo afecta la estenosis mitral al llenado ventricular?', etapa: 2,
     categoria: 'fisiopatologia', estado: 'abierta',
     creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z',
   }
