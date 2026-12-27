@@ -56,12 +56,12 @@ const esquemaPapelera = z.object({
 const esquemaPatologia = z.object({ id:z.string().min(1), nombre:z.string(), sistemaId:z.string(), descripcion:z.string(), nivelDesarrollo:z.enum(['basico','en-estudio','desarrollado']), relaciones:z.array(z.object({ id:z.string(), tipo:z.enum(['patologia','caso','articulo','concepto','modelo']), destinoId:z.string(), etiqueta:z.string(), origen:z.enum(['manual','sugerida']), verificacion:z.enum(['respaldada','pendiente']) })), creada:z.string(), modificada:z.string() })
 const esquemaSistemaPatologias = z.object({ id:z.string(), nombre:z.string(), orden:z.number().int() })
 const esquemaObjetivo = z.object({ id:z.string(), titulo:z.string(), descripcion:z.string(), estado:z.enum(['activo','pausado','completado']), relaciones:z.array(z.object({ tipo:z.enum(['patologia','caso','articulo','sistema']), destinoId:z.string(), etiqueta:z.string() })), creada:z.string(), modificada:z.string(), versionRestaurada:z.boolean().optional() })
-const esquemaDocumentoPdf = z.object({ id:z.string(), titulo:z.string(), nombreArchivo:z.string(), mime:z.literal('application/pdf'), tamano:z.number().int().nonnegative(), articuloId:z.string().optional(), marcadores:z.array(z.object({id:z.string(),pagina:z.number().int().positive(),etiqueta:z.string(),creada:z.string()})), anotaciones:z.array(z.object({id:z.string(),pagina:z.number().int().positive(),texto:z.string(),creada:z.string(),modificada:z.string()})), creada:z.string(), modificada:z.string(), versionRestaurada:z.boolean().optional(), archivo:z.string().regex(/^documentos-pdf\/\d+\.pdf$/) })
+const esquemaDocumentoPdf = z.object({ id:z.string(), titulo:z.string(), nombreArchivo:z.string(), mime:z.literal('application/pdf'), tamano:z.number().int().nonnegative(), articuloId:z.string().optional(), marcadores:z.array(z.object({id:z.string(),pagina:z.number().int().positive(),etiqueta:z.string(),creada:z.string()})), anotaciones:z.array(z.object({id:z.string(),pagina:z.number().int().positive(),texto:z.string(),fragmento:z.string().optional(),creada:z.string(),modificada:z.string()})), creada:z.string(), modificada:z.string(), versionRestaurada:z.boolean().optional(), archivo:z.string().regex(/^documentos-pdf\/\d+\.pdf$/) })
 
 const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
-  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14), z.literal(15)]),
+  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14), z.literal(15), z.literal(16)]),
   fecha: z.string(),
   conteos: z.object({
     fichas: z.number(),
@@ -174,7 +174,7 @@ export async function crearPaqueteRespaldo(
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 15,
+    versionEsquema: 16,
     fecha,
     conteos: {
       fichas: todo.fichas.length, articulos: todo.articulos.length,

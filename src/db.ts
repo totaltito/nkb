@@ -154,7 +154,7 @@ export type PreguntaEstudio = {
 }
 
 export type MarcadorPdf = { id: string; pagina: number; etiqueta: string; creada: string }
-export type AnotacionPdf = { id: string; pagina: number; texto: string; creada: string; modificada: string }
+export type AnotacionPdf = { id: string; pagina: number; texto: string; fragmento?: string; creada: string; modificada: string }
 export type DocumentoPdf = {
   id: string
   titulo: string
