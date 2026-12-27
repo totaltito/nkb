@@ -132,7 +132,7 @@ describe('cifrado local de NKB', () => {
       throw new Error('Clave incorrecta: no se borran datos.')
     })
     protegida.version(1).stores(esquema)
-    protegida.version(2).stores({}).upgrade(async (tx) => {
+    protegida.version(2).stores(esquema).upgrade(async (tx) => {
       const documentos = await tx.table('documentosPdf').toArray()
       for (const documento of documentos) {
         if (documento.contenido instanceof Blob) {
@@ -181,7 +181,7 @@ describe('cifrado local de NKB', () => {
       throw new Error('Clave incorrecta: no se borran datos.')
     })
     claveIncorrecta.version(1).stores(esquema)
-    claveIncorrecta.version(2).stores({}).upgrade(async () => {})
+    claveIncorrecta.version(2).stores(esquema).upgrade(async () => {})
     await expect(claveIncorrecta.open()).rejects.toThrow()
     expect(await protegida.table('fichas').get(original.id)).toEqual(original)
     protegida.close()
