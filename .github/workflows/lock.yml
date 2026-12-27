@@ -1,7 +1,7 @@
 name: Fijar dependencias
 on:
   push:
-    branches: [main]
+    branches: [main, feature/cifrado-local]
     paths:
       - package.json
       - .github/workflows/lock.yml
