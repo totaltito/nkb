@@ -67,7 +67,6 @@ function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guarda
   async function guardarNuevoPin(){const ok=await guardarPin(nuevoPin,confirmacionPin);setMensajePin(ok?'PIN guardado. Se solicitará al abrir NKB.':'No se pudo guardar: usa seis dígitos y confirma que coincidan.');if(ok){setNuevoPin('');setConfirmacionPin('')}}
   async function desactivarPin(){const ok=await quitarPin(pinActual);setMensajePin(ok?'Bloqueo por PIN desactivado.':'PIN incorrecto.');if(ok)setPinActual('')}
 
-  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>Bloqueo visual de la interfaz; no cifra los datos almacenados en el teléfono. Si olvidaste el PIN, usa el bloqueo del dispositivo y tus copias de seguridad para proteger tus datos.</small></section></main>
 
   return (
     <section className="settings-page">
@@ -178,6 +177,8 @@ function App() {
   }
   const cambiarTema = (valor: Tema) => setTema(valor)
   const cambiarModo = (valor: Modo) => setModo(valor)
+  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>Bloqueo visual de la interfaz; no cifra los datos almacenados en el teléfono. Si olvidaste el PIN, usa el bloqueo del dispositivo y tus copias de seguridad para proteger tus datos.</small></section></main>
+
 
   return (
     <main className="app-shell">
