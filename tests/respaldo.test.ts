@@ -295,19 +295,22 @@ describe('seguridad transaccional de restauración', () => {
     }
 
     await db.open()
-    await db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, async () => {
       await db.fichas.clear()
       await db.articulos.clear()
       await db.papelera.clear()
+      await db.afirmaciones.clear()
       await db.fichas.add(fichaLocal)
       await db.articulos.add(articulo({ id: 'articulo-local' }))
       await db.papelera.add(archivadaLocal)
+      await db.afirmaciones.add({ id: 'afirmacion-local', fichaId: fichaLocal.id, texto: 'Afirmación local intacta', naturaleza: 'interpretacion', estado: 'pendiente', respaldos: [], creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z' })
     })
 
     const antes = {
       fichas: await db.fichas.toArray(),
       articulos: await db.articulos.toArray(),
       papelera: await db.papelera.toArray(),
+      afirmaciones: await db.afirmaciones.toArray(),
     }
     const foto = JSON.stringify(antes)
     const copia = {
@@ -315,20 +318,22 @@ describe('seguridad transaccional de restauración', () => {
       fichas: [fichaCopia],
       articulos: [articulo({ id: 'articulo-nuevo', doi: '10.9999/nuevo', pmid: '99999' })],
       papelera: [archivadaCopia],
+      afirmaciones: [{ id: 'afirmacion-nueva', fichaId: fichaCopia.id, texto: 'Afirmación que no debe quedar', naturaleza: 'extraccion', estado: 'pendiente', respaldos: [], creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z' }],
     } as Awaited<ReturnType<typeof leerCopia>>
 
-    const escrituraPapelera = vi.spyOn(db.papelera, 'bulkAdd')
-      .mockRejectedValueOnce(new Error('Fallo simulado al guardar Papelera'))
+    const escrituraAfirmaciones = vi.spyOn(db.afirmaciones, 'bulkAdd')
+      .mockRejectedValueOnce(new Error('Fallo simulado al guardar afirmaciones'))
     try {
-      await expect(restaurar(copia, foto)).rejects.toThrow('Fallo simulado al guardar Papelera')
+      await expect(restaurar(copia, foto)).rejects.toThrow('Fallo simulado al guardar afirmaciones')
     } finally {
-      escrituraPapelera.mockRestore()
+      escrituraAfirmaciones.mockRestore()
     }
 
     const despues = {
       fichas: await db.fichas.toArray(),
       articulos: await db.articulos.toArray(),
       papelera: await db.papelera.toArray(),
+      afirmaciones: await db.afirmaciones.toArray(),
     }
     expect(despues).toEqual(antes)
   })
@@ -437,6 +442,26 @@ describe('recuperación segura desde Papelera', () => {
   })
 })
 
+
+describe('importación conservadora de afirmaciones', () => {
+  it('añade afirmaciones nuevas y conserva las locales ante un ID coincidente', async () => {
+    const local = { id: 'afirmacion-compartida', fichaId: ficha.id, texto: 'Versión local', naturaleza: 'interpretacion' as const, estado: 'validada' as const, respaldos: [], creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z' }
+    const copiaNueva = { ...local, id: 'afirmacion-nueva', texto: 'Afirmación nueva' }
+    const copiaConflicto = { ...local, texto: 'Versión de la copia' }
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, async () => {
+      await db.fichas.clear(); await db.articulos.clear(); await db.papelera.clear(); await db.afirmaciones.clear()
+      await db.afirmaciones.add(local)
+    })
+    const antes = { fichas: await db.fichas.toArray(), articulos: await db.articulos.toArray(), papelera: await db.papelera.toArray(), afirmaciones: await db.afirmaciones.toArray() }
+    const copia = { fecha: '2026-12-26T12:00:00.000Z', fichas: [], articulos: [], papelera: [], afirmaciones: [copiaNueva, copiaConflicto] } as Awaited<ReturnType<typeof leerCopia>>
+    const resultado = await restaurar(copia, JSON.stringify(antes))
+    expect(resultado.afirmacionesNuevas).toBe(2)
+    const guardadas = await db.afirmaciones.toArray()
+    expect(guardadas.find((a) => a.id === local.id)).toEqual(local)
+    expect(guardadas.find((a) => a.id === copiaNueva.id)).toEqual(copiaNueva)
+    expect(guardadas.find((a) => a.texto === 'Versión de la copia')?.id).not.toBe(local.id)
+  })
+})
 
 describe('estructura opcional de evidencias', () => {
   it('dispone de una tabla independiente para afirmaciones sin exigirla al crear fichas', async () => {
