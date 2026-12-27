@@ -156,7 +156,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
             </div>
           ))}
 
-          <button style={campo} onClick={alExportar}>Guardar copia actual</button>
+          <button style={campo} onClick={() => void alExportar()}>Guardar copia actual</button>
           {foto && (
             <label style={campo}>
               <input type="checkbox" checked={guardada}
