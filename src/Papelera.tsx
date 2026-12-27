@@ -2,8 +2,16 @@ import { useEffect, useState } from 'react'
 import { db, type RegistroPapelera, type Ficha, type Articulo } from './db'
 import { campo } from './estilos'
 
-const doi = (v: string) => v.trim().toLowerCase()
-  .replace(/^https?:\\/\\/(dx\\.)?doi\\.org\\//, '').replace(/^doi:\\s*/, '')
+const doi = (v: string) => {
+  let valor = v.trim().toLowerCase()
+  for (const prefijo of ['https://doi.org/', 'http://doi.org/', 'https://dx.doi.org/', 'http://dx.doi.org/', 'doi:']) {
+    if (valor.startsWith(prefijo)) {
+      valor = valor.slice(prefijo.length).trim()
+      break
+    }
+  }
+  return valor
+}
 
 function descripcion(p: RegistroPapelera) {
   const r = p.registro
