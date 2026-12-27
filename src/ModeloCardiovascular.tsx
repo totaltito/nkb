@@ -82,14 +82,17 @@ export default function ModeloCardiovascular() {
 
   const actual = fases[fase]
   const { flujoMitral, flujoAortico, flujoRegurgitante } = obtenerFlujosFase(fase, modo)
+  const nombreFaseActual = modo === 'insuficiencia' && fase === 4
+    ? 'Contracción ventricular inicial (sin intervalo isovolumétrico efectivo)'
+    : actual.nombre
   const descripcionActual = modo === 'insuficiencia' && fase === 4
-    ? 'El ventrículo comienza a contraerse. La válvula mitral intenta cerrarse, pero su cierre insuficiente permite que parte de la sangre regrese a la aurícula izquierda mientras la válvula aórtica permanece cerrada.'
+    ? 'El ventrículo comienza a contraerse. Como la válvula mitral no coapta adecuadamente, parte de la sangre regresa a la aurícula izquierda desde el inicio de la sístole. Por eso, en esta variante no existe un intervalo verdaderamente isovolumétrico; la válvula aórtica permanece cerrada hasta que la presión ventricular permite la eyección.'
     : actual.descripcion
   const valvulasActuales = modo === 'insuficiencia' && fase === 4
     ? 'Mitral con cierre insuficiente · Aórtica cerrada'
     : actual.valvula
   const flujoActual = modo === 'insuficiencia' && fase === 4
-    ? 'Parte de la sangre regresa del ventrículo izquierdo a la aurícula izquierda.'
+    ? 'Reflujo hacia la aurícula izquierda durante la sístole (patrón holosistólico simplificado).'
     : actual.flujo
   const detalle = estructuras.find(x => x.id === estructura) ?? estructuras[1]
 
@@ -157,7 +160,7 @@ export default function ModeloCardiovascular() {
     </div>
     <article className="phase-explanation" aria-live="polite">
       <p className="eyebrow">{actual.momento} · FASE {fase + 1} DE {fases.length}</p>
-      <h4>{actual.nombre}</h4>
+      <h4>{nombreFaseActual}</h4>
       <p>{descripcionActual}</p>
       <div className="phase-facts"><div><strong>Válvulas</strong><span>{valvulasActuales}</span></div><div><strong>Movimiento de sangre</strong><span>{flujoActual}</span></div></div>
     </article>
@@ -183,7 +186,7 @@ export default function ModeloCardiovascular() {
         ? <p>La válvula mitral se abre durante la diástole y permite el paso de sangre desde la aurícula izquierda al ventrículo izquierdo con poca resistencia. Se cierra al comenzar la contracción ventricular para impedir el reflujo.</p>
         : modo === 'estenosis'
           ? <><p>El estrechamiento del orificio mitral dificulta el llenado del ventrículo izquierdo. Para mantener el flujo, aumenta la presión en la aurícula izquierda; esa presión puede transmitirse hacia las venas y capilares pulmonares y favorecer congestión pulmonar.</p><p>La taquicardia acorta la diástole y deja menos tiempo para el llenado. En estenosis significativa, la contribución de la contracción auricular puede adquirir mayor importancia; la fibrilación auricular elimina esa contracción coordinada.</p></>
-          : <><p>La válvula no logra cerrarse por completo durante la sístole y parte de la sangre retorna desde el ventrículo izquierdo hacia la aurícula izquierda. Este flujo retrógrado puede aumentar el volumen que recibe la aurícula y, a través de ella, la carga de volumen del ventrículo en ciclos posteriores.</p><p>Según la magnitud y evolución de la regurgitación, pueden aumentar las presiones auriculares y aparecer repercusiones en la circulación pulmonar. El dibujo muestra la dirección del reflujo de forma esquemática.</p></>}
+          : <><p>La válvula no logra coaptar por completo durante la sístole y parte de la sangre retorna desde el ventrículo izquierdo hacia la aurícula izquierda. Este flujo retrógrado puede aumentar el volumen que recibe la aurícula y, a través de ella, la carga de volumen del ventrículo en ciclos posteriores.</p><p>Según la magnitud y evolución de la regurgitación, pueden aumentar las presiones auriculares y aparecer repercusiones en la circulación pulmonar. El dibujo usa un patrón holosistólico simplificado; no representa todos los patrones temporales ni mecanismos de insuficiencia mitral.</p></>}
       <small>Modelo cualitativo: no calcula presiones, gradientes, áreas valvulares ni gravedad individual.</small>
     </div>
 
@@ -194,6 +197,7 @@ export default function ModeloCardiovascular() {
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK430742/" target="_blank" rel="noreferrer">NCBI Bookshelf — Mitral Stenosis</a></li>
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK526089/" target="_blank" rel="noreferrer">NCBI Bookshelf — Physiology, Cardiac</a></li>
         <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK553135/" target="_blank" rel="noreferrer">NCBI Bookshelf — Mitral Regurgitation</a></li>
+        <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7084193/" target="_blank" rel="noreferrer">Invasive left ventricle pressure–volume analysis: overview and practical clinical implications</a></li>
       </ul>
       <p>Contenido educativo resumido a partir de estas fuentes. El esquema y las explicaciones son una representación didáctica de NKB, no una transcripción literal ni una revisión clínica independiente.</p>
     </details>
