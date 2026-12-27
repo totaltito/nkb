@@ -343,8 +343,8 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
         versionesGuardadas: nuevosUnicos.size,
         afirmacionesNuevas: nuevasAfirmaciones.length,
         casosNuevos: casosNuevos.length,
-        casosEnConflicto: (copia.casos ?? []).length - casosNuevos.length,
-        preguntasNuevas: preguntasNuevas.length,
+        casosEnConflicto,
+        preguntasNuevas: preguntasNuevas.length,\n        preguntasEnConflicto,
       }
     },
   )
