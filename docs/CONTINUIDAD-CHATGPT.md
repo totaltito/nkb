@@ -524,15 +524,16 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 ### Integración aislada de PR funcionales #59–#64
 - Se creó el PR temporal de QA #69: https://github.com/totaltito/nkb/pull/69, rama qa/integracion-prs-59-64-2026-12-27.
 - El runner partió de main y obtuvo los HEAD de los PR #59–#64 mediante refs de pull request. La combinación se hizo solo dentro del runner efímero; no se actualizaron ramas funcionales ni main.
-- El primer intento detectó un conflicto textual real en src/main.tsx al combinar #61 y #62: ambos modifican la zona de montaje de Inicio. La resolución conserva el callback de navegación y los destinos de #61 e incorpora la importación, sección, título y montaje de Tutorial de #62.
+- La integración detectó dos conflictos textuales: src/main.tsx entre #61 y #62, y package.json entre #67 y #68. Las resoluciones se aplicaron solo en el runner: se conservó la navegación de #61 y se añadió Tutorial de #62; además se mantuvieron simultáneamente tslib 2.9.1 y vite-plugin-pwa 2.0.0. package-lock.json se comprobó para ambas versiones.
 - El job temporal aplica esa resolución de forma explícita en el runner y detiene la integración ante cualquier otro conflicto no previsto.
 - En la ejecución push #760 (run id 52180242068), la combinación #59–#64 completó correctamente: combinación de los seis PR, npm ci, npm test y npm run build.
 - La validación ordinaria del PR #69 en esa misma ejecución también terminó correctamente. Esto acredita compatibilidad técnica del conjunto bajo la resolución descrita, pero no reemplaza pruebas manuales de interfaz, accesibilidad, navegación ni comportamiento móvil.
 
 ### Segunda comprobación de dependencias
 - Se amplió el job temporal para integrar también Dependabot #65 (fake-indexeddb), #67 (tslib) y #68 (vite-plugin-pwa), manteniendo excluido #66 por el conflicto React/React DOM documentado en la sección 24.
-- La nueva ejecución para el HEAD 2329dbcbf292fb900d2c04662deaa61a0cd8b867 está pendiente de resultado al registrar esta nota: push #762 (run id 52180367750) y pull_request #763 (run id 52180373641).
-- Aunque #68 supere build/tests conjuntos, siguen pendientes pruebas reales de instalación/actualización PWA, precache y navegación offline. No confundir build correcto con validación offline.
+- La integración final se ejecutó para el HEAD 6a67b72351e8f2273286947ab2f4cabaca1a3f85: push #768 (run id 52180503634) y pull_request #769 (run id 52180510576), ambos con conclusión success.
+- El runner combinó #59–#64, #65, #67 y #68; resolvió el solapamiento #67/#68 manteniendo tslib 2.9.1 y vite-plugin-pwa 2.0.0, y verificó que package-lock.json reflejara ambas versiones. Completó npm ci, npm test y npm run build.
+- La validación ordinaria del PR temporal también terminó success. Esto valida la combinación de dependencias y el build, pero no demuestra la instalación/actualización PWA ni el precache y la navegación offline. Esas pruebas manuales siguen pendientes.
 
 ### Estado y límites
 - PR #59–#68 siguen sin fusionar. PR #69 es temporal y no debe fusionarse: solo existe para ejecutar QA en GitHub Actions.
