@@ -34,6 +34,16 @@ describe('resumen de progreso', () => {
     expect(resumen.ultimaActividad).toBe('2026-02-11')
   })
 
+  it('resume sesiones y tiempo de bitácora sin convertirlos en calificaciones', () => {
+    const bitacora = [
+      { id:'b1', fecha:'2026-02-12T10:00:00.000Z', contenido:'Revisé fisiopatología', duracionMin:25, creada:'2026-02-12T10:00:00.000Z', modificada:'2026-02-12T10:00:00.000Z' },
+      { id:'b2', fecha:'2026-02-13T10:00:00.000Z', contenido:'Repasé cuidados', duracionMin:35, creada:'2026-02-13T10:00:00.000Z', modificada:'2026-02-13T10:00:00.000Z' },
+    ] as EntradaBitacora[]
+    const resumen = calcularResumen({ patologias:[], casos:[], articulos:[], estudios:[], conceptos:[], preguntas:[], bitacora })
+    expect(resumen.bitacora).toEqual({ sesiones:2, minutos:60, ultima:'2026-02-13T10:00:00.000Z' })
+    expect(resumen.ultimaActividad).toBe('2026-02-13T10:00:00.000Z')
+  })
+
   it('devuelve un resumen vacío seguro cuando todavía no hay datos', () => {
     const resumen = calcularResumen({ patologias:[], casos:[], articulos:[], estudios:[], conceptos:[], preguntas:[] })
     expect(resumen.patologias.total).toBe(0)
