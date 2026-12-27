@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
-import { comparar, leerCopia } from '../src/respaldo'
+import { comparar, leerCopia, restaurar } from '../src/respaldo'
+import { db, type Articulo } from '../src/db'
 
 async function crearArchivo(datos: unknown) {
   const bytes = strToU8(JSON.stringify(datos))
@@ -81,5 +82,74 @@ describe('leer copia de seguridad', () => {
   it('rechaza fichas con identificadores repetidos', async () => {
     const archivo = await crearArchivo({ fichas: [ficha, ficha], articulos: [] })
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
+  })
+})
+
+
+const articulo = (cambios: Partial<Articulo> = {}): Articulo => ({
+  id: 'articulo-1', origen: 'manual', estado: 'pendiente',
+  creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z',
+  titulo: 'Estudio de prueba', autores: '', anio: '', revista: '',
+  doi: '10.1234/abc', pmid: '12345', url: '', tipoEstudio: '',
+  objetivo: '', poblacion: '', metodologia: '', resultados: '',
+  limitaciones: '', sesgo: '', conclusiones: '', relevancia: '',
+  ...cambios,
+})
+
+describe('restauración conservadora y Papelera', () => {
+  it('conserva la ficha del teléfono y guarda la versión de la copia en Papelera', async () => {
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      await db.fichas.add({ ...ficha, titulo: 'Versión teléfono' })
+    })
+    const foto = JSON.stringify({
+      fichas: [{ ...ficha, titulo: 'Versión teléfono' }],
+      articulos: [],
+      papelera: [],
+    })
+    const copia = {
+      fecha: '2026-12-26T12:00:00.000Z',
+      fichas: [{ ...ficha, titulo: 'Versión copia' }],
+      articulos: [],
+      papelera: [],
+    } as Awaited<ReturnType<typeof leerCopia>>
+    const resultado = await restaurar(copia, foto)
+    expect(resultado.fichasNuevas).toBe(0)
+    expect(resultado.fichasEnConflicto).toBe(1)
+    expect(resultado.versionesGuardadas).toBe(1)
+    expect((await db.fichas.get(ficha.id))?.titulo).toBe('Versión teléfono')
+    const archivadas = await db.papelera.toArray()
+    expect(archivadas).toHaveLength(1)
+    expect((archivadas[0].registro as typeof ficha).titulo).toBe('Versión copia')
+    expect(archivadas[0].motivo).toBe('conflicto-id')
+  })
+
+  it('guarda artículos con DOI equivalente en Papelera sin reemplazar el del teléfono', async () => {
+    const local = articulo({ doi: 'https://doi.org/10.1234/ABC', titulo: 'Artículo teléfono' })
+    const copiaArticulo = articulo({ id: 'articulo-copia', doi: 'doi: 10.1234/abc', titulo: 'Artículo copia' })
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      await db.articulos.add(local)
+    })
+    const foto = JSON.stringify({ fichas: [], articulos: [local], papelera: [] })
+    const copia = {
+      fecha: '2026-12-26T12:00:00.000Z',
+      fichas: [],
+      articulos: [copiaArticulo],
+      papelera: [],
+    } as Awaited<ReturnType<typeof leerCopia>>
+    const resultado = await restaurar(copia, foto)
+    expect(resultado.articulosNuevos).toBe(0)
+    expect(resultado.articulosEnConflicto).toBe(1)
+    expect((await db.articulos.get(local.id))?.titulo).toBe('Artículo teléfono')
+    const archivadas = await db.papelera.toArray()
+    expect(archivadas).toHaveLength(1)
+    expect(archivadas[0].motivo).toBe('conflicto-doi')
+    expect((archivadas[0].registro as Articulo).titulo).toBe('Artículo copia')
   })
 })
