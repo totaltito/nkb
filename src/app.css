@@ -441,3 +441,14 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .pin-lock-screen small{font-size:.68rem;line-height:1.4;color:var(--muted)}
 .lock-button{width:38px;height:38px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--text);font-size:1.1rem}
 .settings-card label{display:grid;gap:.3rem;margin:.55rem 0;font-size:.8rem}
+.hub-customize-bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.8rem 0;color:var(--muted);font-size:.72rem}
+.hub-customizer{display:grid;gap:.6rem;margin:.6rem 0 1rem;padding:.85rem;border:1px solid var(--line);border-radius:.9rem;background:var(--surface)}
+.hub-customizer>p{margin:0 0 .2rem;font-size:.72rem;line-height:1.4;color:var(--muted)}
+.hub-customizer-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.45rem 0;border-bottom:1px solid var(--line)}
+.hub-customizer-row label{display:flex;align-items:center;gap:.55rem;font-size:.78rem}
+.hub-customizer-row input{width:18px;height:18px;margin:0}
+.hub-customizer-row>div{display:flex;gap:.3rem}
+.hub-customizer-row button{width:34px;height:34px;border:1px solid var(--line);border-radius:.55rem;background:var(--surface-soft);color:var(--text)}
+.hub-customizer-row button:disabled{opacity:.35}
+.hub-card-section{min-width:0}
+@media(max-width:420px){.hub-customize-bar{align-items:flex-start}.hub-customizer-row label{font-size:.72rem}}
