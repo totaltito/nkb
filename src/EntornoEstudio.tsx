@@ -33,6 +33,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
   const [pestana, setPestana] = useState<'fuente' | 'sintesis' | 'apuntes'>('fuente')
   const [cargado, setCargado] = useState(false)
   const [guardado, setGuardado] = useState('')
+  const [mostrarCierre, setMostrarCierre] = useState(false)
 
   useEffect(() => {
     let activo = true
@@ -107,8 +108,17 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
   }
 
   const contenidoActual = secciones.find(x=>x.id===seccion) ?? secciones[0]
+  const preguntasPendientes = preguntas.filter(p=>p.estado==='pendiente'||p.estado==='en-revision')
+  const sugerenciaFinal = preguntasPendientes.length
+    ? `Quedaron ${preguntasPendientes.length} preguntas de este artículo para revisar cuando quieras.`
+    : posicion < 100
+      ? `Puedes retomar la lectura desde «${contenidoActual.nombre}» la próxima vez.`
+      : conceptos.length
+        ? `Podrías repasar el concepto «${conceptos[0].nombre}» y relacionarlo con otra lectura.`
+        : 'Puedes vincular este artículo con una patología o concepto de tu biblioteca cuando te resulte útil.'
   return <section className="study-workspace">
-    <div className="study-heading"><div><p className="eyebrow">ENTORNO DE ESTUDIO</p><h3>{articulo.titulo}</h3><p className="muted">{guardado || (cargado ? 'Cambios guardados automáticamente' : 'Cargando…')}</p></div><button className="button button-secondary" onClick={cerrar}>Cerrar estudio</button></div>
+    <div className="study-heading"><div><p className="eyebrow">ENTORNO DE ESTUDIO</p><h3>{articulo.titulo}</h3><p className="muted">{guardado || (cargado ? 'Cambios guardados automáticamente' : 'Cargando…')}</p></div><button className="button button-secondary" onClick={()=>setMostrarCierre(true)}>Terminar sesión</button></div>
+    {mostrarCierre && <section className="study-session-end"><p className="eyebrow">SESIÓN FINALIZADA</p><h4>Un posible siguiente paso</h4><p>{sugerenciaFinal}</p><div className="study-session-actions"><button className="button button-primary" onClick={cerrar}>Finalizar y volver</button><button className="button button-secondary" onClick={()=>setMostrarCierre(false)}>Seguir estudiando</button></div></section>}
     <div className="study-progress"><label htmlFor="study-position">Punto de lectura aproximado: {posicion}%</label><input id="study-position" type="range" min="0" max="100" value={posicion} onChange={e=>setPosicion(Number(e.target.value))} /><label>Sección actual<select value={seccion} onChange={e=>setSeccion(e.target.value)}>{secciones.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label></div>
     <div className="study-tabs">
       <button className={pestana==='fuente'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('fuente')}>Fuente publicada</button>
