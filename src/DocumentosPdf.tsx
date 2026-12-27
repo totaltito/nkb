@@ -6,7 +6,7 @@ import { db, type DocumentoPdf } from './db'
 
 GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
-export default function DocumentosPdf() {
+export default function DocumentosPdf({ initialTarget }: { initialTarget?: { tipo: string; id: string } | null }) {
   const [documentos, setDocumentos] = useState<DocumentoPdf[]>([])
   const [articulos, setArticulos] = useState<{id:string;titulo:string}[]>([])
   const [actual, setActual] = useState<DocumentoPdf | null>(null)
@@ -50,6 +50,12 @@ export default function DocumentosPdf() {
   }
 
   useEffect(() => { void cargar() }, [])
+
+  useEffect(() => {
+    if (initialTarget?.tipo !== 'pdf') return
+    const encontrado = documentos.find(d => d.id === initialTarget.id)
+    if (encontrado && actual?.id !== encontrado.id) setActual(encontrado)
+  }, [initialTarget?.tipo, initialTarget?.id, documentos, actual?.id])
 
   useEffect(() => {
     if (!actual) { setUrl(''); return }

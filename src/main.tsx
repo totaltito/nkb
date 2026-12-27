@@ -146,9 +146,14 @@ function App() {
   const [bloqueado,setBloqueado]=useState(()=>{try{return Boolean(localStorage.getItem('nkb-pin-verificador'))}catch{return false}})
   const [pinIngresado,setPinIngresado]=useState('')
   const [errorBloqueo,setErrorBloqueo]=useState('')
+  const [resultadoBusqueda,setResultadoBusqueda]=useState<{destino:string;tipo:string;id:string;modo?:'estudio'}|null>(null)
 
   useEffect(() => {
-    const cambiar = () => setSeccion(leer())
+    const cambiar = () => {
+      const siguiente = leer()
+      setSeccion(siguiente)
+      setResultadoBusqueda(actual => actual && actual.destino !== siguiente ? null : actual)
+    }
     window.addEventListener('hashchange', cambiar)
     navigator.storage?.persist?.()
     return () => window.removeEventListener('hashchange', cambiar)
@@ -189,14 +194,14 @@ function App() {
           <span className="brand-mark">N</span>
           <span><strong>NKB</strong><small>Nursing Knowledge Base</small></span>
         </a>
-        <div className="header-actions">{pinGuardado && <button className="lock-button" onClick={()=>location.reload()} aria-label="Bloquear NKB" title="Bloquear NKB">⌑</button>}<BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
+        <div className="header-actions">{pinGuardado && <button className="lock-button" onClick={()=>location.reload()} aria-label="Bloquear NKB" title="Bloquear NKB">⌑</button>}<BuscadorGlobal onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
       </header>
 
       <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
 
-      {seccion === 'inicio' && <Inicio onNavigate={(destino) => { location.hash = destino }} />}
-      {seccion === 'patologias' && <Patologias />}
-      {seccion === 'biblioteca' && <div className="legacy-page"><Biblioteca key={restauraciones} visible /></div>}
+      {seccion === 'inicio' && <Inicio onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} />}
+      {seccion === 'patologias' && <Patologias initialTarget={resultadoBusqueda?.destino==='patologias'?resultadoBusqueda:null} />}
+      {seccion === 'biblioteca' && <div className="legacy-page"><Biblioteca key={restauraciones} visible initialTarget={resultadoBusqueda?.destino==='biblioteca'?resultadoBusqueda:null} /></div>}
       {seccion === 'estudio' && <Estudio />}
       {seccion === 'conocimientos' && <div className="legacy-page"><Conocimientos key={restauraciones} /></div>}
       {seccion === 'progreso' && <MiProgreso />}
