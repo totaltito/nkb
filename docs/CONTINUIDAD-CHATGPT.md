@@ -567,3 +567,25 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 - #66 permanece excluido por ERESOLVE entre React 19 y react-dom 18.
 - PR #69 permanece abierto en borrador y no debe fusionarse: solo sirve como entorno de QA temporal.
 - Todos los PR funcionales #59–#68 siguen abiertos y sin fusionar. No se ha modificado main ni se ha desplegado.
+
+## 27. Lista de comprobaciones pendientes antes de cerrar PRs (27-12-2026)
+
+### Comprobado automáticamente en la integración conjunta
+- #59–#64, #65, #67 y #68 se combinaron en el runner; npm ci, npm test y npm run build pasaron.
+- El smoke test Chromium cubrió creación/desbloqueo cifrado, visibilidad de contraseña, tutorial, alta/baja de datos demo, búsqueda global, apertura del entorno de estudio, retomar desde Inicio y desbloqueo offline. Push #790 y pull_request #791: success.
+- #66 no se integró ni se probó en conjunto por ERESOLVE React 19 / react-dom 18.
+
+### Pruebas manuales aún necesarias
+1. **#60 Cardiovascular:** precisión del contenido con revisión de enfermería/fisiología, teclado, lector de pantalla, prefers-reduced-motion y diseño móvil.
+2. **#61 Búsqueda/retomar:** seleccionar patologías y PDF desde resultados; comprobar sección y posición reales guardadas al retomar; probar teclado y móvil.
+3. **#62 Tutorial:** revisar visualmente las nueve etapas, legibilidad, orientación y controles en móvil; verificar que los datos demo no interfieren con registros personales.
+4. **#63 Contraseñas:** comprobar PIN, contraseña maestra, exportación e importación; teclado, foco, etiquetas y lector de pantalla.
+5. **#64 SciELO:** probar desde un navegador normal en el origen real de la PWA; verificar CORS, feed RSS, pertinencia, metadatos, DOI y deduplicación. El 403 Bunny Shield de GitHub Actions es inconcluso.
+6. **#68 PWA:** instalar y actualizar en Android/iOS y navegadores de escritorio; probar precache, modo offline, recuperación de una nueva versión y reapertura después de cerrar el navegador.
+7. **#66 Dependabot:** no integrar hasta resolver conjuntamente React, React DOM y ambos paquetes de tipos; revisar compatibilidad y ejecutar pruebas completas.
+
+### Condición de cierre
+- No marcar ningún PR como aprobado únicamente por CI o por el smoke test automatizado.
+- Revisar la lista manual y el estado de dependencias; corregir defectos reproducibles.
+- Presentar el conjunto final para autorización. No fusionar PR, modificar main ni desplegar sin autorización expresa.
+- Mantener el principio rector: cerrar los flujos que ayudan a estudiar enfermería; no abrir trabajo técnico adicional sin beneficio educativo concreto.
