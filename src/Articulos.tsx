@@ -166,7 +166,7 @@ export default function Articulos({ visible }: { visible: boolean }) {
       <p>{listaVisible.length} artículo(s) mostrados</p>
       {listaVisible.map((a) => (
         <button key={a.id} style={{ ...campo, textAlign: 'left' }}
-          onClick={() => { setBorrador(a); setAviso(''); window.scrollTo(0, 0) }}>
+          onClick={() => { setBorrador({ ...a, resumen: a.resumen ?? '' }); setAviso(''); window.scrollTo(0, 0) }}>
           <strong>{a.titulo}</strong>
           <br />
           {[a.autores, a.anio, a.revista, a.estado, a.preguntasRelacionadas?.length ? 'Vinculado a ' + a.preguntasRelacionadas.length + ' pregunta(s)' : ''].filter(Boolean).join(' · ') || 'Sin más datos'}
