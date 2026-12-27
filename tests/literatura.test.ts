@@ -41,6 +41,38 @@ describe('resultados de Europe PMC', () => {
     expect(resultado.fuentes.every(f => f.estado === 'error')).toBe(true)
     vi.unstubAllGlobals()
   })
+  it('prioriza guías clínicas con tipos de publicación específicos de PubMed', () => {
+    const estrategia = generarEstrategiaBusqueda('estenosis mitral y reemplazo valvular', 'guias')
+    expect(estrategia.consultas[0].consulta).toContain('"Practice Guidelines as Topic"[Mesh]')
+    expect(estrategia.consultas[0].consulta).toContain('"Guideline"[pt]')
+    expect(estrategia.consultas[0].consulta).toContain('"Practice Guideline"[pt]')
+  })
+
+  it('prioriza revisiones sistemáticas y metaanálisis', () => {
+    const estrategia = generarEstrategiaBusqueda('estenosis mitral y reemplazo valvular', 'revisiones')
+    expect(estrategia.consultas[0].consulta).toContain('"Systematic Review"[pt]')
+    expect(estrategia.consultas[0].consulta).toContain('"Meta-Analysis"[pt]')
+  })
+
+  it('consulta Cochrane mediante registros indexados en PubMed al elegir revisiones', async () => {
+    const respuesta = {
+      ok: true,
+      json: async () => ({
+        esearchresult: { idlist: [] },
+        resultList: { result: [] },
+        results: [],
+        message: { items: [] },
+      }),
+    }
+    const fetchMock = vi.fn().mockResolvedValue(respuesta)
+    vi.stubGlobal('fetch', fetchMock)
+    const resultado = await buscarLiteraturaMultifuente('estenosis mitral y reemplazo valvular', 5, '', 'revisiones')
+    expect(resultado.fuentes.map(f => f.nombre)).toContain('Cochrane (registros indexados en PubMed)')
+    expect(resultado.fuentes).toHaveLength(5)
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('Cochrane%20Database%20Syst%20Rev'))).toBe(true)
+    vi.unstubAllGlobals()
+  })
+
 })
 
 

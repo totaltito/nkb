@@ -32,13 +32,15 @@ function gruposDe(pregunta: string): Grupo[] {
   return [{ etiqueta: 'Términos de la pregunta', terminos: tokens.length ? tokens : [pregunta.trim()] }]
 }
 const safe = (s: string) => s.replace(/[()[\]{}"]/g, ' ').replace(/\s+/g, ' ').trim()
-const focosPorCategoria: Record<string, { terminos: string[]; mesh?: string[]; descripcion: string }> = {
+const focosPorCategoria: Record<string, { terminos: string[]; mesh?: string[]; pubmedTypes?: string[]; descripcion: string }> = {
   fisiologia: { terminos: ['physiology', 'normal physiology', 'cardiovascular physiology'], mesh: ['Physiology'], descripcion: 'Prioriza funcionamiento normal y mecanismos fisiológicos.' },
   fisiopatologia: { terminos: ['pathophysiology', 'disease mechanisms', 'hemodynamic changes'], mesh: ['Pathophysiology'], descripcion: 'Prioriza mecanismos de enfermedad y consecuencias fisiopatológicas.' },
   tratamiento: { terminos: ['treatment', 'therapeutics', 'surgery', 'valve replacement'], mesh: ['Therapeutics'], descripcion: 'Prioriza tratamiento, procedimientos y resultados terapéuticos.' },
   cuidados: { terminos: ['nursing care', 'nursing assessment', 'nursing interventions', 'perioperative care'], mesh: ['Nursing Care'], descripcion: 'Prioriza cuidados, valoración e intervenciones de enfermería.' },
   farmacologia: { terminos: ['pharmacology', 'drug therapy', 'pharmacokinetics'], mesh: ['Pharmacology'], descripcion: 'Prioriza farmacología y tratamiento farmacológico.' },
   diagnostico: { terminos: ['diagnosis', 'diagnostic methods', 'diagnostic imaging'], mesh: ['Diagnosis'], descripcion: 'Prioriza evaluación y métodos diagnósticos.' },
+  guias: { terminos: ['clinical practice guideline', 'practice guideline', 'guideline', 'consensus statement'], mesh: ['Practice Guidelines as Topic'], pubmedTypes: ['Guideline', 'Practice Guideline'], descripcion: 'Prioriza guías clínicas y consensos; revisa vigencia, población y ámbito.' },
+  revisiones: { terminos: ['systematic review', 'meta-analysis', 'Cochrane review'], mesh: ['Systematic Reviews as Topic', 'Meta-Analysis'], pubmedTypes: ['Systematic Review', 'Meta-Analysis'], descripcion: 'Prioriza revisiones sistemáticas y metaanálisis; incluye una búsqueda de Cochrane indexada en PubMed.' },
   general: { terminos: [], descripcion: 'Búsqueda general guiada por la pregunta.' },
 }
 export function generarEstrategiaBusqueda(pregunta: string, categoria = 'general', incluirCasos = false): EstrategiaBusqueda {
@@ -50,7 +52,8 @@ export function generarEstrategiaBusqueda(pregunta: string, categoria = 'general
   const pmGrupos = nucleo.map(g => '(' + [...(g.mesh ?? []).map(m => '"' + m + '"[Mesh]'), ...g.terminos.map(t => '"' + safe(t) + '"[tiab]')].join(' OR ') + ')').join(' AND ')
   const epGrupos = nucleo.map(g => 'TITLE_ABS:(' + g.terminos.map(t => '"' + safe(t) + '"').join(' OR ') + ')').join(' AND ')
   const foco = focosPorCategoria[categoria] ?? focosPorCategoria.general
-  const pmFoco = foco.terminos.length ? ' AND (' + [...(foco.mesh ?? []).map(m => '"' + m + '"[Mesh]'), ...foco.terminos.map(t => '"' + safe(t) + '"[tiab]')].join(' OR ') + ')' : ''
+  const terminosPubmed = [...(foco.mesh ?? []).map(m => '"' + m + '"[Mesh]'), ...foco.terminos.map(t => '"' + safe(t) + '"[tiab]'), ...(foco.pubmedTypes ?? []).map(t => '"' + t + '"[pt]')]
+  const pmFoco = terminosPubmed.length ? ' AND (' + terminosPubmed.join(' OR ') + ')' : ''
   const epFoco = foco.terminos.length ? ' AND TITLE_ABS:(' + foco.terminos.map(t => '"' + safe(t) + '"').join(' OR ') + ')' : ''
   const solicitudCasos = /case report|case series|reportes? de casos?|series? de casos?/i.test(p)
   const excluirPubmed = !incluirCasos && !solicitudCasos ? ' NOT (Case Reports[pt] OR "case report"[ti] OR "case series"[ti])' : ''
@@ -77,7 +80,7 @@ function inferirTipo(texto: string): string {
   if (/cross.sectional/.test(t)) return 'Estudio transversal (preliminar)'
   if (/case report/.test(t)) return 'Reporte de caso (preliminar)'
   if (/case series/.test(t)) return 'Serie de casos (preliminar)'
-  if (/practice guideline|clinical guideline/.test(t)) return 'Guía clínica (preliminar)'
+  if (/practice guideline|clinical guideline|guideline/.test(t)) return 'Guía clínica (preliminar)'
   return 'No identificado en los metadatos'
 }
 function clasificar(r: Base, gs: Grupo[], contextoCaso: string): ResultadoLiteratura {
@@ -169,6 +172,12 @@ export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10,
     { nombre: 'OpenAlex', fn: async () => normalizarOpenAlex(await json(`https://api.openalex.org/works?search=${encodeURIComponent(c[2].consulta)}&per-page=${n}&sort=relevance_score:desc`,'OpenAlex')) },
     { nombre: 'Crossref', fn: async () => normalizarCrossref(await json(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(c[3].consulta)}&rows=${n}`,'Crossref')) },
   ]
+  if (categoria === 'revisiones') {
+    tareas.push({
+      nombre: 'Cochrane (registros indexados en PubMed)',
+      fn: async () => (await buscarPubmed(c[0].consulta + ' AND "Cochrane Database Syst Rev"[ta]', n)).map(r => ({ ...r, fuente: 'Cochrane (PubMed)' })),
+    })
+  }
   const estados = await Promise.all(tareas.map(async t => {
     try { const registros = await t.fn(); return { nombre: t.nombre, registros, estado: registros.length ? 'completada' as const : 'sin-resultados' as const, detalle: `${registros.length} registro(s)` } }
     catch (e) { return { nombre: t.nombre, registros: [] as Base[], estado: 'error' as const, detalle: e instanceof Error ? e.message : 'Error desconocido' } }
