@@ -100,7 +100,7 @@ describe('leer copia de seguridad', () => {
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
   })
 
-  it('exporta el esquema 16 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
+  it('exporta el esquema 17 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
     const archivada: RegistroPapelera = {
       id: 'papelera-exportada',
       tipo: 'ficha',
@@ -114,7 +114,7 @@ describe('leer copia de seguridad', () => {
       '2026-12-26T12:00:00.000Z',
     )
     expect(manifiesto.versionEsquema).toBe(17)
-    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0, documentosPdf: 0 })
+    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0, documentosPdf: 0, bitacora: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
     expect(leido.articulos).toHaveLength(1)
