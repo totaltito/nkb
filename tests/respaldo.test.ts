@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
-import { strToU8, zipSync } from 'fflate'
+import { strToU8, unzipSync, zipSync } from 'fflate'
 import { comparar, crearPaqueteRespaldo, leerCopia, restaurar } from '../src/respaldo'
 import { db, type Articulo, type Caso, type PreguntaCaso, type RegistroPapelera } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
@@ -106,8 +106,8 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(12)
-    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0 })
+    expect(manifiesto.versionEsquema).toBe(13)
+    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0, documentosPdf: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
     expect(leido.articulos).toHaveLength(1)
@@ -129,6 +129,55 @@ describe('leer copia de seguridad', () => {
     expect(leido.estudiosArticulos).toEqual([estudio])
     expect(leido.conceptos).toEqual([concepto])
     expect(leido.preguntasEstudio).toEqual([preguntaEstudio])
+  })
+
+  it('respalda PDF seleccionados con huella, marcadores y anotaciones y los restaura', async () => {
+    const bytes = new Blob(['%PDF-1.4\\nDocumento de prueba'], { type:'application/pdf' })
+    const documento = {
+      id:'pdf-1', titulo:'Artículo guardado', nombreArchivo:'articulo.pdf', mime:'application/pdf' as const,
+      tamano:bytes.size, contenido:bytes, articuloId:'articulo-1',
+      marcadores:[{id:'m1',pagina:2,etiqueta:'Métodos',creada:'2026-12-27T10:00:00.000Z'}],
+      anotaciones:[{id:'n1',pagina:3,texto:'Revisar este resultado',creada:'2026-12-27T10:00:00.000Z',modificada:'2026-12-27T10:00:00.000Z'}],
+      creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
+    }
+    const {zip,manifiesto}=await crearPaqueteRespaldo({
+      fichas:[],articulos:[],papelera:[],afirmaciones:[],documentosPdf:[documento],
+    })
+    expect(manifiesto.versionEsquema).toBe(13)
+    expect(manifiesto.conteos.documentosPdf).toBe(1)
+    const copia=await leerCopia(new File([zip],'pdfs.zip'))
+    expect(copia.documentosPdf).toHaveLength(1)
+    expect(await copia.documentosPdf[0].contenido.text()).toContain('%PDF-1.4')
+    expect(copia.documentosPdf[0].marcadores).toEqual(documento.marcadores)
+    expect(copia.documentosPdf[0].anotaciones).toEqual(documento.anotaciones)
+
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf, async () => {
+      await db.fichas.clear(); await db.articulos.clear(); await db.papelera.clear(); await db.afirmaciones.clear()
+      await db.casos.clear(); await db.preguntas.clear(); await db.patologias.clear(); await db.sistemasPatologias.clear()
+      await db.estudiosArticulos.clear(); await db.conceptos.clear(); await db.preguntasEstudio.clear(); await db.objetivos.clear(); await db.documentosPdf.clear()
+    })
+    const foto=JSON.stringify({
+      fichas:[],articulos:[],papelera:[],afirmaciones:[],casos:[],preguntas:[],patologias:[],
+      sistemasPatologias:[],estudiosArticulos:[],conceptos:[],preguntasEstudio:[],objetivos:[],documentosPdf:[],
+    })
+    const resultado=await restaurar(copia,foto)
+    expect(resultado.documentosPdfNuevos).toBe(1)
+    expect((await db.documentosPdf.get('pdf-1'))?.titulo).toBe('Artículo guardado')
+  })
+
+  it('rechaza un PDF del ZIP cuya huella no coincide', async () => {
+    const bytes = new Blob(['%PDF-1.4\\nOriginal'], { type:'application/pdf' })
+    const documento = {
+      id:'pdf-hash', titulo:'PDF', nombreArchivo:'hash.pdf', mime:'application/pdf' as const,
+      tamano:bytes.size, contenido:bytes, marcadores:[], anotaciones:[],
+      creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
+    }
+    const {zip}=await crearPaqueteRespaldo({fichas:[],articulos:[],papelera:[],afirmaciones:[],documentosPdf:[documento]})
+    const archivos=unzipSync(zip)
+    archivos['documentos-pdf/0.pdf']=strToU8('%PDF-1.4\\nAlterado')
+    const alterado=new File([zipSync(archivos)],'pdf-alterado.zip')
+    await expect(leerCopia(alterado)).rejects.toThrow('Un documento PDF está dañado o no coincide con su huella.')
   })
 
   it('conserva resumen y vínculos de preguntas en los artículos del respaldo v6', async () => {
