@@ -40,7 +40,7 @@ jobs:
       - run: npm run build
 
   integracion-prs-funcionales:
-    name: Integrar PR 59-64 y validar conjunto
+    name: Integrar PR 59-68 (excepto #66) y validar conjunto
     runs-on: ubuntu-latest
     steps:
       - name: Obtener el workflow temporal
@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           git fetch origin main
           git checkout -B integracion origin/main
-          for pr in 59 60 61 62 63 64; do
+          for pr in 59 60 61 62 63 64 65 67 68; do
             echo "::group::Integrando PR #$pr"
             git fetch origin "pull/$pr/head:refs/remotes/origin/pr-$pr"
             if ! git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" merge --no-edit --no-ff "origin/pr-$pr"; then
