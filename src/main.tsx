@@ -138,6 +138,10 @@ function App() {
   const [restauraciones, setRestauraciones] = useState(0)
   const [tema, setTema] = useState<Tema>(() => leerPreferencia<Tema>('nkb-tema', ['cientifico', 'elegante'], 'cientifico'))
   const [modo, setModo] = useState<Modo>(() => leerPreferencia<Modo>('nkb-modo', ['claro', 'oscuro'], 'claro'))
+  const [pinGuardado,setPinGuardado]=useState(()=>{try{return localStorage.getItem('nkb-pin-verificador')??''}catch{return ''}})
+  const [bloqueado,setBloqueado]=useState(()=>{try{return Boolean(localStorage.getItem('nkb-pin-verificador'))}catch{return false}})
+  const [pinIngresado,setPinIngresado]=useState('')
+  const [errorBloqueo,setErrorBloqueo]=useState('')
 
   useEffect(() => {
     const cambiar = () => setSeccion(leer())
@@ -157,6 +161,18 @@ function App() {
     }
   }, [tema, modo])
 
+  async function guardarPin(pin:string,confirmar:string){
+    if(!/^\\d{6}$/.test(pin)||pin!==confirmar)return false
+    try{const verificador=await crearVerificadorPin(pin);localStorage.setItem('nkb-pin-verificador',verificador);setPinGuardado(verificador);setBloqueado(false);return true}catch{return false}
+  }
+  async function quitarPin(pin:string){
+    if(!pinGuardado||!(await verificarPin(pin,pinGuardado)))return false
+    try{localStorage.removeItem('nkb-pin-verificador');setPinGuardado('');setBloqueado(false);return true}catch{return false}
+  }
+  async function desbloquear(){
+    if(await verificarPin(pinIngresado,pinGuardado)){setBloqueado(false);setPinIngresado('');setErrorBloqueo('')}
+    else setErrorBloqueo('PIN incorrecto. Inténtalo de nuevo.')
+  }
   const cambiarTema = (valor: Tema) => setTema(valor)
   const cambiarModo = (valor: Modo) => setModo(valor)
 
