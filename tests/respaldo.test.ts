@@ -323,6 +323,7 @@ describe('historial de cambios bibliográficos en respaldos', () => {
       nuevo: 'Resumen actualizado',
       fuente: 'Europe PMC',
       urlFuente: 'https://europepmc.org/article/MED/12345',
+      clasificacion: 'contradiccion' as const,
       fecha: '2026-12-27T12:00:00.000Z',
       estado: 'pendiente' as const,
     }]
