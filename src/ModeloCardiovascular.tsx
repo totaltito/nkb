@@ -82,11 +82,14 @@ export default function ModeloCardiovascular() {
 
   const actual = fases[fase]
   const { flujoMitral, flujoAortico, flujoRegurgitante } = obtenerFlujosFase(fase, modo)
+  const descripcionActual = modo === 'insuficiencia' && fase === 4
+    ? 'El ventrículo comienza a contraerse. La válvula mitral intenta cerrarse, pero su cierre insuficiente permite que parte de la sangre regrese a la aurícula izquierda mientras la válvula aórtica permanece cerrada.'
+    : actual.descripcion
   const valvulasActuales = modo === 'insuficiencia' && fase === 4
     ? 'Mitral con cierre insuficiente · Aórtica cerrada'
     : actual.valvula
   const flujoActual = modo === 'insuficiencia' && fase === 4
-    ? 'Parte de la sangre puede regresar del ventrículo izquierdo a la aurícula izquierda.'
+    ? 'Parte de la sangre regresa del ventrículo izquierdo a la aurícula izquierda.'
     : actual.flujo
   const detalle = estructuras.find(x => x.id === estructura) ?? estructuras[1]
 
@@ -155,7 +158,7 @@ export default function ModeloCardiovascular() {
     <article className="phase-explanation" aria-live="polite">
       <p className="eyebrow">{actual.momento} · FASE {fase + 1} DE {fases.length}</p>
       <h4>{actual.nombre}</h4>
-      <p>{actual.descripcion}</p>
+      <p>{descripcionActual}</p>
       <div className="phase-facts"><div><strong>Válvulas</strong><span>{valvulasActuales}</span></div><div><strong>Movimiento de sangre</strong><span>{flujoActual}</span></div></div>
     </article>
 
