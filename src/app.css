@@ -521,3 +521,10 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .pdf-saved-annotation p{margin:6px 0;white-space:pre-wrap}
 .pdf-saved-annotation blockquote{margin:8px 0;padding:8px 12px;border-left:3px solid var(--accent);background:var(--surface-soft);white-space:pre-wrap;font-size:13px}
 @media(max-width:560px){.pdf-page-toolbar{gap:6px}.pdf-page-toolbar .button{padding:7px 9px}.pdf-page-area{padding:6px;max-height:65vh}}
+
+
+.pdf-search-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px}
+.pdf-search-panel label{display:grid;gap:5px;margin:0}
+.pdf-search-results{grid-column:1/-1;display:grid;gap:6px;max-height:240px;overflow:auto;padding-top:8px;border-top:1px solid var(--line)}
+.pdf-search-results button{display:block;text-align:left;white-space:normal}
+@media(max-width:560px){.pdf-search-panel{grid-template-columns:1fr}.pdf-search-panel button{width:100%}}
