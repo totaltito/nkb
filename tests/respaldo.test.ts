@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
-import { comparar, leerCopia, restaurar } from '../src/respaldo'
+import { comparar, crearPaqueteRespaldo, leerCopia, restaurar } from '../src/respaldo'
 import { db, type Articulo, type RegistroPapelera } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
 
@@ -89,6 +89,27 @@ describe('leer copia de seguridad', () => {
   it('rechaza fichas con identificadores repetidos', async () => {
     const archivo = await crearArchivo({ fichas: [ficha, ficha], articulos: [] })
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
+  })
+
+  it('exporta el esquema 3 incluyendo todos los elementos de la Papelera', async () => {
+    const archivada: RegistroPapelera = {
+      id: 'papelera-exportada',
+      tipo: 'ficha',
+      registroId: 'ficha-antigua',
+      motivo: 'eliminado',
+      fecha: '2026-12-25T10:00:00.000Z',
+      registro: { ...ficha, id: 'ficha-antigua' },
+    }
+    const { zip, manifiesto } = await crearPaqueteRespaldo(
+      { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada] },
+      '2026-12-26T12:00:00.000Z',
+    )
+    expect(manifiesto.versionEsquema).toBe(3)
+    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1 })
+    const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
+    expect(leido.fichas).toEqual([ficha])
+    expect(leido.articulos).toHaveLength(1)
+    expect(leido.papelera).toEqual([archivada])
   })
 
   it('lee el esquema 1 sin artículos ni papelera', async () => {
