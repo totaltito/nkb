@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { Caso, CategoriaPregunta } from './db'
-import { campo } from './estilos'
 
 type Paso = { titulo: string; detalle: string }
 type Props = {
