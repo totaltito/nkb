@@ -113,9 +113,9 @@ async function json(url: string, fuente: string): Promise<any> {
   try { return await r.json() } catch { throw new Error(`${fuente} devolvió datos ilegibles.`) }
 }
 function decodificarXml(s: string): string {
-  return s.replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1')
-    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"').replace(/&apos;/g, "'").trim()
 }
@@ -123,21 +123,21 @@ function campoXml(item: string, campo: string): string {
   const etiqueta = campo.replace(':', '\\:')
   const re = new RegExp('<(?:[\\w.-]+:)?' + etiqueta + '(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?' + etiqueta + '>', 'i')
   const valor = item.match(re)?.[1] ?? ''
-  return decodificarXml(valor.replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' '))
+  return decodificarXml(valor.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '))
 }
 export function normalizarResultadosScielo(xml: string): Base[] {
-  if (typeof xml !== 'string' || !/<rss[\\s>]/i.test(xml)) throw new Error('SciELO devolvió un feed RSS no reconocido.')
-  return [...xml.matchAll(/<item(?:\\s[^>]*)?>([\\s\\S]*?)<\\/item>/gi)].flatMap(([, item]) => {
+  if (typeof xml !== 'string' || !/<rss[\s>]/i.test(xml)) throw new Error('SciELO devolvió un feed RSS no reconocido.')
+  return [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].flatMap(([, item]) => {
     const titulo = campoXml(item, 'title')
     if (!titulo) return []
     const enlace = campoXml(item, 'link')
     const descripcion = campoXml(item, 'description')
     const fecha = campoXml(item, 'date') || campoXml(item, 'pubDate')
-    const anio = fecha.match(/\\b(19|20)\\d{2}\\b/)?.[0] ?? ''
+    const anio = fecha.match(/\b(19|20)\d{2}\b/)?.[0] ?? ''
     const autores = campoXml(item, 'creator') || campoXml(item, 'author')
     const revista = campoXml(item, 'source')
-    const doi = (item.match(/10\\.\\d{4,9}\\/[\\w.()/:;-]+/i)?.[0] ?? '').replace(/[.,;]+$/, '')
-    const url = /^https?:\\/\\//i.test(enlace) ? enlace : (doi ? 'https://doi.org/' + doi : 'https://search.scielo.org/')
+    const doi = (item.match(/10\.\d{4,9}\/[\w.()/:;-]+/i)?.[0] ?? '').replace(/[.,;]+$/, '')
+    const url = /^https?:\/\//i.test(enlace) ? enlace : (doi ? 'https://doi.org/' + doi : 'https://search.scielo.org/')
     return [{ id: 'SciELO:' + (doi || url || titulo), titulo, autores, anio, revista, doi, pmid: '', resumen: descripcion, url, accesoAbierto: true, fuente: 'SciELO', tipoFuente: 'Registro de la colección SciELO; tipo documental por verificar' }]
   })
 }
