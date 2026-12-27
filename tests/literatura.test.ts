@@ -142,3 +142,61 @@ describe('resultados de SciELO', () => {
     expect(normalizarResultadosScielo('<rss><channel><item><link>https://example.org</link></item></channel></rss>')).toEqual([])
   })
 })
+
+describe('integración multifuente y conservación de procedencia', () => {
+  it('fusiona duplicados por DOI sin perder las fuentes ni los metadatos', async () => {
+    const scielo = `<rss><channel><item>
+      <title>Artículo sobre cuidados</title>
+      <link>https://scielo.org/article/1</link>
+      <description>Resumen desde SciELO</description>
+      <dc:creator>Autora A</dc:creator><dc:date>2024-01-01</dc:date>
+      <dc:source>Revista de Enfermería</dc:source>
+      <dc:identifier>https://doi.org/10.1234/abcd.2024.1</dc:identifier>
+    </item></channel></rss>`
+    const respuestas = (url: string) => {
+      if (url.includes('eutils.ncbi.nlm.nih.gov')) {
+        if (url.includes('esearch.fcgi')) return { ok: true, json: async () => ({ esearchresult: { idlist: [] } }) }
+        return { ok: true, json: async () => ({ result: {} }) }
+      }
+      if (url.includes('europepmc')) return { ok: true, json: async () => ({ resultList: { result: [{
+        id: 'E1', source: 'MED', title: 'Artículo sobre cuidados', doi: '10.1234/abcd.2024.1',
+        authorString: 'Autora A', firstPublicationDate: '2024-01-01', abstractText: '',
+        journalTitle: '', isOpenAccess: 'Y',
+      }] } }) }
+      if (url.includes('api.openalex.org')) return { ok: true, json: async () => ({ results: [] }) }
+      if (url.includes('api.crossref.org')) return { ok: true, json: async () => ({ message: { items: [] } }) }
+      if (url.includes('search.scielo.org')) return { ok: true, text: async () => scielo }
+      throw new Error('URL no contemplada: ' + url)
+    }
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => Promise.resolve(respuestas(String(input)) as Response)))
+    const resultado = await buscarLiteraturaMultifuente('cuidados de enfermería')
+    vi.unstubAllGlobals()
+    expect(resultado.resultados).toHaveLength(1)
+    expect(resultado.resultados[0].fuente).toContain('Europe PMC')
+    expect(resultado.resultados[0].fuente).toContain('SciELO')
+    expect(resultado.resultados[0].resumen).toBe('Resumen desde SciELO')
+    expect(resultado.resultados[0].doi).toBe('10.1234/abcd.2024.1')
+  })
+
+  it('conserva resultados de otras fuentes cuando SciELO no responde', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('search.scielo.org')) throw new Error('SciELO no disponible')
+      if (url.includes('eutils.ncbi.nlm.nih.gov')) {
+        if (url.includes('esearch.fcgi')) return { ok: true, json: async () => ({ esearchresult: { idlist: [] } }) } as Response
+        return { ok: true, json: async () => ({ result: {} }) } as Response
+      }
+      if (url.includes('europepmc')) return { ok: true, json: async () => ({ resultList: { result: [{
+        id: 'E2', source: 'MED', title: 'Artículo conservado desde Europe PMC', doi: '10.1234/otro',
+      }] } }) } as Response
+      if (url.includes('api.openalex.org')) return { ok: true, json: async () => ({ results: [] }) } as Response
+      if (url.includes('api.crossref.org')) return { ok: true, json: async () => ({ message: { items: [] } }) } as Response
+      throw new Error('URL no contemplada: ' + url)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const resultado = await buscarLiteraturaMultifuente('cuidados de enfermería')
+    vi.unstubAllGlobals()
+    expect(resultado.fuentes.find(f => f.nombre === 'SciELO')?.estado).toBe('error')
+    expect(resultado.resultados.some(r => r.titulo === 'Artículo conservado desde Europe PMC')).toBe(true)
+  })
+})
