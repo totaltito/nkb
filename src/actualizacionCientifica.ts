@@ -67,3 +67,21 @@ export function cambiarEstadoCambioArticulo(
   }
   return actualizado
 }
+
+export function coincideArticuloPorIdentidad(
+  articulo: Articulo,
+  identidad: { titulo: string; doi: string; pmid: string },
+) {
+  const doiArticulo = normalizar(articulo.doi, 'doi')
+  const doiNuevo = normalizar(identidad.doi, 'doi')
+  const pmidArticulo = articulo.pmid.trim()
+  const pmidNuevo = identidad.pmid.trim()
+  if (doiNuevo && doiArticulo === doiNuevo) return true
+  if (pmidNuevo && pmidArticulo && pmidArticulo === pmidNuevo) return true
+  const conflictoDoi = Boolean(doiNuevo && doiArticulo && doiNuevo !== doiArticulo)
+  const conflictoPmid = Boolean(pmidNuevo && pmidArticulo && pmidNuevo !== pmidArticulo)
+  if (conflictoDoi || conflictoPmid) return false
+  const tituloA = articulo.titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  const tituloB = identidad.titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
+  return Boolean(tituloA && tituloA === tituloB)
+}
