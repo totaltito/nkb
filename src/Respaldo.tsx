@@ -143,7 +143,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
       </label>
 
       <h2>Documentos para consultar y conservar</h2>
-      <p>Estas copias no reemplazan el ZIP de recuperación. Se generan en el teléfono y no necesitan Internet.</p>
+      <p>Estas copias no reemplazan el ZIP de recuperación. Se generan en el teléfono y no necesitan Internet. Los PDF y Markdown exportados por separado no están cifrados automáticamente; guárdalos en una ubicación protegida.</p>
       <button style={campo} onClick={exportarPdf}>Preparar PDF de toda la biblioteca</button>
       <button style={campo} onClick={exportarMarkdown}>Exportar biblioteca en Markdown (ZIP con archivos separados)</button>
       <p role="status">{aviso}</p>
