@@ -15,7 +15,7 @@ export default function Bitacora() {
 
   async function cargar() {
     const [registros, arts, casosActuales] = await Promise.all([
-      db.bitacora.orderBy('fecha').reverse().toArray(),
+      db.bitacora.toArray().then(registros=>registros.sort((a,b)=>b.fecha.localeCompare(a.fecha))),
       db.articulos.toArray(),
       db.casos.toArray(),
     ])
