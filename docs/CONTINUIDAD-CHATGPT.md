@@ -169,3 +169,24 @@ Hallazgos y cambios propuestos en PR #60:
 2. Revisar contraste, foco visible, orden de tabulación, lectura de SVG y anuncios `aria-live`.
 3. Ejecutar prueba manual en Android real o navegador móvil y registrar qué dispositivo/navegador se usó.
 4. No marcar etapa 5 como completa hasta cerrar estas validaciones y revisión científica.
+
+
+## 11. Principio rector de producto y alcance visual (27-12-2026)
+
+El usuario reafirma que el objetivo principal de NKB es **facilitar el estudio de enfermería**. La aplicación no debe convertirse en un proyecto de desarrollo tecnológico interminable ni acumular funciones por el solo hecho de que sean técnicamente posibles.
+
+Antes de proponer o implementar cualquier función, responder: ¿facilita encontrar información, comprenderla, relacionarla, aprenderla o retomar el estudio? Si no mejora claramente uno de esos objetivos, se pospone o descarta. Priorizar amplitud funcional útil y coherencia general antes que perfeccionar indefinidamente un módulo aislado.
+
+### Decisión sobre modelos y recursos visuales
+- Conservar el modelo cardiovascular especializado ya desarrollado; cerrar únicamente correcciones imprescindibles de precisión, funcionamiento y accesibilidad. No seguir ampliándolo sin una necesidad educativa concreta.
+- No desarrollar modelos interactivos/simuladores especializados para los demás sistemas como requisito general.
+- Conservar los diagramas, imágenes o recursos visuales existentes si son útiles, ligeros, fiables y están correctamente atribuidos. No eliminarlos indiscriminadamente.
+- No crear por ahora una infraestructura nueva de gestión de imágenes/GIF ni una biblioteca visual masiva.
+- Para los demás sistemas, usar texto y esquemas sencillos como base; añadir un diagrama, fotografía o animación externa solo cuando ayude claramente a entender un concepto. Preferir carga bajo demanda, enlaces o recursos ligeros y licencias verificadas.
+- Evitar incluir medios pesados en la precarga PWA o en el paquete inicial. La caché offline de medios será selectiva y justificada, no automática.
+- Si un recurso externo desaparece, la explicación principal debe seguir disponible y la referencia debe indicar su origen.
+
+### Decisión de trabajo
+El inventario de recursos visuales existentes debe hacerse antes de cualquier eliminación. Clasificar cada elemento como conservar, optimizar, reemplazar o retirar según utilidad educativa, peso, licencia, fiabilidad y efecto en el rendimiento. No retirar recursos ni modificar la aplicación publicada sin revisión y autorización.
+
+Este criterio modifica la prioridad de la especificación: para los sistemas no cardiovasculares, los recursos visuales ligeros sustituyen la expectativa de construir modelos interactivos especializados. Las próximas tareas deben priorizar completar y validar funciones de estudio existentes, no añadir complejidad visual.
