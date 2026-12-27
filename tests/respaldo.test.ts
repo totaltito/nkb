@@ -198,6 +198,47 @@ describe('restauración conservadora y Papelera', () => {
   })
 })
 
+  it('importa elementos de la Papelera y resuelve IDs ocupados sin perder versiones', async () => {
+    const local: RegistroPapelera = {
+      id: 'papelera-compartida',
+      tipo: 'ficha',
+      registroId: 'ficha-local-antigua',
+      motivo: 'eliminado',
+      fecha: '2026-12-25T10:00:00.000Z',
+      registro: { ...ficha, id: 'ficha-local-antigua', titulo: 'Versión local' },
+    }
+    const desdeCopia: RegistroPapelera = {
+      id: 'papelera-compartida',
+      tipo: 'ficha',
+      registroId: 'ficha-copia-antigua',
+      motivo: 'version-anterior',
+      fecha: '2026-12-26T10:00:00.000Z',
+      registro: { ...ficha, id: 'ficha-copia-antigua', titulo: 'Versión de la copia' },
+    }
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      await db.papelera.add(local)
+    })
+    const foto = JSON.stringify({ fichas: [], articulos: [], papelera: [local] })
+    const copia = {
+      fecha: '2026-12-26T12:00:00.000Z',
+      fichas: [],
+      articulos: [],
+      papelera: [desdeCopia],
+    } as Awaited<ReturnType<typeof leerCopia>>
+    const resultado = await restaurar(copia, foto)
+    expect(resultado.versionesGuardadas).toBe(1)
+    const guardadas = await db.papelera.toArray()
+    expect(guardadas).toHaveLength(2)
+    expect(guardadas.find((p) => p.registroId === local.registroId)).toEqual(local)
+    const versionImportada = guardadas.find((p) => p.registroId === desdeCopia.registroId)
+    expect(versionImportada?.registro).toEqual(desdeCopia.registro)
+    expect(versionImportada?.id).not.toBe(local.id)
+  })
+
+
 
 describe('seguridad transaccional de restauración', () => {
   it('revierte todos los cambios si ocurre un error a mitad de la restauración', async () => {
