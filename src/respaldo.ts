@@ -161,6 +161,7 @@ export async function leerCopia(archivo: File) {
       casos.length !== (manifiesto.conteos.casos ?? -1) ||
       preguntas.length !== (manifiesto.conteos.preguntas ?? -1)
     )) ||
+    (manifiesto.versionEsquema >= 8 && (patologias.length !== (manifiesto.conteos.patologias ?? -1) || sistemasPatologias.length !== (manifiesto.conteos.sistemasPatologias ?? -1))) ||
     !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera) ||
     !sinRepetir(afirmaciones) || !sinRepetir(casos) || !sinRepetir(preguntas) || !sinRepetir(patologias) || !sinRepetir(sistemasPatologias) ||
     preguntas.some((p) => !casos.some((c) => c.id === p.casoId))
