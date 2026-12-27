@@ -32,7 +32,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   const [confirmacionClave, setConfirmacionClave] = useState('')
   const [claveImportacion, setClaveImportacion] = useState('')
 
-  useEffect(() => { void db.documentosPdf.orderBy('titulo').toArray().then(setDocumentosPdf).catch(() => setDocumentosPdf([])) }, [])
+  useEffect(() => { void db.documentosPdf.toArray().then(docs => setDocumentosPdf(docs.sort((a, b) => a.titulo.localeCompare(b.titulo, 'es')))).catch(() => setDocumentosPdf([])) }, [])
 
   function limpiar() {
     setVista(null)
