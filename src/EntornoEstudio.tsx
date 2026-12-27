@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { db, type Articulo, type ConceptoEstudio, type EstudioArticulo, type PreguntaEstudio, type BorradorIA, type FuncionAsistenteIA } from './db'
+import { db, type Articulo, type ConceptoEstudio, type EstudioArticulo, type PreguntaEstudio, type BorradorIA, type FuncionAsistenteIA, type TraduccionResumen } from './db'
 
 type Seccion = { id: string; nombre: string; contenido: string }
 const estadoPregunta: PreguntaEstudio['estado'][] = ['pendiente', 'en-revision', 'resuelta', 'descartada']
@@ -30,7 +30,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
   const [ubicacionConcepto, setUbicacionConcepto] = useState('Resumen')
   const [preguntas, setPreguntas] = useState<PreguntaEstudio[]>([])
   const [nuevaPregunta, setNuevaPregunta] = useState('')
-  const [pestana, setPestana] = useState<'fuente' | 'sintesis' | 'apuntes' | 'asistente'>('fuente')
+  const [pestana, setPestana] = useState<'fuente' | 'sintesis' | 'apuntes' | 'asistente' | 'traduccion'>('fuente')
   const [borradoresIA,setBorradoresIA]=useState<BorradorIA[]>([])
   const [funcionIA,setFuncionIA]=useState<FuncionAsistenteIA>('explicar')
   const [articuloCompararId,setArticuloCompararId]=useState('')
@@ -38,6 +38,10 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
   const [promptIA,setPromptIA]=useState('')
   const [respuestaIA,setRespuestaIA]=useState('')
   const [estadoIA,setEstadoIA]=useState('')
+  const [textoTraduccion,setTextoTraduccion]=useState('')
+  const [servicioTraduccion,setServicioTraduccion]=useState<TraduccionResumen['servicio']>('deepl')
+  const [traduccion,setTraduccion]=useState<TraduccionResumen|undefined>(undefined)
+  const [estadoTraduccion,setEstadoTraduccion]=useState('')
   const [cargado, setCargado] = useState(false)
   const [guardado, setGuardado] = useState('')
   const [mostrarCierre, setMostrarCierre] = useState(false)
@@ -58,6 +62,9 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
       setApuntes(estudio?.apuntes ?? '')
       setEtiquetas(estudio?.etiquetas ?? [])
       setBorradoresIA(estudio?.borradoresIA ?? [])
+      setTraduccion(estudio?.traduccion)
+      setTextoTraduccion(estudio?.traduccion?.texto ?? '')
+      setServicioTraduccion(estudio?.traduccion?.servicio ?? 'deepl')
       setArticulosDisponibles(todosArticulos.filter(a=>a.id!==articulo.id))
       setConceptos(todosConceptos.filter(c => c.articuloIds.includes(articulo.id)))
       setPreguntas(preguntasGuardadas.sort((a,b)=>a.creada.localeCompare(b.creada)))
@@ -71,7 +78,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
     const temporizador = window.setTimeout(async () => {
       const registro: EstudioArticulo = {
         id: articulo.id, articuloId: articulo.id, seccionActual: seccion, posicion,
-        sintesis, apuntes, etiquetas, borradoresIA, modificada: new Date().toISOString(),
+        sintesis, apuntes, etiquetas, borradoresIA, traduccion, modificada: new Date().toISOString(),
       }
       try {
         await db.estudiosArticulos.put(registro)
@@ -79,7 +86,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
       } catch { setGuardado('No se pudo guardar. Comprueba el espacio disponible.') }
     }, 550)
     return () => window.clearTimeout(temporizador)
-  }, [articulo.id, cargado, seccion, posicion, sintesis, apuntes, etiquetas, borradoresIA])
+  }, [articulo.id, cargado, seccion, posicion, sintesis, apuntes, etiquetas, borradoresIA, traduccion])
 
   async function agregarEtiqueta() {
     const valor = nuevaEtiqueta.trim().replace(/^#/, '')
