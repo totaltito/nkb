@@ -2,13 +2,14 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { strToU8, unzipSync, zipSync } from 'fflate'
 import { comparar, crearPaqueteRespaldo, leerCopia, restaurar, cifrarRespaldo, descifrarRespaldo } from '../src/respaldo'
-import { db, type Articulo, type Caso, type PreguntaCaso, type RegistroPapelera } from '../src/db'
+import { db, type Articulo, type Caso, type PreguntaCaso, type RegistroPapelera, type EntradaBitacora } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
 
 beforeEach(async () => {
   await db.open()
   await db.documentosPdf.clear()
   await db.objetivos.clear()
+  await db.bitacora.clear()
 })
 
 async function crearArchivo(
@@ -112,7 +113,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(16)
+    expect(manifiesto.versionEsquema).toBe(17)
     expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0, documentosPdf: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
@@ -149,7 +150,7 @@ describe('leer copia de seguridad', () => {
     const {zip,manifiesto}=await crearPaqueteRespaldo({
       fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],documentosPdf:[documento],
     })
-    expect(manifiesto.versionEsquema).toBe(16)
+    expect(manifiesto.versionEsquema).toBe(17)
     expect(manifiesto.conteos.documentosPdf).toBe(1)
     const copia=await leerCopia(new File([zip],'pdfs.zip'))
     expect(copia.documentosPdf).toHaveLength(1)
@@ -247,7 +248,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(16)
+    expect(manifiesto.versionEsquema).toBe(17)
     const leido = await leerCopia(new File([zip], 'respaldo-v6.zip'))
     expect(leido.articulos?.[0].resumen).toBe('Resumen bibliográfico')
     expect(leido.articulos?.[0].preguntasRelacionadas).toEqual(['pregunta-1'])
@@ -333,7 +334,7 @@ describe('historial de cambios bibliográficos en respaldos', () => {
       papelera: [],
       afirmaciones: [],
     })
-    expect(manifiesto.versionEsquema).toBe(16)
+    expect(manifiesto.versionEsquema).toBe(17)
     const copia = await leerCopia(new File([zip], 'historial.zip'))
     expect(copia.articulos?.[0].historialCientifico).toEqual(historial)
   })
@@ -364,9 +365,61 @@ describe('categorías nuevas de búsqueda en respaldos', () => {
     const { zip, manifiesto } = await crearPaqueteRespaldo({
       fichas: [], articulos: [], casos: [caso], preguntas, papelera: [], afirmaciones: [],
     })
-    expect(manifiesto.versionEsquema).toBe(16)
+    expect(manifiesto.versionEsquema).toBe(17)
     const copia = await leerCopia(new File([zip], 'categorias.zip'))
     expect(copia.preguntas?.map(p => p.categoria)).toEqual(['guias', 'revisiones'])
+  })
+})
+
+describe('respaldo de bitácora de estudio', () => {
+  it('conserva notas, duración y relaciones al exportar e importar', async () => {
+    const entrada: EntradaBitacora = {
+      id: 'bitacora-1', fecha: '2026-12-27T12:00:00.000Z',
+      contenido: 'Comprendí la diferencia entre estenosis e insuficiencia mitral.',
+      duracionMin: 25, articuloId: 'articulo-1', creada: '2026-12-27T12:00:00.000Z',
+      modificada: '2026-12-27T12:00:00.000Z',
+    }
+    const { zip, manifiesto } = await crearPaqueteRespaldo({
+      fichas: [], articulos: [], papelera: [], afirmaciones: [], bitacora: [entrada],
+    })
+    expect(manifiesto.versionEsquema).toBe(17)
+    const copia = await leerCopia(new File([zip], 'bitacora.zip'))
+    expect(copia.bitacora).toEqual([entrada])
+  })
+
+  it('restaura nuevas entradas y conserva ambas versiones cuando hay conflicto', async () => {
+    await db.open()
+    const local: EntradaBitacora = {
+      id: 'bitacora-conflicto', fecha: '2026-12-26T12:00:00.000Z',
+      contenido: 'Nota del teléfono', duracionMin: 15,
+      creada: '2026-12-26T12:00:00.000Z', modificada: '2026-12-26T12:00:00.000Z',
+    }
+    await db.bitacora.add(local)
+    const foto = JSON.stringify({
+      fichas: await db.fichas.toArray(), articulos: await db.articulos.toArray(),
+      papelera: await db.papelera.toArray(), afirmaciones: await db.afirmaciones.toArray(),
+      casos: await db.casos.toArray(), preguntas: await db.preguntas.toArray(),
+      patologias: await db.patologias.toArray(), sistemasPatologias: await db.sistemasPatologias.toArray(),
+      estudiosArticulos: await db.estudiosArticulos.toArray(), conceptos: await db.conceptos.toArray(),
+      preguntasEstudio: await db.preguntasEstudio.toArray(), objetivos: await db.objetivos.toArray(),
+      documentosPdf: await db.documentosPdf.toArray(), bitacora: await db.bitacora.toArray(),
+    })
+    const copia = {
+      fecha: '2026-12-27T12:00:00.000Z', fichas: [], articulos: [], papelera: [],
+      afirmaciones: [], casos: [], preguntas: [], patologias: [], sistemasPatologias: [],
+      estudiosArticulos: [], conceptos: [], preguntasEstudio: [], objetivos: [], documentosPdf: [],
+      bitacora: [
+        { ...local, contenido: 'Versión de la copia' },
+        { id: 'bitacora-nueva', fecha: '2026-12-27T12:00:00.000Z', contenido: 'Nueva sesión', creada: '2026-12-27T12:00:00.000Z', modificada: '2026-12-27T12:00:00.000Z' },
+      ],
+    } as Awaited<ReturnType<typeof leerCopia>>
+    const resultado = await restaurar(copia, foto)
+    expect(resultado.bitacoraNuevas).toBe(2)
+    expect(resultado.bitacoraEnConflicto).toBe(1)
+    const registros = await db.bitacora.toArray()
+    expect(registros.find(x=>x.id===local.id)?.contenido).toBe('Nota del teléfono')
+    expect(registros.some(x=>x.id==='bitacora-nueva')).toBe(true)
+    expect(registros.some(x=>x.versionRestaurada && x.contenido==='Versión de la copia')).toBe(true)
   })
 })
 
@@ -696,7 +749,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(16) // incluye vínculos bibliográficos y objetivos
+    expect(manifiesto.versionEsquema).toBe(17) // incluye vínculos bibliográficos y objetivos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))
@@ -799,7 +852,7 @@ describe('restauración de versiones alternativas de casos', () => {
     const { zip, manifiesto } = await crearPaqueteRespaldo({
       fichas:[], articulos:[], papelera:[], afirmaciones:[], objetivos:[objetivo],
     })
-    expect(manifiesto.versionEsquema).toBe(16)
+    expect(manifiesto.versionEsquema).toBe(17)
     expect(manifiesto.conteos.objetivos).toBe(1)
     const copia = await leerCopia(new File([zip], 'objetivos.zip'))
     expect(copia.objetivos).toEqual([objetivo])
