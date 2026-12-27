@@ -217,6 +217,16 @@ describe('leer copia de seguridad', () => {
     expect(copia.fichas).toEqual([])
   })
 
+  it('conserva los borradores del asistente IA separados de la síntesis y los apuntes', async () => {
+    const borrador={id:'ia-1',funcion:'analizar' as const,contenido:'Borrador de análisis crítico pendiente de revisar.',fecha:'2026-12-27T10:00:00.000Z',estado:'pendiente' as const}
+    const estudio={id:'articulo-1',articuloId:'articulo-1',seccionActual:'resumen',posicion:45,sintesis:'Síntesis humana',apuntes:'Notas propias',etiquetas:['lectura'],borradoresIA:[borrador],modificada:'2026-12-27T10:00:00.000Z'}
+    const {zip}=await crearPaqueteRespaldo({fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],estudiosArticulos:[estudio]})
+    const copia=await leerCopia(new File([zip],'asistente-ia.zip'))
+    expect(copia.estudiosArticulos?.[0]).toMatchObject({
+      sintesis:'Síntesis humana',apuntes:'Notas propias',borradoresIA:[borrador],
+    })
+  })
+
   it('rechaza un PDF del ZIP cuya huella no coincide', async () => {
     const bytes = new Blob(['%PDF-1.4\\nOriginal'], { type:'application/pdf' })
     const documento = {
