@@ -111,7 +111,7 @@ export default function Inicio({ onNavigate }: { onNavigate: (destino: string, r
 
       <button className="continue-card" onClick={() => ultimoEstudio ? onNavigate('biblioteca',{tipo:'articulo',id:ultimoEstudio.articuloId,modo:'estudio'}) : onNavigate('estudio')}>
         <span className="continue-icon" aria-hidden="true">▶</span>
-        <span className="continue-copy"><small>RETOMAR TU APRENDIZAJE</small><strong>{ultimoEstudio ? ultimoEstudio.titulo : 'Continuar estudiando'}</strong><span>{ultimoEstudio ? `Última lectura: ${ultimoEstudio.seccion} · ${ultimoEstudio.posicion}% completado` : 'Vuelve a tus casos y preguntas de estudio.'}</span></span>
+        <span className="continue-copy"><small>RETOMAR TU APRENDIZAJE</small><strong>{ultimoEstudio ? ultimoEstudio.titulo : 'Continuar estudiando'}</strong><span>{ultimoEstudio ? `Retomar en: ${ultimoEstudio.seccion} · punto de lectura ${ultimoEstudio.posicion}%` : 'Vuelve a tus casos y preguntas de estudio.'}</span></span>
         <span className="card-arrow" aria-hidden="true">→</span>
       </button>
 
