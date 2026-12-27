@@ -256,3 +256,26 @@ Criterio de continuidad: no añadir una función genérica de historial de sesio
 2. Realizar, si el usuario puede abrir una vista de prueba local, la comprobación manual descrita. No desplegar para facilitar la prueba sin autorización expresa.
 3. En una siguiente mejora pequeña, evaluar acceso directo a una ficha/apunte, concepto o pregunta desde búsqueda. Antes de tocarlo, identificar cómo se selecciona cada registro en su componente y conservar la navegación actual como fallback.
 4. Mantener la regla de producto: cada cambio debe reducir pasos para encontrar, comprender, relacionar, aprender o retomar contenidos de enfermería. Evitar ampliar el alcance sin beneficio educativo claro.
+
+
+## 15. Tutorial de estudio completo sobre estenosis mitral (27-12-2026)
+
+Se creó PR #62: https://github.com/totaltito/nkb/pull/62
+- Añade una ruta de nueve etapas accesible desde Inicio, centrada en estudiar estenosis mitral de principio a fin y utilizar los módulos existentes.
+- La secuencia conecta objetivos, buscador, patología/modelo cardiovascular, biblioteca científica/PDF, entorno de estudio, fichas/glosario, relaciones fisiopatológicas, casos, autoevaluación, bitácora y progreso.
+- El tutorial conserva etapa y etapas completadas en almacenamiento local, sin crear tablas ni migraciones.
+- El caso propuesto es académico y ficticio; se advierte que el tutorial no sustituye protocolos ni supervisión clínica.
+- Primera iteración: guía las actividades y señala qué registros debe crear el estudiante en cada módulo. No inserta datos personales ni datos de demostración automáticamente. Antes de sembrar datos de ejemplo, revisar tipos, relaciones, identificadores y pantallas de edición para que los registros queden conectados y sean claramente distinguibles del contenido personal.
+- Pendiente comprobar navegación, persistencia y diseño móvil, además del resultado final de CI.
+
+HEAD PR #62: `5e43121b8858b41260b3d672c102e8e3534d9a6c`.
+- GitHub Actions push #52121853424 estaba en ejecución al registrar este checkpoint.
+- No se había observado todavía ejecución pull_request para este SHA.
+- PR #62 permanece abierto, en borrador y sin fusionar. No se ha desplegado.
+
+### Siguiente trabajo educativo
+1. Confirmar CI de PR #62 y corregir cualquier fallo.
+2. Revisar los formularios y modelos existentes para construir un conjunto pequeño y coherente de datos académicos de demostración de estenosis mitral: patología, artículo/fuente con metadatos verificables, ficha, conceptos, caso y preguntas, objetivo y bitácora.
+3. Añadir esos registros de forma explícita y reversible, sin contaminar la biblioteca personal ni inventar referencias científicas. Preferir un paquete de demostración que el estudiante pueda incorporar voluntariamente.
+4. Conectar cada etapa del tutorial al registro exacto cuando los módulos lo permitan; evitar crear datos duplicados o nuevas tablas si las actuales bastan.
+5. Mantener PR #59, #60, #61 y #62 abiertos y sin fusionar/desplegar salvo autorización expresa.
