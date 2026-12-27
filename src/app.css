@@ -197,7 +197,7 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .cardiac-model-heading h3{margin:.1rem 0;font-size:1.2rem}
 .model-tag{flex:0 0 auto;padding:.35rem .6rem;border-radius:999px;background:var(--surface);color:var(--primary);font-size:.7rem;font-weight:700}
 .model-intro{margin:0;color:var(--muted);font-size:.88rem;line-height:1.55}
-.model-mode{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;padding:.25rem;border-radius:.8rem;background:var(--surface)}
+.model-mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem;padding:.25rem;border-radius:.8rem;background:var(--surface)}
 .model-mode button,.structure-buttons button{min-height:42px;padding:.55rem;border:1px solid transparent;border-radius:.65rem;background:transparent;color:var(--text);font-size:.78rem;font-weight:650}
 .model-mode button.selected,.structure-buttons button.selected{border-color:var(--primary);background:var(--surface-soft);color:var(--primary)}
 .heart-diagram-wrap{padding:.7rem;border:1px solid var(--line);border-radius:.85rem;background:var(--surface);text-align:center}
@@ -209,6 +209,7 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .diagram-valve.narrow{stroke:#d18b31;stroke-width:7}
 .diagram-flow{fill:none;stroke:#159b8b;stroke-width:3;stroke-dasharray:5 4;animation:cardiac-flow 1s linear infinite}
 .diagram-flow.restricted{stroke:#d18b31;stroke-width:2;stroke-dasharray:2 5;animation-duration:1.8s}
+.diagram-flow.regurgitant{stroke:#b65c83;stroke-width:3;stroke-dasharray:4 3;animation-direction:reverse}
 .diagram-label{fill:var(--text);font-size:10px;font-weight:700}
 .diagram-small-label{fill:var(--muted);font-size:8px}
 .diagram-warning-label{fill:#b7791f;font-size:9px;font-weight:700}
