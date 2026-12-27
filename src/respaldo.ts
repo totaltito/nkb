@@ -211,7 +211,7 @@ function archivar(
 type ResultadoRestauracion = {
   fichasNuevas: number; fichasEnConflicto: number; articulosNuevos: number;
   articulosEnConflicto: number; versionesGuardadas: number; afirmacionesNuevas: number;
-  casosNuevos: number; casosEnConflicto: number; preguntasNuevas: number;
+  casosNuevos: number; casosEnConflicto: number; preguntasNuevas: number; preguntasEnConflicto: number;
 }
 
 export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string): Promise<ResultadoRestauracion> {
