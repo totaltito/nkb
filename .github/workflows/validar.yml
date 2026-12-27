@@ -62,14 +62,10 @@ jobs:
             echo "::group::Integrando PR #$pr"
             git fetch origin "pull/$pr/head:refs/remotes/origin/pr-$pr"
             if ! git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" merge --no-edit --no-ff "origin/pr-$pr"; then
-              if [ "$pr" != "62" ]; then
-                echo "Conflicto no previsto al integrar PR #$pr"
-                git status --short
-                exit 1
-              fi
-              echo "Resolviendo en el runner el solapamiento conocido de src/main.tsx entre #61 y #62."
-              git checkout --ours -- src/main.tsx
-              python3 - <<'PY'
+              if [ "$pr" = "62" ]; then
+                echo "Resolviendo en el runner el solapamiento conocido de src/main.tsx entre #61 y #62."
+                git checkout --ours -- src/main.tsx
+                python3 - <<'PY'
           from pathlib import Path
           p = Path("src/main.tsx")
           s = p.read_text()
@@ -86,8 +82,33 @@ jobs:
               s = s.replace(old, new, 1)
           p.write_text(s)
           PY
-              git add src/main.tsx
-              git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" commit --no-edit
+                git add src/main.tsx
+                git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" commit --no-edit
+              elif [ "$pr" = "68" ]; then
+                echo "Combinando en el runner las actualizaciones independientes de tslib (#67) y vite-plugin-pwa (#68)."
+                git checkout --ours -- package.json
+                python3 - <<'PY'
+          import json
+          from pathlib import Path
+          package_path = Path("package.json")
+          lock_path = Path("package-lock.json")
+          package = json.loads(package_path.read_text())
+          lock = json.loads(lock_path.read_text())
+          package["devDependencies"]["vite-plugin-pwa"] = "2.0.0"
+          assert package["dependencies"]["tslib"] == "2.9.1"
+          assert lock["packages"][""]["dependencies"]["tslib"] == "2.9.1"
+          assert lock["packages"][""]["devDependencies"]["vite-plugin-pwa"] == "2.0.0"
+          assert lock["packages"]["node_modules/tslib"]["version"] == "2.9.1"
+          assert lock["packages"]["node_modules/vite-plugin-pwa"]["version"] == "2.0.0"
+          package_path.write_text(json.dumps(package, indent=2) + "\\n")
+          PY
+                git add package.json package-lock.json
+                git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" commit --no-edit
+              else
+                echo "Conflicto no previsto al integrar PR #$pr"
+                git status --short
+                exit 1
+              fi
             fi
             echo "::endgroup::"
           done
