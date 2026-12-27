@@ -112,6 +112,12 @@ jobs:
             fi
             echo "::endgroup::"
           done
+      - name: Evaluar candidato vite-plugin-pwa 1.1.0 solo en runner
+        shell: bash
+        run: |
+          echo "La combinación anterior con vite-plugin-pwa 2.0.0 ya pasó; esta ejecución prueba el candidato 1.1.0 sugerido por npm audit sin modificar ramas remotas."
+          npm pkg set devDependencies.vite-plugin-pwa=1.1.0
+          npm install --package-lock-only --ignore-scripts
       - name: Instalar dependencias de la combinación
         run: npm ci
       - name: Auditar dependencias de la combinación
