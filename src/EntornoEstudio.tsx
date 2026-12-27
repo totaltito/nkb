@@ -50,7 +50,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
       db.conceptos.toArray(),
       db.preguntasEstudio.where('articuloId').equals(articulo.id).toArray(),
       db.articulos.toArray(),
-    ]).then(([estudio, todosConceptos, preguntasGuardadas]) => {
+    ]).then(([estudio, todosConceptos, preguntasGuardadas, todosArticulos]) => {
       if (!activo) return
       setSeccion(estudio?.seccionActual || 'resumen')
       setPosicion(estudio?.posicion ?? 0)
