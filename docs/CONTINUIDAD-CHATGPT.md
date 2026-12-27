@@ -515,3 +515,26 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 - PR #65, #67 y #68 son candidatos a revisión de integración, no aprobaciones automáticas. PR #68 requiere además comprobación funcional de PWA.
 - PR #66 debe corregirse en su rama Dependabot con el conjunto coherente de versiones React/React DOM y tipos, o mantenerse sin integrar.
 - Los PR #59–#68 permanecen abiertos y no fusionados. No se ha modificado `main`, no se ha desplegado y no se ha alterado ningún PR de Dependabot.
+## 25. Integración conjunta en runner GitHub Actions (27-12-2026)
+
+### Validación documental PR #59
+- HEAD 7d7e93d3aa90ce445d858d8fffab995cb023c7a4: GitHub Actions push #750 (run id 52179738553) y pull_request #751 (run id 52179742545) finalizaron success.
+- PR #59 sigue abierto, en borrador y sin fusionar.
+
+### Integración aislada de PR funcionales #59–#64
+- Se creó el PR temporal de QA #69: https://github.com/totaltito/nkb/pull/69, rama qa/integracion-prs-59-64-2026-12-27.
+- El runner partió de main y obtuvo los HEAD de los PR #59–#64 mediante refs de pull request. La combinación se hizo solo dentro del runner efímero; no se actualizaron ramas funcionales ni main.
+- El primer intento detectó un conflicto textual real en src/main.tsx al combinar #61 y #62: ambos modifican la zona de montaje de Inicio. La resolución conserva el callback de navegación y los destinos de #61 e incorpora la importación, sección, título y montaje de Tutorial de #62.
+- El job temporal aplica esa resolución de forma explícita en el runner y detiene la integración ante cualquier otro conflicto no previsto.
+- En la ejecución push #760 (run id 52180242068), la combinación #59–#64 completó correctamente: combinación de los seis PR, npm ci, npm test y npm run build.
+- La validación ordinaria del PR #69 en esa misma ejecución también terminó correctamente. Esto acredita compatibilidad técnica del conjunto bajo la resolución descrita, pero no reemplaza pruebas manuales de interfaz, accesibilidad, navegación ni comportamiento móvil.
+
+### Segunda comprobación de dependencias
+- Se amplió el job temporal para integrar también Dependabot #65 (fake-indexeddb), #67 (tslib) y #68 (vite-plugin-pwa), manteniendo excluido #66 por el conflicto React/React DOM documentado en la sección 24.
+- La nueva ejecución para el HEAD 2329dbcbf292fb900d2c04662deaa61a0cd8b867 está pendiente de resultado al registrar esta nota: push #762 (run id 52180367750) y pull_request #763 (run id 52180373641).
+- Aunque #68 supere build/tests conjuntos, siguen pendientes pruebas reales de instalación/actualización PWA, precache y navegación offline. No confundir build correcto con validación offline.
+
+### Estado y límites
+- PR #59–#68 siguen sin fusionar. PR #69 es temporal y no debe fusionarse: solo existe para ejecutar QA en GitHub Actions.
+- No se ha modificado main, no se ha desplegado y no se ha cambiado el estado de ningún PR funcional ni Dependabot.
+- No hay autorización para fusionar ni publicar.
