@@ -35,6 +35,9 @@ export type EvaluacionArticulo = {
   actualidad: CriterioEvaluacion
   aplicabilidadClinica: CriterioEvaluacion
 }
+export type CampoCambioCientifico = 'titulo' | 'autores' | 'anio' | 'revista' | 'doi' | 'pmid' | 'url' | 'resumen'
+export type ClasificacionCambioCientifico = 'sin-clasificar' | 'metadatos' | 'ampliacion' | 'cambio' | 'contradiccion'
+export type CambioCientificoArticulo = { id: string; campo: CampoCambioCientifico; anterior: string; nuevo: string; fuente: string; urlFuente?: string; clasificacion?: ClasificacionCambioCientifico; fecha: string; estado: 'pendiente' | 'aplicado' | 'descartado' }
 export type Articulo = Comun & Record<CampoArticulo, string> & {
   resumen?: string
   preguntasRelacionadas?: string[]
@@ -42,6 +45,7 @@ export type Articulo = Comun & Record<CampoArticulo, string> & {
   areas?: AreaArticulo[]
   intenciones?: IntencionArticulo[]
   evaluacion?: EvaluacionArticulo
+  historialCientifico?: CambioCientificoArticulo[]
 }
 
 export type EstadoCaso = 'en-curso' | 'pausado' | 'completado'

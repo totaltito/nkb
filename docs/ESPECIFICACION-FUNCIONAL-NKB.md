@@ -329,15 +329,9 @@ El tiempo de estudio, si se muestra, será orientativo. El sistema permite retom
 
 Al abrir la aplicación con conexión podrá comprobar novedades; también habrá botón de actualización manual. No se promete actualización periódica en segundo plano con el navegador cerrado.
 
-Estados:
+La implementación actual revisa hasta tres patologías y cinco resultados por patología, priorizando publicaciones de los últimos tres años. La comparación se limita a los resultados recuperados por esas consultas; no es una vigilancia exhaustiva ni una revisión sistemática.
 
-- Actualizado.
-- Hay novedades.
-- Cambio relevante.
-- Evidencia contradictoria.
-- Pendiente de revisión.
-
-Debe comparar conocimiento anterior y nuevo, distinguir ampliación, cambio y contradicción, conservar historial y permitir mantener o editar la síntesis. Nunca modificar apuntes sin aprobación.
+Los cambios de metadatos y resumen se registran con fecha, fuente y enlace. Se conserva el dato anterior y el nuevo, y el usuario puede aplicar o descartar cada cambio. La clasificación como ampliación, modificación o posible contradicción es manual y requiere leer la fuente; no se infiere automáticamente. Los datos nuevos nunca reemplazan automáticamente el artículo, la síntesis ni los apuntes.
 
 ## 11. Buscador global
 

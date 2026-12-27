@@ -112,7 +112,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(13)
+    expect(manifiesto.versionEsquema).toBe(14)
     expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0, patologias: 0, sistemasPatologias: 0, estudiosArticulos: 0, conceptos: 0, preguntasEstudio: 0, objetivos: 0, documentosPdf: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
@@ -149,7 +149,7 @@ describe('leer copia de seguridad', () => {
     const {zip,manifiesto}=await crearPaqueteRespaldo({
       fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],documentosPdf:[documento],
     })
-    expect(manifiesto.versionEsquema).toBe(13)
+    expect(manifiesto.versionEsquema).toBe(14)
     expect(manifiesto.conteos.documentosPdf).toBe(1)
     const copia=await leerCopia(new File([zip],'pdfs.zip'))
     expect(copia.documentosPdf).toHaveLength(1)
@@ -247,7 +247,7 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(13)
+    expect(manifiesto.versionEsquema).toBe(14)
     const leido = await leerCopia(new File([zip], 'respaldo-v6.zip'))
     expect(leido.articulos?.[0].resumen).toBe('Resumen bibliográfico')
     expect(leido.articulos?.[0].preguntasRelacionadas).toEqual(['pregunta-1'])
@@ -312,6 +312,31 @@ const articulo = (cambios: Partial<Articulo> = {}): Articulo => ({
   objetivo: '', poblacion: '', metodologia: '', resultados: '',
   limitaciones: '', sesgo: '', conclusiones: '', relevancia: '',
   ...cambios,
+})
+
+describe('historial de cambios bibliográficos en respaldos', () => {
+  it('conserva las diferencias, su estado y la URL de la fuente original', async () => {
+    const historial = [{
+      id: 'cambio-1',
+      campo: 'resumen' as const,
+      anterior: 'Resumen anterior',
+      nuevo: 'Resumen actualizado',
+      fuente: 'Europe PMC',
+      urlFuente: 'https://europepmc.org/article/MED/12345',
+      clasificacion: 'contradiccion' as const,
+      fecha: '2026-12-27T12:00:00.000Z',
+      estado: 'pendiente' as const,
+    }]
+    const { zip, manifiesto } = await crearPaqueteRespaldo({
+      fichas: [],
+      articulos: [articulo({ historialCientifico: historial })],
+      papelera: [],
+      afirmaciones: [],
+    })
+    expect(manifiesto.versionEsquema).toBe(14)
+    const copia = await leerCopia(new File([zip], 'historial.zip'))
+    expect(copia.articulos?.[0].historialCientifico).toEqual(historial)
+  })
 })
 
 describe('restauración conservadora y Papelera', () => {
@@ -640,7 +665,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(13) // incluye vínculos bibliográficos y objetivos
+    expect(manifiesto.versionEsquema).toBe(14) // incluye vínculos bibliográficos y objetivos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))
@@ -743,7 +768,7 @@ describe('restauración de versiones alternativas de casos', () => {
     const { zip, manifiesto } = await crearPaqueteRespaldo({
       fichas:[], articulos:[], papelera:[], afirmaciones:[], objetivos:[objetivo],
     })
-    expect(manifiesto.versionEsquema).toBe(13)
+    expect(manifiesto.versionEsquema).toBe(14)
     expect(manifiesto.conteos.objetivos).toBe(1)
     const copia = await leerCopia(new File([zip], 'objetivos.zip'))
     expect(copia.objetivos).toEqual([objetivo])
