@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { db, type Afirmacion, type RespaldoAfirmacion, type Articulo } from './db'
+import { db, type Afirmacion, type RespaldoAfirmacion, type Articulo, type RegistroPapelera } from './db'
 import { campo } from './estilos'
 
 const respaldoVacio = {
@@ -12,6 +12,7 @@ const respaldoVacio = {
 export default function Evidencia({ fichaId }: { fichaId: string }) {
   const [afirmaciones, setAfirmaciones] = useState<Afirmacion[]>([])
   const [articulos, setArticulos] = useState<Articulo[]>([])
+  const [archivados, setArchivados] = useState<RegistroPapelera[]>([])
   const [texto, setTexto] = useState('')
   const [naturaleza, setNaturaleza] = useState<Afirmacion['naturaleza']>('interpretacion')
   const [estado, setEstado] = useState<Afirmacion['estado']>('pendiente')
@@ -22,12 +23,14 @@ export default function Evidencia({ fichaId }: { fichaId: string }) {
 
   async function cargar() {
     try {
-      const [registros, listaArticulos] = await Promise.all([
+      const [registros, listaArticulos, listaArchivados] = await Promise.all([
         db.afirmaciones.where('fichaId').equals(fichaId).toArray(),
         db.articulos.orderBy('modificada').reverse().toArray(),
+        db.papelera.where('tipo').equals('articulo').toArray(),
       ])
       setAfirmaciones(registros.sort((a, b) => b.modificada.localeCompare(a.modificada)))
       setArticulos(listaArticulos)
+      setArchivados(listaArchivados)
     } catch {
       setAviso('No se pudieron cargar los respaldos.')
     }
@@ -96,7 +99,13 @@ export default function Evidencia({ fichaId }: { fichaId: string }) {
     setAviso('')
   }
 
-  const nombreArticulo = (id?: string) => articulos.find((a) => a.id === id)?.titulo ?? 'Fuente no vinculada'
+  const nombreArticulo = (id?: string) => {
+    if (!id) return 'Fuente no vinculada'
+    const activo = articulos.find((a) => a.id === id)
+    if (activo) return activo.titulo
+    const archivado = archivados.find((p) => p.registroId === id && p.tipo === 'articulo')
+    return archivado?.tipo === 'articulo' ? `${(archivado.registro as Articulo).titulo} (en Papelera)` : 'Fuente no vinculada'
+  }
 
   return (
     <section>
