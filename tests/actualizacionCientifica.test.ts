@@ -94,7 +94,7 @@ describe('historial de actualizaciones científicas', () => {
       titulo: articuloBase.titulo, doi: '10.1234/mitral.1', pmid: '123456',
     })).toBe(false)
     expect(coincideArticuloPorIdentidad(articuloBase, {
-      titulo: 'Título cambiado', doi: 'https://doi.org/10.1234/MITRAL.1', pmid: '',
+      titulo: 'Título cambiado', doi: 'doi: 10.1234/MITRAL.1', pmid: '',
     })).toBe(true)
   })
 
