@@ -141,7 +141,7 @@ describe('leer copia de seguridad', () => {
       creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
     }
     const {zip,manifiesto}=await crearPaqueteRespaldo({
-      fichas:[],articulos:[],papelera:[],afirmaciones:[],documentosPdf:[documento],
+      fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],documentosPdf:[documento],
     })
     expect(manifiesto.versionEsquema).toBe(13)
     expect(manifiesto.conteos.documentosPdf).toBe(1)
@@ -173,7 +173,7 @@ describe('leer copia de seguridad', () => {
       tamano:bytes.size, contenido:bytes, marcadores:[], anotaciones:[],
       creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
     }
-    const {zip}=await crearPaqueteRespaldo({fichas:[],articulos:[],papelera:[],afirmaciones:[],documentosPdf:[documento]})
+    const {zip}=await crearPaqueteRespaldo({fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],documentosPdf:[documento]})
     const archivos=unzipSync(zip)
     archivos['documentos-pdf/0.pdf']=strToU8('%PDF-1.4\\nAlterado')
     const alterado=new File([zipSync(archivos)],'pdf-alterado.zip')
