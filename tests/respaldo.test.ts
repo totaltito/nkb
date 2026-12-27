@@ -339,6 +339,37 @@ describe('historial de cambios bibliográficos en respaldos', () => {
   })
 })
 
+describe('categorías nuevas de búsqueda en respaldos', () => {
+  it('conserva las categorías guías y revisiones sistemáticas', async () => {
+    const caso = {
+      id: 'caso-categorias',
+      titulo: 'Caso educativo',
+      contexto: 'Contexto de prueba',
+      objetivo: 'Estudiar evidencia',
+      estado: 'activo' as const,
+      etapaActual: 1,
+      creada: '2026-12-27T10:00:00.000Z',
+      modificada: '2026-12-27T10:00:00.000Z',
+    }
+    const preguntas = ['guias', 'revisiones'].map((categoria, indice) => ({
+      id: 'pregunta-' + indice,
+      casoId: caso.id,
+      texto: 'Buscar evidencia de prueba',
+      categoria: categoria as 'guias' | 'revisiones',
+      estado: 'abierta' as const,
+      etapa: 1,
+      creada: '2026-12-27T10:00:00.000Z',
+      modificada: '2026-12-27T10:00:00.000Z',
+    }))
+    const { zip, manifiesto } = await crearPaqueteRespaldo({
+      fichas: [], articulos: [], casos: [caso], preguntas, papelera: [], afirmaciones: [],
+    })
+    expect(manifiesto.versionEsquema).toBe(15)
+    const copia = await leerCopia(new File([zip], 'categorias.zip'))
+    expect(copia.preguntas?.map(p => p.categoria)).toEqual(['guias', 'revisiones'])
+  })
+})
+
 describe('restauración conservadora y Papelera', () => {
   it('conserva la ficha del teléfono y guarda la versión de la copia en Papelera', async () => {
     await db.open()
