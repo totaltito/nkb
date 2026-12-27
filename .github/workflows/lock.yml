@@ -4,7 +4,9 @@ on:
     branches: [main, feature/cifrado-local]
     paths:
       - package.json
+      - package-lock.json
       - .github/workflows/lock.yml
+      - src/db.ts
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,5 +22,6 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin "$GITHUB_REF_NAME"
           git add package-lock.json
           git diff --cached --quiet || (git commit -m "Fijar dependencias" && git push)
