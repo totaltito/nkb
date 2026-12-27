@@ -41,7 +41,7 @@ export default function Autoevaluacion() {
 
   const lista=useMemo(()=>preguntas.filter(p=>filtro==='todas'||(p.tipo??'respuesta-breve')===filtro),[preguntas,filtro])
   const actual=preguntas.find(p=>p.id===practicandoId)
-  const opcionesBorrador=borrador.opcionesTexto.split('\\n').map(x=>x.trim()).filter(Boolean)
+  const opcionesBorrador=borrador.opcionesTexto.split('\n').map(x=>x.trim()).filter(Boolean)
 
   function editar(p:PreguntaEstudio) {
     setBorrador({
