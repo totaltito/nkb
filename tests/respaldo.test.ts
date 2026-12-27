@@ -106,13 +106,26 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(5)
+    expect(manifiesto.versionEsquema).toBe(6)
     expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
     expect(leido.articulos).toHaveLength(1)
     expect(leido.papelera).toEqual([archivada])
     expect(leido.afirmaciones).toEqual([])
+  })
+
+
+  it('conserva resumen y vínculos de preguntas en los artículos del respaldo v6', async () => {
+    const articuloVinculado = { ...articulo({ id: 'articulo-vinculado' }), resumen: 'Resumen bibliográfico', preguntasRelacionadas: ['pregunta-1'] }
+    const { zip, manifiesto } = await crearPaqueteRespaldo(
+      { fichas: [ficha], articulos: [articuloVinculado], papelera: [], afirmaciones: [] },
+      '2026-12-26T12:00:00.000Z',
+    )
+    expect(manifiesto.versionEsquema).toBe(6)
+    const leido = await leerCopia(new File([zip], 'respaldo-v6.zip'))
+    expect(leido.articulos?.[0].resumen).toBe('Resumen bibliográfico')
+    expect(leido.articulos?.[0].preguntasRelacionadas).toEqual(['pregunta-1'])
   })
 
   it('lee el esquema 1 sin artículos ni papelera', async () => {
@@ -502,7 +515,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(5)
+    expect(manifiesto.versionEsquema).toBe(6) // incluye vínculos bibliográficos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))

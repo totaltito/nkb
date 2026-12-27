@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { db, type Caso, type CategoriaPregunta, type EstadoCaso, type EstadoPregunta, type PreguntaCaso } from './db'
 import { campo } from './estilos'
+import { buscarLiteratura, type ResultadoLiteratura } from './literatura'
+import { normalizarDoi } from './doi'
 
 const categorias: { valor: CategoriaPregunta; etiqueta: string }[] = [
   { valor: 'general', etiqueta: 'General' },
@@ -66,6 +68,10 @@ export default function Casos() {
   const [editandoPregunta, setEditandoPregunta] = useState('')
   const [aviso, setAviso] = useState('')
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
+  const [preguntaBusqueda, setPreguntaBusqueda] = useState<PreguntaCaso | null>(null)
+  const [resultadosLiteratura, setResultadosLiteratura] = useState<ResultadoLiteratura[]>([])
+  const [buscandoLiteratura, setBuscandoLiteratura] = useState(false)
+  const [avisoLiteratura, setAvisoLiteratura] = useState('')
 
   const casoActivo = useMemo(() => casos.find((c) => c.id === seleccionado), [casos, seleccionado])
   const recomendaciones = useMemo(() => casoActivo ? recomendarInicio(casoActivo, preguntas) : [], [casoActivo, preguntas])
@@ -201,6 +207,44 @@ export default function Casos() {
     }
   }
 
+  async function buscarParaPregunta(pregunta: PreguntaCaso) {
+    setPreguntaBusqueda(pregunta)
+    setResultadosLiteratura([])
+    setBuscandoLiteratura(true)
+    setAvisoLiteratura('Buscando en Europe PMC…')
+    try {
+      const resultados = await buscarLiteratura(pregunta.texto)
+      setResultadosLiteratura(resultados)
+      setAvisoLiteratura(resultados.length ? resultados.length + ' resultado(s). Revisa los datos antes de guardar.' : 'No se encontraron resultados. Prueba con términos más breves o específicos.')
+    } catch (error) {
+      setAvisoLiteratura(error instanceof Error ? error.message : 'No se pudo completar la búsqueda.')
+    } finally { setBuscandoLiteratura(false) }
+  }
+
+  async function guardarResultado(resultado: ResultadoLiteratura) {
+    if (!preguntaBusqueda) return
+    try {
+      const doi = normalizarDoi(resultado.doi)
+      const articulos = await db.articulos.toArray()
+      const existente = articulos.find((a) =>
+        (doi && normalizarDoi(a.doi) === doi) || (resultado.pmid && a.pmid.trim() === resultado.pmid),
+      )
+      const ahora = new Date().toISOString()
+      if (existente) {
+        await db.articulos.put({ ...existente, preguntasRelacionadas: [...new Set([...(existente.preguntasRelacionadas ?? []), preguntaBusqueda.id])], modificada: ahora })
+        setAvisoLiteratura('El artículo ya estaba en tu biblioteca; se vinculó a esta pregunta.')
+      } else {
+        const registro = {
+          id: crypto.randomUUID(), origen: 'articulo' as const, estado: 'pendiente' as const, creada: ahora, modificada: ahora,
+          titulo: resultado.titulo, autores: resultado.autores, anio: resultado.anio, revista: resultado.revista,
+          doi, pmid: resultado.pmid, url: resultado.url, resumen: resultado.resumen, preguntasRelacionadas: [preguntaBusqueda.id],
+          tipoEstudio: '', objetivo: '', poblacion: '', metodologia: '', resultados: '', limitaciones: '', sesgo: '', conclusiones: '', relevancia: '',
+        }
+        await db.articulos.add(registro)
+        setAvisoLiteratura('Artículo guardado en tu biblioteca y vinculado a esta pregunta.')
+      }
+    } catch { setAvisoLiteratura('No se pudo guardar el artículo. No se modificó la biblioteca.') }
+  }
   function cancelarPregunta() {
     setBorradorPregunta(preguntaVacia)
     setEditandoPregunta('')
@@ -358,8 +402,31 @@ export default function Casos() {
                 </select>
               </label>
               <button style={campo} onClick={() => editarPregunta(pregunta)}>Editar pregunta</button>
+              <button style={campo} onClick={() => void buscarParaPregunta(pregunta)}>Buscar literatura para esta pregunta</button>
             </article>
           ))}
+          {preguntaBusqueda && (
+            <section aria-label="Búsqueda de literatura" style={{ border: '1px solid #287d70', borderRadius: 10, padding: 12, marginTop: 14 }}>
+              <h3>Literatura para esta pregunta</h3>
+              <p><strong>{preguntaBusqueda.texto}</strong></p>
+              <p>Fuente: Europe PMC. La búsqueda requiere conexión a internet.</p>
+              {buscandoLiteratura && <p>Buscando artículos…</p>}
+              <p role="status">{avisoLiteratura}</p>
+              {resultadosLiteratura.map((r) => (
+                <article key={r.id} style={{ borderTop: '1px solid #bbb', padding: '10px 0' }}>
+                  <strong>{r.titulo}</strong>
+                  <p><small>{[r.autores, r.anio, r.revista].filter(Boolean).join(' · ') || 'Metadatos incompletos'} · {r.fuente}</small></p>
+                  {r.doi && <p><small>DOI: {r.doi}</small></p>}
+                  {r.pmid && <p><small>PMID: {r.pmid}</small></p>}
+                  {r.resumen && <details><summary>Ver resumen disponible</summary><p>{r.resumen}</p></details>}
+                  <p><small>{r.accesoAbierto ? 'Marcado como acceso abierto por Europe PMC; comprueba las condiciones del texto completo.' : 'Acceso abierto no confirmado. Puede que solo esté disponible el resumen.'}</small></p>
+                  {r.url && <p><a href={r.url} target="_blank" rel="noreferrer">Abrir registro o texto completo</a></p>}
+                  <button style={campo} onClick={() => void guardarResultado(r)}>Guardar y vincular a esta pregunta</button>
+                </article>
+              ))}
+              <button style={campo} onClick={() => { setPreguntaBusqueda(null); setResultadosLiteratura([]); setAvisoLiteratura('') }}>Cerrar búsqueda</button>
+            </section>
+          )}
         </>
       )}
       <p role="status">{aviso}</p>
