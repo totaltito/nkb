@@ -6,6 +6,7 @@ import {
 } from './exportacion'
 import { campo } from './estilos'
 import { db, type DocumentoPdf } from './db'
+import CampoConVisibilidad from './CampoConVisibilidad'
 
 type ItemPlan = { id: string; titulo?: string; texto?: string; contenido?: string }
 type PlanRegistros = {
@@ -126,8 +127,8 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
       <p>Este ZIP es el respaldo principal: permite recuperar la biblioteca dentro de NKB. La opción habitual excluye PDF; puedes elegir algunos en una copia ampliada.</p>
       <label className="backup-protect-toggle"><input type="checkbox" checked={proteger} onChange={e=>setProteger(e.target.checked)} /> Proteger las copias nuevas con contraseña</label>
       {proteger && <div className="backup-password-fields">
-        <label>Contraseña (mínimo 8 caracteres)<input type="password" autoComplete="new-password" value={claveExportacion} onChange={e=>setClaveExportacion(e.target.value)} /></label>
-        <label>Repetir contraseña<input type="password" autoComplete="new-password" value={confirmacionClave} onChange={e=>setConfirmacionClave(e.target.value)} /></label>
+        <label>Contraseña (mínimo 8 caracteres)<CampoConVisibilidad autoComplete="new-password" value={claveExportacion} onChange={setClaveExportacion} /></label>
+        <label>Repetir contraseña<CampoConVisibilidad autoComplete="new-password" value={confirmacionClave} onChange={setConfirmacionClave} /></label>
         <p>La contraseña no se guarda en NKB. Si la pierdes, no será posible recuperar la copia. La contraseña del respaldo es independiente de la contraseña maestra de NKB. El archivo ZIP se cifra antes de guardarse.</p>
       </div>}
       <button style={campo} onClick={() => void alExportar()}>{proteger ? 'Exportar copia protegida' : 'Exportar biblioteca (ZIP habitual, sin PDF)'}</button>

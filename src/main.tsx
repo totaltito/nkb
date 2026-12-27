@@ -11,6 +11,7 @@ import Patologias from './Patologias'
 import MiProgreso from './MiProgreso'
 import BuscadorGlobal from './BuscadorGlobal'
 import { crearVerificadorPin, verificarPin } from './bloqueo'
+import CampoConVisibilidad from './CampoConVisibilidad'
 import { db } from './db'
 import { activarClaveCifrado, aHexadecimal, crearSalCifrado, derivarClaveCifrado, desdeHexadecimal } from './seguridadLocal'
 import './app.css'
@@ -104,10 +105,10 @@ function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guarda
         <h3>Bloqueo de acceso por PIN</h3>
         <p>Opcional. El PIN bloquea la interfaz al abrir NKB y puedes bloquearla manualmente desde la cabecera.</p>
         <p className="muted">El contenido de tu biblioteca también está cifrado en el almacenamiento local. Este PIN es un bloqueo adicional de la interfaz. Mantén activo el bloqueo de pantalla del teléfono. Si olvidas el PIN no hay recuperación automática: conserva una copia de seguridad. El acceso biométrico no está disponible en esta versión web.</p>
-        <label>Nuevo PIN de 6 dígitos<input type="password" inputMode="numeric" maxLength={6} value={nuevoPin} onChange={e=>setNuevoPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6 dígitos" /></label>
-        <label>Confirmar PIN<input type="password" inputMode="numeric" maxLength={6} value={confirmacionPin} onChange={e=>setConfirmacionPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Repite el PIN" /></label>
+        <label>Nuevo PIN de 6 dígitos<CampoConVisibilidad inputMode="numeric" maxLength={6} value={nuevoPin} onChange={v=>setNuevoPin(v.replace(/\D/g,'').slice(0,6))} placeholder="6 dígitos" /></label>
+        <label>Confirmar PIN<CampoConVisibilidad inputMode="numeric" maxLength={6} value={confirmacionPin} onChange={v=>setConfirmacionPin(v.replace(/\D/g,'').slice(0,6))} placeholder="Repite el PIN" /></label>
         <button className="button button-primary" onClick={()=>void guardarNuevoPin()}>{pinActivo?'Cambiar PIN':'Activar PIN'}</button>
-        {pinActivo && <><label>PIN actual para desactivar<input type="password" inputMode="numeric" maxLength={6} value={pinActual} onChange={e=>setPinActual(e.target.value.replace(/\D/g,'').slice(0,6))} /></label><button className="button button-secondary" onClick={()=>void desactivarPin()}>Desactivar PIN</button></>}
+        {pinActivo && <><label>PIN actual para desactivar<CampoConVisibilidad inputMode="numeric" maxLength={6} value={pinActual} onChange={v=>setPinActual(v.replace(/\D/g,'').slice(0,6))} /></label><button className="button button-secondary" onClick={()=>void desactivarPin()}>Desactivar PIN</button></>}
         <p role="status">{mensajePin}</p>
       </div>
       <div className="settings-card">
@@ -186,7 +187,7 @@ function App() {
   }
   const cambiarTema = (valor: Tema) => setTema(valor)
   const cambiarModo = (valor: Modo) => setModo(valor)
-  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>PIN adicional de la interfaz. El cifrado de la biblioteca se desbloquea con tu contraseña maestra.</small></section></main>
+  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><CampoConVisibilidad inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={v=>setPinIngresado(v.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>PIN adicional de la interfaz. El cifrado de la biblioteca se desbloquea con tu contraseña maestra.</small></section></main>
 
 
   return (
@@ -357,10 +358,10 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
         {!config && !cifradoSinConfig && !verificando && <p className="encryption-warning">Si esta biblioteca ya estaba cifrada, introduce la contraseña que usabas. No crees una nueva. La contraseña no se guarda ni se envía a Internet.</p>}
         {!cifradoSinConfig && !verificando && <>
           <label>Contraseña maestra
-            <input type="password" autoComplete={config ? 'current-password' : 'new-password'} value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && config)void desbloquear()}} placeholder="Mínimo 12 caracteres" />
+            <CampoConVisibilidad autoComplete={config ? 'current-password' : 'new-password'} value={password} onChange={setPassword} onKeyDown={e=>{if(e.key==='Enter' && config)void desbloquear()}} placeholder="Mínimo 12 caracteres" />
           </label>
           {!config && <label>Repetir contraseña
-            <input type="password" autoComplete="new-password" value={confirmacion} onChange={e=>setConfirmacion(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="Repite la contraseña" />
+            <CampoConVisibilidad autoComplete="new-password" value={confirmacion} onChange={setConfirmacion} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="Repite la contraseña" />
           </label>}
           <button className="button button-primary" disabled={cargando} onClick={()=>void desbloquear()}>{cargando ? 'Protegiendo y abriendo…' : config ? 'Desbloquear biblioteca' : 'Cifrar y proteger mi biblioteca'}</button>
         </>}
