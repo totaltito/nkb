@@ -346,7 +346,7 @@ describe('categorías nuevas de búsqueda en respaldos', () => {
       titulo: 'Caso educativo',
       contexto: 'Contexto de prueba',
       objetivo: 'Estudiar evidencia',
-      estado: 'activo' as const,
+      estado: 'en-curso' as const,
       etapaActual: 1,
       creada: '2026-12-27T10:00:00.000Z',
       modificada: '2026-12-27T10:00:00.000Z',
