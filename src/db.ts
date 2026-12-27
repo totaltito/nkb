@@ -91,6 +91,35 @@ export type Patologia = {
 }
 export type SistemaPatologias = { id: string; nombre: string; orden: number }
 
+export type EstudioArticulo = {
+  id: string
+  articuloId: string
+  seccionActual: string
+  posicion: number
+  sintesis: string
+  apuntes: string
+  etiquetas: string[]
+  modificada: string
+}
+export type ConceptoEstudio = {
+  id: string
+  nombre: string
+  explicacionPersonal: string
+  articuloIds: string[]
+  ubicaciones: { articuloId: string; ubicacion: string }[]
+  etiquetas: string[]
+  creada: string
+  modificada: string
+}
+export type PreguntaEstudio = {
+  id: string
+  articuloId?: string
+  texto: string
+  estado: 'pendiente' | 'en-revision' | 'resuelta' | 'descartada'
+  creada: string
+  modificada: string
+}
+
 export type MotivoPapelera =
   | 'conflicto-id'
   | 'conflicto-doi'
@@ -134,6 +163,9 @@ export const db = new Dexie('nkb') as Dexie & {
   preguntas: Table<PreguntaCaso, string>
   patologias: Table<Patologia, string>
   sistemasPatologias: Table<SistemaPatologias, string>
+  estudiosArticulos: Table<EstudioArticulo, string>
+  conceptos: Table<ConceptoEstudio, string>
+  preguntasEstudio: Table<PreguntaEstudio, string>
 }
 db.version(1).stores({ fichas: 'id, modificada' })
 db.version(2).stores({ articulos: 'id, modificada' })
@@ -161,4 +193,18 @@ db.version(7).stores({
   preguntas: 'id, casoId, estado, modificada',
   patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
   sistemasPatologias: 'id, orden',
+})
+
+db.version(8).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+  estudiosArticulos: 'id, articuloId, modificada',
+  conceptos: 'id, nombre, modificada',
+  preguntasEstudio: 'id, articuloId, estado, modificada',
 })
