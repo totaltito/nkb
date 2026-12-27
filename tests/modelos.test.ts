@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MODELOS_EDUCATIVOS, modelosVinculados } from '../src/modelos'
-import { RECORRIDO_SANGUINEO } from '../src/ModeloCardiovascular'
+import { RECORRIDO_SANGUINEO, obtenerFlujosFase } from '../src/ModeloCardiovascular'
 import type { Patologia } from '../src/db'
 
 const crearPatologia = (id: string, nombre: string): Patologia => ({
@@ -26,6 +26,14 @@ describe('catálogo de modelos educativos reutilizables', () => {
   it('declara las variantes fisiológicas y patológicas disponibles para el modelo mitral', () => {
     const ciclo = MODELOS_EDUCATIVOS.find(x => x.id === 'ciclo-cardiaco')
     expect(ciclo?.variantes).toEqual(['normal', 'estenosis', 'insuficiencia'])
+  })
+
+  it('muestra flujo aórtico solo durante la eyección y reflujo mitral durante la sístole en insuficiencia', () => {
+    expect(obtenerFlujosFase(0, 'normal')).toEqual({ flujoMitral: false, flujoAortico: false, flujoRegurgitante: false })
+    expect(obtenerFlujosFase(1, 'normal')).toEqual({ flujoMitral: true, flujoAortico: false, flujoRegurgitante: false })
+    expect(obtenerFlujosFase(5, 'normal')).toEqual({ flujoMitral: false, flujoAortico: true, flujoRegurgitante: false })
+    expect(obtenerFlujosFase(5, 'insuficiencia')).toEqual({ flujoMitral: false, flujoAortico: true, flujoRegurgitante: true })
+    expect(obtenerFlujosFase(3, 'estenosis').flujoMitral).toBe(true)
   })
 
   it('recorre de forma continua las circulaciones pulmonar y sistémica', () => {
