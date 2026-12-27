@@ -10,6 +10,6 @@ export default function Biblioteca({ visible, initialTarget }: { visible: boolea
       <button role="tab" aria-selected={vista==='articulos'} className={vista==='articulos'?'selected':''} onClick={()=>setVista('articulos')}>Artículos y fuentes</button>
       <button role="tab" aria-selected={vista==='pdf'} className={vista==='pdf'?'selected':''} onClick={()=>setVista('pdf')}>Documentos PDF</button>
     </div>
-    {vista==='articulos' ? <BibliotecaCientifica visible={visible} initialTarget={initialTarget} /> : <DocumentosPdf />}
+    {vista==='articulos' ? <BibliotecaCientifica visible={visible} initialTarget={initialTarget} /> : <DocumentosPdf initialTarget={initialTarget} />}
   </section>
 }
