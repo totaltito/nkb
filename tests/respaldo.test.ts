@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { strToU8, unzipSync, zipSync } from 'fflate'
-import { comparar, crearPaqueteRespaldo, leerCopia, restaurar } from '../src/respaldo'
+import { comparar, crearPaqueteRespaldo, leerCopia, restaurar, cifrarRespaldo, descifrarRespaldo } from '../src/respaldo'
 import { db, type Articulo, type Caso, type PreguntaCaso, type RegistroPapelera } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
 
