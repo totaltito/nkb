@@ -87,7 +87,7 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
       })
       const temas = await db.patologias.toArray()
       for (const p of temas) {
-        const existentes = p.relaciones.filter(r => !(r.tipo === 'articulo' && r.destinoId === actual.id))
+        const existentes = p.relaciones.filter(r => r.tipo !== 'articulo' || r.destinoId !== actual.id || patologiasSeleccionadas.includes(p.id))
         const estaba = p.relaciones.some(r => r.tipo === 'articulo' && r.destinoId === actual.id)
         const debeEstar = patologiasSeleccionadas.includes(p.id)
         if (debeEstar && !estaba) existentes.push({
