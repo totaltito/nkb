@@ -413,3 +413,11 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .updates-sources summary{font-weight:700;cursor:pointer}
 .updates-sources p{margin:.5rem 0;color:var(--muted);line-height:1.4}
 @media(max-width:420px){.hub-updates{padding:.75rem}.hub-updates .hub-section-heading{align-items:center}.update-actions{display:grid;grid-template-columns:1fr auto}}
+.library-external-sources{display:grid;gap:.65rem;margin:.7rem 0;padding:.8rem;border:1px solid var(--line);border-radius:.85rem;background:var(--surface)}
+.library-external-sources summary{font-size:.82rem;font-weight:750;cursor:pointer}
+.library-external-sources>p{margin:0;color:var(--muted);font-size:.7rem;line-height:1.45}
+.external-source-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.external-source-links a{display:grid;gap:.2rem;padding:.65rem;border:1px solid var(--line);border-radius:.65rem;background:var(--surface-soft);text-decoration:none}
+.external-source-links strong{font-size:.75rem}
+.external-source-links small{font-size:.65rem;line-height:1.4;color:var(--muted)}
+@media(max-width:440px){.external-source-links{grid-template-columns:1fr}}

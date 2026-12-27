@@ -115,6 +115,17 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
       <label>Área<select value={area} onChange={e=>setArea(e.target.value as typeof area)}><option value="todas">Todas las áreas</option>{areas.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
       <label>Intención<select value={intencion} onChange={e=>setIntencion(e.target.value as typeof intencion)}><option value="todas">Todas las intenciones</option>{intenciones.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
     </div>
+    <details className="library-external-sources">
+      <summary>Fuentes complementarias y guías clínicas</summary>
+      <p>Estas fuentes se consultan manualmente desde sus sitios oficiales; no forman parte de la búsqueda automática multifuente de NKB.</p>
+      <div className="external-source-links">
+        <a href="https://www.cochranelibrary.com/" target="_blank" rel="noreferrer"><strong>Cochrane Library</strong><small>Revisiones sistemáticas, protocolos y ensayos.</small></a>
+        <a href="https://www.nice.org.uk/guidance" target="_blank" rel="noreferrer"><strong>NICE Guidelines</strong><small>Guías y recomendaciones del National Institute for Health and Care Excellence.</small></a>
+        <a href="https://www.escardio.org/Guidelines" target="_blank" rel="noreferrer"><strong>European Society of Cardiology</strong><small>Guías y documentos de práctica clínica cardiovascular.</small></a>
+        <a href="https://professional.heart.org/en/guidelines-and-statements" target="_blank" rel="noreferrer"><strong>American Heart Association</strong><small>Guías y declaraciones científicas cardiovasculares.</small></a>
+        <a href="https://www.who.int/publications/who-guidelines" target="_blank" rel="noreferrer"><strong>World Health Organization</strong><small>Guías y recomendaciones de la OMS.</small></a>
+      </div>
+    </details>
     <div className="library-groups">
       {grupos.map(g => {
         const items = filtrados.filter(a => (a.gruposBiblioteca ?? []).includes(g.id))
