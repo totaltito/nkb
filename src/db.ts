@@ -166,6 +166,7 @@ export type DocumentoPdf = {
   articuloId?: string
   marcadores: MarcadorPdf[]
   anotaciones: AnotacionPdf[]
+  textoExtraido?: string
   creada: string
   modificada: string
   versionRestaurada?: boolean
