@@ -67,21 +67,24 @@ export default function NovedadesCientificas() {
   async function guardar(n:Novedad) {
     const existentes=await db.articulos.toArray()
     const duplicado=existentes.find(a=>(n.doi&&a.doi.toLowerCase()===n.doi.toLowerCase())||(n.pmid&&a.pmid===n.pmid))
-    if(duplicado){setGuardados(v=>[...v,n.id]);setAviso('Este artículo ya está en tu biblioteca.');return}
     const ahora=new Date().toISOString()
-    const articulo:Articulo={
-      id:crypto.randomUUID(),origen:'articulo',estado:'pendiente',creada:ahora,modificada:ahora,
-      titulo:n.titulo,autores:n.autores,anio:n.anio,revista:n.revista,doi:n.doi,pmid:n.pmid,
-      url:n.url,tipoEstudio:n.tipoEstudio,objetivo:'',poblacion:'',metodologia:'',resultados:'',
-      limitaciones:'',sesgo:'',conclusiones:'',relevancia:'',resumen:n.resumen,
-      gruposBiblioteca:['reciente'],areas:[],intenciones:['reciente'],
+    let articulo=duplicado
+    if(!articulo){
+      articulo={
+        id:crypto.randomUUID(),origen:'articulo',estado:'pendiente',creada:ahora,modificada:ahora,
+        titulo:n.titulo,autores:n.autores,anio:n.anio,revista:n.revista,doi:n.doi,pmid:n.pmid,
+        url:n.url,tipoEstudio:n.tipoEstudio,objetivo:'',poblacion:'',metodologia:'',resultados:'',
+        limitaciones:'',sesgo:'',conclusiones:'',relevancia:'',resumen:n.resumen,
+        gruposBiblioteca:['reciente'],areas:[],intenciones:['reciente'],
+      }
+      await db.articulos.add(articulo)
     }
-    await db.articulos.add(articulo)
     const patologia=await db.patologias.get(n.patologiaId)
-    if(patologia&&!patologia.relaciones.some(r=>r.tipo==='articulo'&&r.destinoId===articulo.id)){
+    if(patologia&&!patologia.relaciones.some(r=>r.tipo==='articulo'&&r.destinoId===articulo!.id)){
       await db.patologias.put({...patologia,relaciones:[...patologia.relaciones,{id:crypto.randomUUID(),tipo:'articulo',destinoId:articulo.id,etiqueta:articulo.titulo,origen:'sugerida',verificacion:'pendiente'}],modificada:ahora})
     }
-    setGuardados(v=>[...v,n.id]);setAviso('Artículo guardado y vinculado a la patología. Revisa sus metadatos y contenido.')
+    setGuardados(v=>[...v,n.id])
+    setAviso(duplicado?'El artículo ya estaba guardado; se vinculó también a esta patología.':'Artículo guardado y vinculado a la patología. Revisa sus metadatos y contenido.')
   }
 
   const ultima=fecha?new Date(fecha).toLocaleString('es-CL'):'Sin revisión previa'
