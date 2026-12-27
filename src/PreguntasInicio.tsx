@@ -11,7 +11,6 @@ type Props = {
 export default function PreguntasInicio({ caso, pasos, onBuscar }: Props) {
   const [libres, setLibres] = useState<Record<number, string>>({})
   const [enfoqueBusqueda, setEnfoqueBusqueda] = useState<'etapa' | CategoriaPregunta>('etapa')
-  const categoriaPara = (indice: number) => enfoqueBusqueda === 'etapa' ? propuestas[indice].categoria : enfoqueBusqueda
   const textoCaso = caso.titulo.trim() || 'el problema clínico del caso'
   const cardiaco = /card[ií]ac|coraz[oó]n|v[aá]lvul|mitral|a[oó]rtic|estenosis|reemplazo valvular/i.test(`${caso.titulo} ${caso.contexto}`)
   const propuestas: { categoria: CategoriaPregunta; preguntas: [string, string] }[] = cardiaco
@@ -51,6 +50,8 @@ export default function PreguntasInicio({ caso, pasos, onBuscar }: Props) {
         '¿Qué complicaciones deben reconocerse y qué intervenciones de enfermería están respaldadas por evidencia?',
       ] },
     ]
+
+  const categoriaPara = (indice: number) => enfoqueBusqueda === 'etapa' ? propuestas[indice].categoria : enfoqueBusqueda
 
   return (
     <section aria-label="Preguntas para orientar el estudio" className="study-stages">
