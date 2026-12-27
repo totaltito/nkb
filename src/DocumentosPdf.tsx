@@ -22,6 +22,7 @@ export default function DocumentosPdf() {
   const [consultaPdf, setConsultaPdf] = useState('')
   const [coincidenciasPdf, setCoincidenciasPdf] = useState<{pagina:number;fragmento:string}[]>([])
   const [buscandoPdf, setBuscandoPdf] = useState(false)
+  const [indexandoPdf, setIndexandoPdf] = useState(false)
   const [etiqueta, setEtiqueta] = useState('')
   const [textoAnotacion, setTextoAnotacion] = useState('')
   const [aviso, setAviso] = useState('')
@@ -228,6 +229,43 @@ export default function DocumentosPdf() {
   }
 
 
+
+  async function indexarTextoPdf() {
+    if (!actual || !pdfDoc) return
+    setIndexandoPdf(true)
+    setAviso('Preparando texto para el buscador global…')
+    const partes: string[] = []
+    const maxCaracteres = 2_000_000
+    let total = 0
+    let limitado = false
+    try {
+      for (let numero = 1; numero <= numPaginas; numero++) {
+        const paginaPdf = await pdfDoc.getPage(numero)
+        const contenido = await paginaPdf.getTextContent()
+        const texto = contenido.items.map(item => 'str' in item ? item.str : '').join(' ').trim()
+        if (texto) {
+          const restante = maxCaracteres - total
+          partes.push(texto.slice(0, restante))
+          total += Math.min(texto.length, restante)
+          if (total >= maxCaracteres) { limitado = true; break }
+        }
+        if (numero % 20 === 0) setAviso(`Indexando página ${numero} de ${numPaginas}…`)
+      }
+      const textoExtraido = partes.join('\n\n').trim()
+      const actualizado = {...actual, textoExtraido: textoExtraido || undefined, modificada:new Date().toISOString()}
+      await db.documentosPdf.put(actualizado)
+      setActual(actualizado)
+      await cargar()
+      setAviso(textoExtraido
+        ? `Índice de búsqueda guardado: ${total.toLocaleString('es-CL')} caracteres${limitado?' (límite de 2 millones alcanzado)':''}. Ya puedes encontrar el contenido desde el buscador global.`
+        : 'No se pudo extraer texto. Si el PDF es una imagen escaneada, necesitará OCR.')
+    } catch {
+      setAviso('No se pudo preparar el índice de texto de este PDF.')
+    } finally {
+      setIndexandoPdf(false)
+    }
+  }
+
   async function buscarEnPdf() {
     if (!pdfDoc || !consultaPdf.trim()) {
       setAviso('Escribe una palabra o frase para buscar en el PDF.')
@@ -310,7 +348,9 @@ export default function DocumentosPdf() {
     {actual && <section className="pdf-reader">
       <div className="detail-head"><div><p className="eyebrow">LECTOR PDF LOCAL</p><h3>{actual.titulo}</h3><small>{actual.nombreArchivo}</small></div><button className="button button-secondary" onClick={()=>setActual(null)}>Cerrar</button></div>
       <div className="pdf-reader-actions"><a href={url} download={actual.nombreArchivo}>Guardar una copia</a><span>Lectura sin conexión · selección de texto</span></div>
-      {pdfDoc && <div className="pdf-search-panel">
+      {pdfDoc && <div className="pdf-search-panel">        <button className="button button-secondary" disabled={indexandoPdf} onClick={()=>void indexarTextoPdf()}>{indexandoPdf?'Indexando…':actual.textoExtraido?'Actualizar índice para buscador global':'Indexar para buscador global'}</button>
+        {actual.textoExtraido&&<small>Este PDF ya está disponible en las búsquedas globales por contenido.</small>}
+
         <label>Buscar en el texto del PDF
           <input value={consultaPdf} onChange={e=>setConsultaPdf(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void buscarEnPdf()}} placeholder="Palabra o frase exacta" />
         </label>
