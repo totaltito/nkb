@@ -39,7 +39,10 @@ const esquemaPapelera = z.object({
   registro: z.union([esquemaFicha, esquemaArticulo]),
 })
 
-const esquemaPatologia = z.object({ id:z.string().min(1), nombre:z.string(), sistemaId:z.string(), descripcion:z.string(), nivelDesarrollo:z.enum(['basico','en-estudio','desarrollado']), relaciones:z.array(z.object({ id:z.string(), tipo:z.enum(['patologia','caso','articulo','concepto']), destinoId:z.string(), etiqueta:z.string(), origen:z.enum(['manual','sugerida']), verificacion:z.enum(['respaldada','pendiente']) })), creada:z.string(), modificada:z.string() })\nconst esquemaSistemaPatologias = z.object({ id:z.string(), nombre:z.string(), orden:z.number().int() })\n\nconst esquemaManifiesto = z.object({
+const esquemaPatologia = z.object({ id:z.string().min(1), nombre:z.string(), sistemaId:z.string(), descripcion:z.string(), nivelDesarrollo:z.enum(['basico','en-estudio','desarrollado']), relaciones:z.array(z.object({ id:z.string(), tipo:z.enum(['patologia','caso','articulo','concepto']), destinoId:z.string(), etiqueta:z.string(), origen:z.enum(['manual','sugerida']), verificacion:z.enum(['respaldada','pendiente']) })), creada:z.string(), modificada:z.string() })
+const esquemaSistemaPatologias = z.object({ id:z.string(), nombre:z.string(), orden:z.number().int() })
+
+const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
   versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8)]),
