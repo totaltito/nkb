@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import BibliotecaCientifica from './BibliotecaCientifica'
 import Casos from './Casos'
-import Fichas from './Fichas'
+import Conocimientos from './Conocimientos'
 import Inicio from './Inicio'
 import Respaldo from './Respaldo'
 import Papelera from './Papelera'
@@ -154,7 +154,7 @@ function App() {
       {seccion === 'patologias' && <Patologias />}
       {seccion === 'biblioteca' && <div className="legacy-page"><BibliotecaCientifica key={restauraciones} visible /></div>}
       {seccion === 'estudio' && <Casos />}
-      {seccion === 'conocimientos' && <div className="legacy-page"><Fichas key={restauraciones} visible /></div>}
+      {seccion === 'conocimientos' && <div className="legacy-page"><Conocimientos key={restauraciones} /></div>}
       {seccion === 'progreso' && <VistaPreparacion seccion="progreso" />}
       {seccion === 'papelera' && <Papelera visible />}
       {seccion === 'respaldo' && <Respaldo alRestaurar={() => setRestauraciones((n) => n + 1)} />}

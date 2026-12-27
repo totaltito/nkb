@@ -260,3 +260,23 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .route-explanation{padding:.7rem;border-radius:.65rem;background:var(--surface);border:1px solid var(--line)}
 .route-explanation p{margin:.3rem 0 0;font-size:.8rem;line-height:1.5}
 @media(max-width:420px){.blood-route{grid-template-columns:1fr}}
+
+/* Glosario científico personal */
+.knowledge-tabs{display:flex;gap:.5rem;overflow-x:auto;margin:0 0 1rem;padding:.25rem}
+.knowledge-tabs button{flex:1;min-height:42px;padding:.55rem .75rem;border:1px solid var(--line);border-radius:.7rem;background:var(--surface);color:var(--text);font-size:.8rem;font-weight:700;white-space:nowrap}
+.knowledge-tabs button.selected{border-color:var(--primary);background:var(--surface-soft);color:var(--primary)}
+.glossary-page{display:grid;gap:1rem}
+.glossary-editor,.glossary-list{display:grid;gap:.7rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface)}
+.glossary-editor h3,.glossary-list h3{margin:0}
+.glossary-editor label{display:grid;gap:.3rem}
+.glossary-editor textarea{resize:vertical}
+.glossary-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+.glossary-actions .button{flex:1}
+.glossary-warning{margin:0;padding:.65rem;border-radius:.6rem;background:var(--surface-soft);color:var(--muted);font-size:.8rem}
+.glossary-entry{display:grid;gap:.5rem;padding:.85rem;border:1px solid var(--line);border-radius:.8rem;background:var(--surface-soft)}
+.glossary-entry>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.glossary-entry p{margin:0;white-space:pre-wrap;line-height:1.5;font-size:.86rem}
+.glossary-entry small{line-height:1.4}
+.glossary-origin{font-size:.67rem;padding:.2rem .45rem;border-radius:99px;background:var(--surface);color:var(--muted)}
+.glossary-list>.detail-head input{max-width:220px;margin:0}
+@media(max-width:520px){.glossary-list>.detail-head{display:grid}.glossary-list>.detail-head input{max-width:none}}
