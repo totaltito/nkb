@@ -156,6 +156,7 @@ describe('leer copia de seguridad', () => {
     expect(copia.documentosPdf).toHaveLength(1)
     expect(await new Blob([copia.documentosPdf[0].contenido]).text()).toContain('%PDF-1.4')
     expect(copia.documentosPdf[0].marcadores).toEqual(documento.marcadores)
+    expect(copia.documentosPdf[0].textoExtraido).toBeUndefined()
     expect(copia.documentosPdf[0].anotaciones).toEqual(documento.anotaciones)
 
     await db.open()
