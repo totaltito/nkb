@@ -22,12 +22,12 @@ const estructuras = [
   { id: 'mitral', nombre: 'Válvula mitral', detalle: 'Válvula auriculoventricular izquierda, formada por dos valvas. Se abre durante la diástole para permitir el llenado ventricular y se cierra al comenzar la sístole para evitar el reflujo.' },
   { id: 'ventriculo', nombre: 'Ventrículo izquierdo', detalle: 'Cámara de pared muscular gruesa que recibe sangre desde la aurícula izquierda y la expulsa hacia la aorta durante la sístole.' },
   { id: 'aorta', nombre: 'Aorta', detalle: 'Arteria principal de la circulación sistémica. Recibe la sangre expulsada por el ventrículo izquierdo a través de la válvula aórtica.' },
-  { id: 'pulmones', nombre: 'Circulación pulmonar', detalle: 'La sangre oxigenada retorna desde los pulmones a la aurícula izquierda por las venas pulmonares. En la estenosis mitral, el aumento de presión auricular puede transmitirse hacia la circulación venosa pulmonar.' },
+  { id: 'pulmones', nombre: 'Circulación pulmonar', detalle: 'La sangre oxigenada retorna desde los pulmones a la aurícula izquierda por las venas pulmonares. Las alteraciones de la válvula mitral pueden elevar la presión auricular y repercutir sobre la circulación pulmonar.' },
 ]
 
 export default function ModeloCardiovascular() {
   const [fase, setFase] = useState(0)
-  const [modo, setModo] = useState<'normal' | 'estenosis'>('normal')
+  const [modo, setModo] = useState<'normal' | 'estenosis' | 'insuficiencia'>('normal')
   const [reproduciendo, setReproduciendo] = useState(false)
   const [velocidad, setVelocidad] = useState(1)
   const [mostrarEtiquetas, setMostrarEtiquetas] = useState(true)
@@ -42,6 +42,7 @@ export default function ModeloCardiovascular() {
   const actual = fases[fase]
   const flujoMitral = fase === 1 || fase === 2 || fase === 3
   const flujoAortico = fase === 5
+  const flujoRegurgitante = modo === 'insuficiencia' && fase === 5
   const detalle = estructuras.find(x => x.id === estructura) ?? estructuras[1]
 
   return <section className="cardiac-model" aria-labelledby="cardiac-model-title">
@@ -49,11 +50,12 @@ export default function ModeloCardiovascular() {
       <div><p className="eyebrow">MODELO EDUCATIVO INTERACTIVO</p><h3 id="cardiac-model-title">Ciclo cardíaco y válvula mitral</h3></div>
       <span className="model-tag">Cardiovascular</span>
     </div>
-    <p className="model-intro">Explora cómo se llena y se vacía el ventrículo izquierdo. Cambia entre el funcionamiento normal y la estenosis mitral para observar dónde aparece la obstrucción.</p>
+    <p className="model-intro">Explora cómo se llena y se vacía el ventrículo izquierdo. Compara el funcionamiento normal, la estenosis y la insuficiencia mitral para observar cómo cambia el flujo.</p>
 
     <div className="model-mode" role="group" aria-label="Comparar condición">
       <button className={modo === 'normal' ? 'selected' : ''} onClick={() => setModo('normal')} aria-pressed={modo === 'normal'}>Funcionamiento normal</button>
       <button className={modo === 'estenosis' ? 'selected' : ''} onClick={() => setModo('estenosis')} aria-pressed={modo === 'estenosis'}>Estenosis mitral</button>
+      <button className={modo === 'insuficiencia' ? 'selected' : ''} onClick={() => setModo('insuficiencia')} aria-pressed={modo === 'insuficiencia'}>Insuficiencia mitral</button>
     </div>
 
     <div className="heart-diagram-wrap">
@@ -72,6 +74,7 @@ export default function ModeloCardiovascular() {
         <path d="M181 190 C214 190 226 177 246 165" className="diagram-vessel" />
         {flujoMitral && <path d="M128 116 L128 170" className={modo === 'estenosis' ? 'diagram-flow restricted' : 'diagram-flow'} markerEnd="url(#cardiac-arrow)" />}
         {flujoAortico && <path d="M181 188 C219 188 241 165 250 139" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />}
+        {flujoRegurgitante && <path d="M128 170 L128 116" className="diagram-flow regurgitant" markerEnd="url(#cardiac-arrow)" />}
         <path d="M250 38 L292 38" className="diagram-vessel" />
         <path d="M292 38 L292 15" className="diagram-flow" markerEnd="url(#cardiac-arrow)" />
         {mostrarEtiquetas && <>
@@ -85,6 +88,7 @@ export default function ModeloCardiovascular() {
           <text x="198" y="120" textAnchor="start" className="diagram-small-label">Mitral</text>
         </>}
         {modo === 'estenosis' && <text x="214" y="151" className="diagram-warning-label">Paso reducido</text>}
+        {modo === 'insuficiencia' && <text x="185" y="151" className="diagram-warning-label">Reflujo</text>}
       </svg>
       <div className="diagram-legend"><span><i className="legend-oxygen" /> Sangre oxigenada</span><span><i className="legend-flow" /> Dirección del flujo</span></div>
       <p className="diagram-caption">Esquema funcional simplificado; no representa proporciones anatómicas ni sustituye una imagen ecocardiográfica.</p>
@@ -117,10 +121,12 @@ export default function ModeloCardiovascular() {
     </div>
 
     <div className={modo === 'estenosis' ? 'pathophysiology-note altered' : 'pathophysiology-note'}>
-      <h4>{modo === 'normal' ? 'Qué ocurre en condiciones normales' : 'Qué cambia en la estenosis mitral'}</h4>
+      <h4>{modo === 'normal' ? 'Qué ocurre en condiciones normales' : modo === 'estenosis' ? 'Qué cambia en la estenosis mitral' : 'Qué cambia en la insuficiencia mitral'}</h4>
       {modo === 'normal'
         ? <p>La válvula mitral se abre durante la diástole y permite el paso de sangre desde la aurícula izquierda al ventrículo izquierdo con poca resistencia. Se cierra al comenzar la contracción ventricular para impedir el reflujo.</p>
-        : <><p>El estrechamiento del orificio mitral dificulta el llenado del ventrículo izquierdo. Para mantener el flujo, aumenta la presión en la aurícula izquierda; esa presión puede transmitirse hacia las venas y capilares pulmonares y favorecer congestión pulmonar.</p><p>La taquicardia acorta la diástole y deja menos tiempo para el llenado. En estenosis significativa, la contribución de la contracción auricular puede adquirir mayor importancia; la fibrilación auricular elimina esa contracción coordinada.</p></>}
+        : modo === 'estenosis'
+          ? <><p>El estrechamiento del orificio mitral dificulta el llenado del ventrículo izquierdo. Para mantener el flujo, aumenta la presión en la aurícula izquierda; esa presión puede transmitirse hacia las venas y capilares pulmonares y favorecer congestión pulmonar.</p><p>La taquicardia acorta la diástole y deja menos tiempo para el llenado. En estenosis significativa, la contribución de la contracción auricular puede adquirir mayor importancia; la fibrilación auricular elimina esa contracción coordinada.</p></>
+          : <><p>La válvula no logra cerrarse por completo durante la sístole y parte de la sangre retorna desde el ventrículo izquierdo hacia la aurícula izquierda. Este flujo retrógrado puede aumentar el volumen que recibe la aurícula y, a través de ella, la carga de volumen del ventrículo en ciclos posteriores.</p><p>Según la magnitud y evolución de la regurgitación, pueden aumentar las presiones auriculares y aparecer repercusiones en la circulación pulmonar. El dibujo muestra la dirección del reflujo de forma esquemática.</p></>}
       <small>Modelo cualitativo: no calcula presiones, gradientes, áreas valvulares ni gravedad individual.</small>
     </div>
 
