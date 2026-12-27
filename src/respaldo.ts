@@ -23,12 +23,12 @@ const esquemaArticulo = z.object({ ...comun, ...textos })
 const esquemaCaso = z.object({
   id: z.string().min(1), titulo: z.string(), contexto: z.string(), objetivo: z.string(),
   estado: z.enum(['en-curso', 'pausado', 'completado']),
-  etapaActual: z.number().int().min(1).max(6), creada: z.string(), modificada: z.string(),
+  etapaActual: z.number().int().min(1).max(6), versionRestaurada: z.boolean().optional(), creada: z.string(), modificada: z.string(),
 })
 const esquemaPregunta = z.object({
   id: z.string().min(1), casoId: z.string().min(1), texto: z.string(),
   categoria: z.enum(['fisiologia', 'fisiopatologia', 'farmacologia', 'diagnostico', 'tratamiento', 'cuidados', 'general']),
-  estado: z.enum(['abierta', 'respondida', 'en-espera']), creada: z.string(), modificada: z.string(),
+  estado: z.enum(['abierta', 'respondida', 'en-espera']), versionRestaurada: z.boolean().optional(), creada: z.string(), modificada: z.string(),
 })
 const esquemaPapelera = z.object({
   id: z.string().min(1),
@@ -297,20 +297,41 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       await db.afirmaciones.bulkAdd(nuevasAfirmaciones)
 
       const casosActuales = await db.casos.toArray()
-      const idsCasos = new Set(casosActuales.map((c) => c.id))
+      const casosPorId = new Map(casosActuales.map((c) => [c.id, c]))
       const casosNuevos: Caso[] = []
+      const mapaCasos = new Map<string, string>()
+      let casosEnConflicto = 0
       for (const c of copia.casos ?? []) {
-        if (!idsCasos.has(c.id)) { casosNuevos.push(c); idsCasos.add(c.id) }
+        const existente = casosPorId.get(c.id)
+        if (!existente) {
+          casosNuevos.push(c)
+          casosPorId.set(c.id, c)
+          mapaCasos.set(c.id, c.id)
+        } else if (JSON.stringify(existente) === JSON.stringify(c)) {
+          mapaCasos.set(c.id, c.id)
+        } else {
+          const idAlternativo = crypto.randomUUID()
+          casosNuevos.push({ ...c, id: idAlternativo, versionRestaurada: true })
+          mapaCasos.set(c.id, idAlternativo)
+          casosEnConflicto++
+        }
       }
       await db.casos.bulkAdd(casosNuevos)
 
       const preguntasActuales = await db.preguntas.toArray()
-      const idsPreguntas = new Set(preguntasActuales.map((p) => p.id))
-      const casosDisponibles = new Set([...casosActuales, ...casosNuevos].map((c) => c.id))
+      const preguntasPorId = new Map(preguntasActuales.map((p) => [p.id, p]))
       const preguntasNuevas: PreguntaCaso[] = []
+      let preguntasEnConflicto = 0
       for (const p of copia.preguntas ?? []) {
-        if (!idsPreguntas.has(p.id) && casosDisponibles.has(p.casoId)) {
-          preguntasNuevas.push(p); idsPreguntas.add(p.id)
+        const candidata = { ...p, casoId: mapaCasos.get(p.casoId) ?? p.casoId }
+        const existente = preguntasPorId.get(p.id)
+        if (!existente) {
+          preguntasNuevas.push(candidata)
+          preguntasPorId.set(candidata.id, candidata)
+        } else if (JSON.stringify(existente) !== JSON.stringify(candidata)) {
+          const alternativa = { ...candidata, id: crypto.randomUUID(), versionRestaurada: true }
+          preguntasNuevas.push(alternativa)
+          preguntasEnConflicto++
         }
       }
       await db.preguntas.bulkAdd(preguntasNuevas)
