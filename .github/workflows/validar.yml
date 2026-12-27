@@ -138,6 +138,41 @@ jobs:
           const audit = JSON.parse(fs.readFileSync('/tmp/nkb-audit-prod.json', 'utf8'));
           console.log('Vulnerabilidades en dependencias de producción:', JSON.stringify(audit.metadata?.vulnerabilities ?? audit.error ?? {}, null, 2));
           NODE
+      - name: Ensayar mitigación transitiva con npm audit fix (solo runner)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp package.json /tmp/nkb-package.json
+          cp package-lock.json /tmp/nkb-package-lock.json
+          echo "Prueba aislada: npm audit fix sin forzar actualizaciones mayores ni modificar ramas de producto."
+          if npm audit fix; then
+            if ! cmp -s package.json /tmp/nkb-package.json; then
+              echo "npm audit fix modificó package.json; se descarta el candidato y se restaura el manifiesto."
+              cp /tmp/nkb-package.json package.json
+              cp /tmp/nkb-package-lock.json package-lock.json
+              npm ci
+            else
+              echo "El manifiesto directo permanece intacto; se valida el lockfile resultante."
+              npm ci
+              npm audit --json > /tmp/nkb-audit-fixed.json 2>/tmp/nkb-audit-fixed.stderr || true
+              node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('/tmp/nkb-audit-fixed.json', 'utf8'));
+          console.log('Resultado tras npm audit fix:', JSON.stringify(audit.metadata?.vulnerabilities ?? audit.error ?? {}, null, 2));
+          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable }));
+          }
+          NODE
+              echo "Cambios transitivos del lockfile (solo runner):"
+              git diff --stat -- package-lock.json
+              git diff -- package-lock.json | head -n 100
+            fi
+          else
+            echo "npm audit fix no pudo aplicar una mitigación segura; se restaura el lockfile original del candidato 1.1.0."
+            cp /tmp/nkb-package.json package.json
+            cp /tmp/nkb-package-lock.json package-lock.json
+            npm ci
+          fi
       - name: Ejecutar pruebas de la combinación
         run: npm test
       - name: Compilar la combinación
