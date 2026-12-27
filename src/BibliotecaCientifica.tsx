@@ -34,7 +34,7 @@ const criterios: { id: keyof Evaluacion; nombre: string }[] = [
 const vacio = (): Evaluacion => Object.fromEntries(criterios.map(c => [c.id, { nivel: 'sin-evaluar', razon: '' }])) as Evaluacion
 const nombresNivel: Record<Nivel, string> = { 'sin-evaluar': 'Sin evaluar', baja: 'Baja', media: 'Media', alta: 'Alta' }
 
-export default function BibliotecaCientifica({ visible = true }: { visible?: boolean }) {
+export default function BibliotecaCientifica({ visible = true, initialTarget }: { visible?: boolean; initialTarget?: {tipo:string;id:string}|null }) {
   const [lista, setLista] = useState<Articulo[]>([])
   const [patologias, setPatologias] = useState<{id:string;nombre:string}[]>([])
   const [patologiasSeleccionadas, setPatologiasSeleccionadas] = useState<string[]>([])
@@ -78,6 +78,12 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
     void db.patologias.toArray().then(temas => setPatologiasSeleccionadas(temas.filter(p=>p.relaciones.some(r=>r.tipo==='articulo' && r.destinoId===a.id)).map(p=>p.id)))
     setAviso('')
   }
+  useEffect(() => {
+    if (!visible || initialTarget?.tipo !== 'articulo' || !lista.length) return
+    const encontrado = lista.find(a => a.id === initialTarget.id)
+    if (encontrado && seleccion !== encontrado.id) abrir(encontrado)
+  }, [visible, initialTarget?.tipo, initialTarget?.id, lista.length])
+
   function alternar<T extends string>(lista: T[], valor: T, set: (v:T[])=>void) {
     set(lista.includes(valor) ? lista.filter(x=>x!==valor) : [...lista,valor])
   }
