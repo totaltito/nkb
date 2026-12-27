@@ -520,7 +520,11 @@ describe('respaldo de casos y preguntas', () => {
 
   it('restaura casos y preguntas sin reemplazar registros locales', async () => {
     await db.open()
-    await db.transaction('rw', db.casos, db.preguntas, async () => {
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      await db.afirmaciones.clear()
       await db.casos.clear()
       await db.preguntas.clear()
     })
