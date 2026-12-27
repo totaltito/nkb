@@ -1,0 +1,316 @@
+import { useEffect, useMemo, useState } from 'react'
+import { db, type Caso, type CategoriaPregunta, type EstadoCaso, type EstadoPregunta, type PreguntaCaso } from './db'
+import { campo } from './estilos'
+
+const categorias: { valor: CategoriaPregunta; etiqueta: string }[] = [
+  { valor: 'general', etiqueta: 'General' },
+  { valor: 'fisiologia', etiqueta: 'Fisiología' },
+  { valor: 'fisiopatologia', etiqueta: 'Fisiopatología' },
+  { valor: 'farmacologia', etiqueta: 'Farmacología' },
+  { valor: 'diagnostico', etiqueta: 'Diagnóstico y evaluación' },
+  { valor: 'tratamiento', etiqueta: 'Tratamiento' },
+  { valor: 'cuidados', etiqueta: 'Cuidados de enfermería' },
+]
+const etapas = [
+  'Buscar literatura científica',
+  'Evaluar y clasificar artículos',
+  'Construir una ruta de estudio',
+  'Comprender los fundamentos',
+  'Desarrollar los cuidados de enfermería',
+  'Guardar el conocimiento',
+]
+const casoVacio = { titulo: '', contexto: '', objetivo: '', estado: 'en-curso' as EstadoCaso }
+const preguntaVacia = { texto: '', categoria: 'general' as CategoriaPregunta }
+
+export default function Casos() {
+  const [casos, setCasos] = useState<Caso[]>([])
+  const [seleccionado, setSeleccionado] = useState('')
+  const [preguntas, setPreguntas] = useState<PreguntaCaso[]>([])
+  const [borradorCaso, setBorradorCaso] = useState(casoVacio)
+  const [editandoCaso, setEditandoCaso] = useState('')
+  const [borradorPregunta, setBorradorPregunta] = useState(preguntaVacia)
+  const [editandoPregunta, setEditandoPregunta] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [mostrarFormulario, setMostrarFormulario] = useState(false)
+
+  const casoActivo = useMemo(() => casos.find((c) => c.id === seleccionado), [casos, seleccionado])
+
+  async function cargarCasos() {
+    try {
+      const lista = await db.casos.orderBy('modificada').reverse().toArray()
+      setCasos(lista)
+      if (seleccionado && !lista.some((c) => c.id === seleccionado)) setSeleccionado('')
+    } catch {
+      setAviso('No se pudieron cargar los casos guardados.')
+    }
+  }
+
+  async function cargarPreguntas(casoId: string) {
+    try {
+      const lista = await db.preguntas.where('casoId').equals(casoId).toArray()
+      setPreguntas(lista.sort((a, b) => b.modificada.localeCompare(a.modificada)))
+    } catch {
+      setAviso('No se pudieron cargar las preguntas.')
+    }
+  }
+
+  useEffect(() => { void cargarCasos() }, [])
+  useEffect(() => {
+    if (seleccionado) void cargarPreguntas(seleccionado)
+    else setPreguntas([])
+  }, [seleccionado])
+
+  function nuevoCaso() {
+    setBorradorCaso(casoVacio)
+    setEditandoCaso('')
+    setMostrarFormulario(true)
+    setAviso('')
+  }
+
+  function editarCaso(caso: Caso) {
+    setBorradorCaso({ titulo: caso.titulo, contexto: caso.contexto, objetivo: caso.objetivo, estado: caso.estado })
+    setEditandoCaso(caso.id)
+    setMostrarFormulario(true)
+    setAviso('')
+  }
+
+  async function guardarCaso() {
+    if (!borradorCaso.titulo.trim()) {
+      setAviso('Escribe un título para identificar el caso.')
+      return
+    }
+    try {
+      const ahora = new Date().toISOString()
+      const anterior = editandoCaso ? await db.casos.get(editandoCaso) : undefined
+      const registro: Caso = {
+        id: anterior?.id ?? crypto.randomUUID(),
+        ...borradorCaso,
+        titulo: borradorCaso.titulo.trim(),
+        contexto: borradorCaso.contexto.trim(),
+        objetivo: borradorCaso.objetivo.trim(),
+        etapaActual: anterior?.etapaActual ?? 1,
+        creada: anterior?.creada ?? ahora,
+        modificada: ahora,
+      }
+      await db.casos.put(registro)
+      setSeleccionado(registro.id)
+      setMostrarFormulario(false)
+      setEditandoCaso('')
+      setAviso('Caso guardado en este dispositivo.')
+      await cargarCasos()
+    } catch {
+      setAviso('No se pudo guardar el caso. No se modificó la biblioteca.')
+    }
+  }
+
+  async function guardarPregunta() {
+    if (!seleccionado || !borradorPregunta.texto.trim()) {
+      setAviso('Escribe la pregunta que surgió del caso.')
+      return
+    }
+    try {
+      const ahora = new Date().toISOString()
+      const anterior = editandoPregunta ? await db.preguntas.get(editandoPregunta) : undefined
+      const registro: PreguntaCaso = {
+        id: anterior?.id ?? crypto.randomUUID(),
+        casoId: seleccionado,
+        texto: borradorPregunta.texto.trim(),
+        categoria: borradorPregunta.categoria,
+        estado: anterior?.estado ?? 'abierta',
+        creada: anterior?.creada ?? ahora,
+        modificada: ahora,
+      }
+      await db.preguntas.put(registro)
+      setBorradorPregunta(preguntaVacia)
+      setEditandoPregunta('')
+      setAviso('Pregunta guardada.')
+      await cargarPreguntas(seleccionado)
+    } catch {
+      setAviso('No se pudo guardar la pregunta.')
+    }
+  }
+
+  function editarPregunta(pregunta: PreguntaCaso) {
+    setEditandoPregunta(pregunta.id)
+    setBorradorPregunta({ texto: pregunta.texto, categoria: pregunta.categoria })
+    setAviso('')
+  }
+
+  async function cambiarEstadoPregunta(pregunta: PreguntaCaso, estado: EstadoPregunta) {
+    try {
+      await db.preguntas.put({ ...pregunta, estado, modificada: new Date().toISOString() })
+      await cargarPreguntas(pregunta.casoId)
+    } catch {
+      setAviso('No se pudo actualizar el estado de la pregunta.')
+    }
+  }
+
+  async function cambiarEstadoCaso(estado: EstadoCaso) {
+    if (!casoActivo) return
+    try {
+      await db.casos.put({ ...casoActivo, estado, modificada: new Date().toISOString() })
+      await cargarCasos()
+      setAviso('Estado del caso actualizado.')
+    } catch {
+      setAviso('No se pudo actualizar el estado del caso.')
+    }
+  }
+
+  async function cambiarEtapa(etapaActual: number) {
+    if (!casoActivo) return
+    try {
+      await db.casos.put({ ...casoActivo, etapaActual, modificada: new Date().toISOString() })
+      await cargarCasos()
+    } catch {
+      setAviso('No se pudo guardar el progreso.')
+    }
+  }
+
+  function cancelarPregunta() {
+    setBorradorPregunta(preguntaVacia)
+    setEditandoPregunta('')
+  }
+
+  return (
+    <section>
+      <h2>Mis casos de estudio</h2>
+      <p>Un espacio para organizar las preguntas clínicas y desarrollar el aprendizaje de cada caso.</p>
+      {!casoActivo && (
+        <>
+          <button style={campo} onClick={nuevoCaso}>+ Crear caso de estudio</button>
+          {mostrarFormulario && (
+            <div style={{ border: '1px solid #999', borderRadius: 10, padding: 12, marginBottom: 14 }}>
+              <h3>{editandoCaso ? 'Editar caso' : 'Nuevo caso de estudio'}</h3>
+              <label>
+                Nombre del caso
+                <input style={campo} value={borradorCaso.titulo}
+                  placeholder="Ej.: Estenosis mitral y reemplazo valvular"
+                  onChange={(e) => setBorradorCaso({ ...borradorCaso, titulo: e.target.value })} />
+              </label>
+              <label>
+                Contexto clínico (sin datos que identifiquen a una persona)
+                <textarea style={campo} rows={5} value={borradorCaso.contexto}
+                  placeholder="Describe los antecedentes y la situación clínica relevantes para el estudio."
+                  onChange={(e) => setBorradorCaso({ ...borradorCaso, contexto: e.target.value })} />
+              </label>
+              <label>
+                ¿Qué quieres comprender o resolver con este estudio?
+                <textarea style={campo} rows={3} value={borradorCaso.objetivo}
+                  placeholder="Objetivo de aprendizaje (opcional)"
+                  onChange={(e) => setBorradorCaso({ ...borradorCaso, objetivo: e.target.value })} />
+              </label>
+              <button style={campo} onClick={guardarCaso}>Guardar caso</button>
+              <button style={campo} onClick={() => { setMostrarFormulario(false); setEditandoCaso('') }}>Cancelar</button>
+            </div>
+          )}
+          <h3>Casos guardados ({casos.length})</h3>
+          {casos.length === 0 && <p>Aún no hay casos. Puedes comenzar creando uno.</p>}
+          {casos.map((caso) => (
+            <button key={caso.id} style={{ ...campo, textAlign: 'left', border: '1px solid #bbb', borderRadius: 8 }}
+              onClick={() => { setSeleccionado(caso.id); setAviso(''); setMostrarFormulario(false) }}>
+              <strong>{caso.titulo}</strong>
+              <br />
+              <small>{caso.versionRestaurada ? 'Versión recuperada · ' : ''}{caso.estado === 'en-curso' ? 'En curso' : caso.estado === 'pausado' ? 'En pausa' : 'Completado'} · Etapa {caso.etapaActual} de 6</small>
+            </button>
+          ))}
+        </>
+      )}
+
+      {casoActivo && (
+        <>
+          <button style={{ ...campo, width: 'auto' }} onClick={() => { setSeleccionado(''); setAviso('') }}>← Todos los casos</button>
+          <div style={{ border: '1px solid #999', borderRadius: 10, padding: 12, marginBottom: 14 }}>
+            <h2>{casoActivo.titulo}</h2>
+            <p>{casoActivo.contexto || 'No se ha añadido contexto clínico.'}</p>
+            {casoActivo.objetivo && <p><strong>Objetivo:</strong> {casoActivo.objetivo}</p>}
+            <button style={campo} onClick={() => editarCaso(casoActivo)}>Editar datos del caso</button>
+            <label>
+              Estado del caso
+              <select style={campo} value={casoActivo.estado}
+                onChange={(e) => void cambiarEstadoCaso(e.target.value as EstadoCaso)}>
+                <option value="en-curso">En curso</option>
+                <option value="pausado">En pausa</option>
+                <option value="completado">Completado</option>
+              </select>
+            </label>
+          </div>
+
+          {mostrarFormulario && (
+            <div style={{ border: '1px solid #999', borderRadius: 10, padding: 12, marginBottom: 14 }}>
+              <h3>Editar caso</h3>
+              <label>Nombre del caso<input style={campo} value={borradorCaso.titulo}
+                onChange={(e) => setBorradorCaso({ ...borradorCaso, titulo: e.target.value })} /></label>
+              <label>Contexto clínico<textarea style={campo} rows={5} value={borradorCaso.contexto}
+                onChange={(e) => setBorradorCaso({ ...borradorCaso, contexto: e.target.value })} /></label>
+              <label>Objetivo de aprendizaje<textarea style={campo} rows={3} value={borradorCaso.objetivo}
+                onChange={(e) => setBorradorCaso({ ...borradorCaso, objetivo: e.target.value })} /></label>
+              <button style={campo} onClick={guardarCaso}>Guardar cambios</button>
+              <button style={campo} onClick={() => setMostrarFormulario(false)}>Cancelar</button>
+            </div>
+          )}
+
+          <h3>Recorrido de estudio</h3>
+          <p>La primera etapa está disponible. Las siguientes se incorporarán progresivamente; podrás volver a las preguntas cuando lo necesites.</p>
+          {etapas.map((etapa, indice) => {
+            const numero = indice + 1
+            const actual = numero === casoActivo.etapaActual
+            return (
+              <div key={numero} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10,
+                marginBottom: 6, border: actual ? '2px solid #287d70' : '1px solid #bbb', borderRadius: 8 }}>
+                <strong>{String(numero).padStart(2, '0')}</strong>
+                <div style={{ flex: 1 }}>
+                  <strong>{etapa}</strong>
+                  <br />
+                  <small>{numero === 1 ? 'Disponible ahora' : 'Próximamente'}</small>
+                </div>
+                {numero === 1 && <span aria-label="Disponible">●</span>}
+              </div>
+            )
+          })}
+          {casoActivo.etapaActual !== 1 && (
+            <button style={campo} onClick={() => void cambiarEtapa(1)}>Volver a la etapa 1</button>
+          )}
+
+          <h3>Etapa 1 · Preguntas que surgen del caso</h3>
+          <p>Registra las dudas que orientarán la búsqueda de literatura. No necesitas resolverlas ahora.</p>
+          <label>
+            Nueva pregunta
+            <textarea style={campo} rows={3} value={borradorPregunta.texto}
+              placeholder="Ej.: ¿Cómo afecta la estenosis mitral al llenado ventricular y al gasto cardíaco?"
+              onChange={(e) => setBorradorPregunta({ ...borradorPregunta, texto: e.target.value })} />
+          </label>
+          <label>
+            Área de la pregunta
+            <select style={campo} value={borradorPregunta.categoria}
+              onChange={(e) => setBorradorPregunta({ ...borradorPregunta, categoria: e.target.value as CategoriaPregunta })}>
+              {categorias.map((c) => <option key={c.valor} value={c.valor}>{c.etiqueta}</option>)}
+            </select>
+          </label>
+          <button style={campo} onClick={guardarPregunta}>{editandoPregunta ? 'Guardar cambios' : 'Añadir pregunta'}</button>
+          {editandoPregunta && <button style={campo} onClick={cancelarPregunta}>Cancelar edición</button>}
+
+          <h3>Preguntas del caso ({preguntas.length})</h3>
+          {preguntas.length === 0 && <p>Aún no hay preguntas. Puedes empezar por aquello que necesitas comprender del caso.</p>}
+          {preguntas.map((pregunta) => (
+            <article key={pregunta.id} style={{ border: '1px solid #bbb', borderRadius: 8, padding: 10, marginBottom: 8 }}>
+              <strong>{pregunta.texto}</strong>
+              <p><small>{pregunta.versionRestaurada ? 'Versión recuperada · ' : ''}{categorias.find((c) => c.valor === pregunta.categoria)?.etiqueta}</small></p>
+              <label>
+                Estado
+                <select style={campo} value={pregunta.estado}
+                  onChange={(e) => void cambiarEstadoPregunta(pregunta, e.target.value as EstadoPregunta)}>
+                  <option value="abierta">Abierta</option>
+                  <option value="respondida">Respondida</option>
+                  <option value="en-espera">En espera</option>
+                </select>
+              </label>
+              <button style={campo} onClick={() => editarPregunta(pregunta)}>Editar pregunta</button>
+            </article>
+          ))}
+        </>
+      )}
+      <p role="status">{aviso}</p>
+      <p><small>Los casos se guardan localmente en este dispositivo. No incluyas nombres, fechas de nacimiento, números de ficha ni otros datos identificables de pacientes.</small></p>
+    </section>
+  )
+}

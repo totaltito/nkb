@@ -24,6 +24,32 @@ export const camposArticulo = [
 export type CampoArticulo = (typeof camposArticulo)[number][0]
 export type Articulo = Comun & Record<CampoArticulo, string>
 
+export type EstadoCaso = 'en-curso' | 'pausado' | 'completado'
+export type Caso = {
+  id: string
+  titulo: string
+  contexto: string
+  objetivo: string
+  estado: EstadoCaso
+  etapaActual: number
+  versionRestaurada?: boolean
+  creada: string
+  modificada: string
+}
+
+export type CategoriaPregunta = 'fisiologia' | 'fisiopatologia' | 'farmacologia' | 'diagnostico' | 'tratamiento' | 'cuidados' | 'general'
+export type EstadoPregunta = 'abierta' | 'respondida' | 'en-espera'
+export type PreguntaCaso = {
+  id: string
+  casoId: string
+  texto: string
+  categoria: CategoriaPregunta
+  estado: EstadoPregunta
+  versionRestaurada?: boolean
+  creada: string
+  modificada: string
+}
+
 export type MotivoPapelera =
   | 'conflicto-id'
   | 'conflicto-doi'
@@ -40,8 +66,6 @@ export type RegistroPapelera = {
   registro: Ficha | Articulo
 }
 
-// Registro opcional: se puede estudiar y crear fichas sin completar estos datos.
-// Cada afirmación puede reunir varias fuentes; cada fuente conserva su ubicación.
 export type RespaldoAfirmacion = {
   articuloId?: string
   ubicacion: string
@@ -65,8 +89,14 @@ export const db = new Dexie('nkb') as Dexie & {
   articulos: Table<Articulo, string>
   papelera: Table<RegistroPapelera, string>
   afirmaciones: Table<Afirmacion, string>
+  casos: Table<Caso, string>
+  preguntas: Table<PreguntaCaso, string>
 }
 db.version(1).stores({ fichas: 'id, modificada' })
 db.version(2).stores({ articulos: 'id, modificada' })
 db.version(3).stores({ papelera: 'id, tipo, registroId, motivo, fecha' })
 db.version(4).stores({ afirmaciones: 'id, fichaId, estado, modificada' })
+db.version(5).stores({
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+})

@@ -2,11 +2,11 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it, vi } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
 import { comparar, crearPaqueteRespaldo, leerCopia, restaurar } from '../src/respaldo'
-import { db, type Articulo, type RegistroPapelera } from '../src/db'
+import { db, type Articulo, type Caso, type PreguntaCaso, type RegistroPapelera } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
 
 async function crearArchivo(
-  datos: { fichas: unknown[]; articulos?: unknown[]; papelera?: unknown[]; afirmaciones?: unknown[] },
+  datos: { fichas: unknown[]; articulos?: unknown[]; papelera?: unknown[]; afirmaciones?: unknown[]; casos?: unknown[]; preguntas?: unknown[] },
   versionEsquema = 2,
 ) {
   const bytes = strToU8(JSON.stringify(datos))
@@ -16,6 +16,7 @@ async function crearArchivo(
   if (versionEsquema >= 2) conteos.articulos = datos.articulos?.length ?? 0
   if (versionEsquema >= 3) conteos.papelera = datos.papelera?.length ?? 0
   if (versionEsquema >= 4) conteos.afirmaciones = datos.afirmaciones?.length ?? 0
+  if (versionEsquema >= 5) { conteos.casos = datos.casos?.length ?? 0; conteos.preguntas = datos.preguntas?.length ?? 0 }
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
@@ -92,7 +93,7 @@ describe('leer copia de seguridad', () => {
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
   })
 
-  it('exporta el esquema 4 incluyendo afirmaciones y todos los elementos anteriores', async () => {
+  it('exporta el esquema 5 incluyendo casos, preguntas, afirmaciones y elementos anteriores', async () => {
     const archivada: RegistroPapelera = {
       id: 'papelera-exportada',
       tipo: 'ficha',
@@ -105,8 +106,8 @@ describe('leer copia de seguridad', () => {
       { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(4)
-    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0 })
+    expect(manifiesto.versionEsquema).toBe(5)
+    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0, casos: 0, preguntas: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
     expect(leido.articulos).toHaveLength(1)
@@ -479,5 +480,119 @@ describe('estructura opcional de evidencias', () => {
     await db.afirmaciones.put(afirmacion)
     expect(await db.afirmaciones.get(afirmacion.id)).toEqual(afirmacion)
     expect(await db.fichas.get(ficha.id)).toBeUndefined()
+  })
+})
+
+
+describe('respaldo de casos y preguntas', () => {
+  const caso: Caso = {
+    id: 'caso-mitral', titulo: 'Estenosis mitral', contexto: 'Caso educativo sin identificadores.',
+    objetivo: 'Comprender la fisiopatología', estado: 'en-curso', etapaActual: 1,
+    creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z',
+  }
+  const pregunta: PreguntaCaso = {
+    id: 'pregunta-mitral', casoId: caso.id,
+    texto: '¿Cómo afecta la estenosis mitral al llenado ventricular?',
+    categoria: 'fisiopatologia', estado: 'abierta',
+    creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z',
+  }
+
+  it('exporta y vuelve a leer casos y preguntas con sus relaciones', async () => {
+    const { zip, manifiesto } = await crearPaqueteRespaldo({
+      fichas: [], articulos: [], papelera: [], afirmaciones: [],
+      casos: [caso], preguntas: [pregunta],
+    })
+    expect(manifiesto.versionEsquema).toBe(5)
+    expect(manifiesto.conteos.casos).toBe(1)
+    expect(manifiesto.conteos.preguntas).toBe(1)
+    const leido = await leerCopia(new File([zip], 'casos.zip'))
+    expect(leido.casos).toEqual([caso])
+    expect(leido.preguntas).toEqual([pregunta])
+  })
+
+  it('rechaza preguntas que apuntan a un caso inexistente', async () => {
+    const archivo = await crearArchivo({
+      fichas: [], articulos: [], papelera: [], afirmaciones: [],
+      casos: [caso], preguntas: [{ ...pregunta, casoId: 'caso-inexistente' }],
+    }, 5)
+    await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
+  })
+
+  it('restaura casos y preguntas sin reemplazar registros locales', async () => {
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      await db.afirmaciones.clear()
+      await db.casos.clear()
+      await db.preguntas.clear()
+    })
+    const foto = JSON.stringify({
+      fichas: [], articulos: [], papelera: [], afirmaciones: [], casos: [], preguntas: [],
+    })
+    const copia = {
+      fecha: '2026-12-26T12:00:00.000Z',
+      fichas: [], articulos: [], papelera: [], afirmaciones: [],
+      casos: [caso], preguntas: [pregunta],
+    } as Awaited<ReturnType<typeof leerCopia>>
+    const resultado = await restaurar(copia, foto)
+    expect(resultado.casosNuevos).toBe(1)
+    expect(resultado.preguntasNuevas).toBe(1)
+    expect(await db.casos.get(caso.id)).toEqual(caso)
+    expect(await db.preguntas.get(pregunta.id)).toEqual(pregunta)
+  })
+})
+
+
+describe('restauración de versiones alternativas de casos', () => {
+  it('conserva el caso local y vincula las preguntas de la copia a una versión separada', async () => {
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      await db.afirmaciones.clear()
+      await db.casos.clear()
+      await db.preguntas.clear()
+    })
+    const base = {
+      id: 'caso-compartido', contexto: 'Contexto', objetivo: 'Objetivo',
+      estado: 'en-curso' as const, etapaActual: 1,
+      creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z',
+    }
+    const casoLocal: Caso = { ...base, titulo: 'Versión del teléfono' }
+    const casoCopia: Caso = { ...base, titulo: 'Versión del respaldo' }
+    const preguntaLocal: PreguntaCaso = {
+      id: 'pregunta-compartida', casoId: base.id, texto: 'Pregunta local',
+      categoria: 'general', estado: 'abierta',
+      creada: base.creada, modificada: base.modificada,
+    }
+    const preguntaCopia: PreguntaCaso = { ...preguntaLocal, texto: 'Pregunta del respaldo' }
+    await db.transaction('rw', db.casos, db.preguntas, async () => {
+      await db.casos.add(casoLocal)
+      await db.preguntas.add(preguntaLocal)
+    })
+    const foto = JSON.stringify({
+      fichas: [], articulos: [], papelera: [], afirmaciones: [],
+      casos: [casoLocal], preguntas: [preguntaLocal],
+    })
+    const copia = {
+      fecha: '2026-12-26T12:00:00.000Z',
+      fichas: [], articulos: [], papelera: [], afirmaciones: [],
+      casos: [casoCopia], preguntas: [preguntaCopia],
+    } as Awaited<ReturnType<typeof leerCopia>>
+
+    const resultado = await restaurar(copia, foto)
+    expect(resultado.casosEnConflicto).toBe(1)
+    expect(resultado.preguntasEnConflicto).toBe(1)
+    expect(await db.casos.get(casoLocal.id)).toEqual(casoLocal)
+    expect(await db.preguntas.get(preguntaLocal.id)).toEqual(preguntaLocal)
+    const alternativa = (await db.casos.toArray()).find((c) => c.versionRestaurada)
+    expect(alternativa?.titulo).toBe(casoCopia.titulo)
+    expect(alternativa?.id).not.toBe(casoLocal.id)
+    const preguntaAlternativa = (await db.preguntas.toArray()).find((p) => p.versionRestaurada)
+    expect(preguntaAlternativa?.texto).toBe(preguntaCopia.texto)
+    expect(preguntaAlternativa?.casoId).toBe(alternativa?.id)
   })
 })
