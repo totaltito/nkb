@@ -36,7 +36,7 @@ export default function Evidencia({ fichaId }: { fichaId: string }) {
     }
   }
 
-  useEffect(() => { void cargar() }, [fichaId])
+  useEffect(() => { limpiar(); setAviso(''); void cargar() }, [fichaId])
 
   function limpiar() {
     setTexto('')
