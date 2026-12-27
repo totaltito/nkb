@@ -17,5 +17,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Informar vulnerabilidades de dependencias
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const audit = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+            console.log('Resumen npm audit:', JSON.stringify(audit.metadata?.vulnerabilities ?? {}, null, 2));
+            for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({
+                paquete: name,
+                severidad: item.severity,
+                rangoAfectado: item.range,
+                versionesCorregidas: item.fixAvailable,
+                via: item.via.map(v => typeof v === 'string' ? v : {
+                  titulo: v.title, url: v.url, rango: v.range, severidad: v.severity
+                })
+              }));
+            }
+          "
       - run: npm test
       - run: npm run build
