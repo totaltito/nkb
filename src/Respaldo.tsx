@@ -164,7 +164,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
                   </p>
                   {plan.cambian.map(({ copia, telefono }) => (
                     <p key={copia.id}>
-                      «{copia.titulo ?? copia.texto ?? copia.contenido?.slice(0,100) ?? copia.id}»: hay dos versiones. Por ahora se conservará la del teléfono y la versión de la copia no se importará hasta que exista un historial recuperable.
+                      «{copia.titulo ?? copia.texto ?? copia.contenido?.slice(0,100) ?? copia.id}»: hay dos versiones. La del teléfono se conservará como principal y la de la copia se guardará como alternativa o en Papelera, según el tipo de registro.
                     </p>
                   ))}
                 </>
