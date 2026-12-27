@@ -318,6 +318,7 @@ export default function Casos() {
           </section>
           {preguntaBusqueda && (
             <section aria-label="Búsqueda de literatura" className="search-results panel">
+              <p className="eyebrow">BÚSQUEDA POR {({ fisiologia: 'FISIOLOGÍA', fisiopatologia: 'FISIOPATOLOGÍA', tratamiento: 'TRATAMIENTO', cuidados: 'CUIDADOS DE ENFERMERÍA', farmacologia: 'FARMACOLOGÍA', diagnostico: 'DIAGNÓSTICO', general: 'PREGUNTA GENERAL' } as Record<CategoriaPregunta, string>)[preguntaBusqueda.categoria]}</p>
               <h3>Literatura para esta pregunta</h3>
               <p><strong>{preguntaBusqueda.texto}</strong></p>
               <p className="muted">Fuentes consultadas: PubMed, Europe PMC, OpenAlex y Crossref.</p>
