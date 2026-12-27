@@ -6,7 +6,7 @@ export type ResultadoLiteratura = {
 export type ConsultaFuente = { fuente: string; consulta: string; descripcion: string }
 export type EstrategiaBusqueda = { pregunta: string; conceptos: string[][]; consultas: ConsultaFuente[]; fecha: string; advertencias: string[] }
 export type ResultadoBusqueda = { resultados: ResultadoLiteratura[]; estrategia: EstrategiaBusqueda; fuentes: { nombre: string; estado: 'completada' | 'sin-resultados' | 'error'; detalle: string }[] }
-type Base = Omit<ResultadoLiteratura, 'tipoEstudio' | 'relevanciaPregunta' | 'relevanciaCaso' | 'notaClasificacion'>
+type Base = Omit<ResultadoLiteratura, 'tipoEstudio' | 'relevanciaPregunta' | 'relevanciaCaso' | 'notaClasificacion'> & { tipoFuente?: string }
 type Grupo = { etiqueta: string; terminos: string[]; mesh?: string[] }
 
 const diccionario: { re: RegExp; grupo: Grupo }[] = [
@@ -32,22 +32,39 @@ function gruposDe(pregunta: string): Grupo[] {
   return [{ etiqueta: 'Términos de la pregunta', terminos: tokens.length ? tokens : [pregunta.trim()] }]
 }
 const safe = (s: string) => s.replace(/[()[\]{}"]/g, ' ').replace(/\s+/g, ' ').trim()
-export function generarEstrategiaBusqueda(pregunta: string): EstrategiaBusqueda {
+const focosPorCategoria: Record<string, { terminos: string[]; mesh?: string[]; descripcion: string }> = {
+  fisiologia: { terminos: ['physiology', 'normal physiology', 'cardiovascular physiology'], mesh: ['Physiology'], descripcion: 'Prioriza funcionamiento normal y mecanismos fisiológicos.' },
+  fisiopatologia: { terminos: ['pathophysiology', 'disease mechanisms', 'hemodynamic changes'], mesh: ['Pathophysiology'], descripcion: 'Prioriza mecanismos de enfermedad y consecuencias fisiopatológicas.' },
+  tratamiento: { terminos: ['treatment', 'therapeutics', 'surgery', 'valve replacement'], mesh: ['Therapeutics'], descripcion: 'Prioriza tratamiento, procedimientos y resultados terapéuticos.' },
+  cuidados: { terminos: ['nursing care', 'nursing assessment', 'nursing interventions', 'perioperative care'], mesh: ['Nursing Care'], descripcion: 'Prioriza cuidados, valoración e intervenciones de enfermería.' },
+  farmacologia: { terminos: ['pharmacology', 'drug therapy', 'pharmacokinetics'], mesh: ['Pharmacology'], descripcion: 'Prioriza farmacología y tratamiento farmacológico.' },
+  diagnostico: { terminos: ['diagnosis', 'diagnostic methods', 'diagnostic imaging'], mesh: ['Diagnosis'], descripcion: 'Prioriza evaluación y métodos diagnósticos.' },
+  general: { terminos: [], descripcion: 'Búsqueda general guiada por la pregunta.' },
+}
+export function generarEstrategiaBusqueda(pregunta: string, categoria = 'general', incluirCasos = false): EstrategiaBusqueda {
   const p = pregunta.trim()
   if (p.length < 3) throw new Error('La pregunta es demasiado breve para construir una búsqueda.')
   const gs = gruposDe(p)
-  const pm = gs.map(g => `(${[...(g.mesh ?? []).map(m => `"${m}"[Mesh]`), ...g.terminos.map(t => `"${safe(t)}"[tiab]`)].join(' OR ')})`).join(' AND ')
-  const ep = gs.map(g => `TITLE_ABS:(${g.terminos.map(t => `"${safe(t)}"`).join(' OR ')})`).join(' AND ')
+  const base = (categoria === 'fisiologia' || categoria === 'fisiopatologia') ? gs.filter(g => g.etiqueta !== 'Reemplazo valvular') : gs
+  const nucleo = base.length ? base : gs
+  const pmGrupos = nucleo.map(g => '(' + [...(g.mesh ?? []).map(m => '"' + m + '"[Mesh]'), ...g.terminos.map(t => '"' + safe(t) + '"[tiab]')].join(' OR ') + ')').join(' AND ')
+  const epGrupos = nucleo.map(g => 'TITLE_ABS:(' + g.terminos.map(t => '"' + safe(t) + '"').join(' OR ') + ')').join(' AND ')
+  const foco = focosPorCategoria[categoria] ?? focosPorCategoria.general
+  const pmFoco = foco.terminos.length ? ' AND (' + [...(foco.mesh ?? []).map(m => '"' + m + '"[Mesh]'), ...foco.terminos.map(t => '"' + safe(t) + '"[tiab]')].join(' OR ') + ')' : ''
+  const epFoco = foco.terminos.length ? ' AND TITLE_ABS:(' + foco.terminos.map(t => '"' + safe(t) + '"').join(' OR ') + ')' : ''
+  const solicitudCasos = /case report|case series|reporte de caso|serie de casos/i.test(p)
+  const excluirPubmed = !incluirCasos && !solicitudCasos ? ' NOT (Case Reports[pt] OR "case report"[ti] OR "case series"[ti])' : ''
+  const excluirEpmc = !incluirCasos && !solicitudCasos ? ' NOT (PUB_TYPE:"case report" OR TITLE:"case report" OR TITLE:"case series")' : ''
   return {
-    pregunta: p, conceptos: gs.map(g => g.terminos),
+    pregunta: p, conceptos: nucleo.map(g => g.terminos),
     consultas: [
-      { fuente: 'PubMed', consulta: pm, descripcion: 'MeSH cuando hay un descriptor reconocido y términos libres en título/resumen [tiab].' },
-      { fuente: 'Europe PMC', consulta: ep, descripcion: 'Términos libres en título y resumen (TITLE_ABS), agrupados con OR y AND.' },
-      { fuente: 'OpenAlex', consulta: gs.flatMap(g => g.terminos).slice(0, 6).join(' '), descripcion: 'Búsqueda por relevancia; no se fuerza sintaxis MeSH.' },
-      { fuente: 'Crossref', consulta: p, descripcion: 'Consulta bibliográfica original para complementar y verificar metadatos.' },
+      { fuente: 'PubMed', consulta: pmGrupos + pmFoco + excluirPubmed, descripcion: foco.descripcion + (excluirPubmed ? ' Excluye reportes y series de casos por defecto.' : ' Incluye reportes/series porque se solicitaron.') },
+      { fuente: 'Europe PMC', consulta: epGrupos + epFoco + excluirEpmc, descripcion: foco.descripcion + (excluirEpmc ? ' Excluye reportes y series de casos por defecto.' : ' Incluye reportes/series porque se solicitaron.') },
+      { fuente: 'OpenAlex', consulta: [...nucleo.flatMap(g => g.terminos), ...foco.terminos].slice(0, 8).join(' '), descripcion: 'Búsqueda por relevancia temática. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
+      { fuente: 'Crossref', consulta: (p + ' ' + foco.terminos.slice(0, 2).join(' ')).trim(), descripcion: 'Consulta bibliográfica complementaria. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
     ],
     fecha: new Date().toISOString(),
-    advertencias: ['La estrategia se genera mediante reglas y vocabulario conocido; revisa los términos antes de considerarla exhaustiva.', 'No se aplican exclusiones NOT automáticamente para evitar perder estudios pertinentes.', 'La calidad metodológica no puede determinarse de forma fiable solo con metadatos; requiere evaluación del diseño y, según el caso, del texto completo.'],
+    advertencias: ['La categoría orienta la búsqueda, pero no sustituye la lectura del título, resumen y texto completo.', 'Los reportes y series de casos se excluyen por defecto cuando el tipo está identificado; registros sin tipo identificable pueden requerir revisión.', 'No se aplican exclusiones NOT sobre otros diseños para evitar perder estudios pertinentes.', 'La calidad metodológica no puede determinarse de forma fiable solo por metadatos; requiere evaluación humana.'],
   }
 }
 function inferirTipo(texto: string): string {
@@ -64,7 +81,7 @@ function inferirTipo(texto: string): string {
   return 'No identificado en los metadatos'
 }
 function clasificar(r: Base, gs: Grupo[], contextoCaso: string): ResultadoLiteratura {
-  const t = `${r.titulo} ${r.resumen}`.toLowerCase()
+  const t = `${r.titulo} ${r.resumen} ${r.tipoFuente ?? ''}`.toLowerCase()
   const gruposCoincidentes = gs.filter(g => g.terminos.some(x => t.includes(x.toLowerCase()))).length
   const relevanciaPregunta: ResultadoLiteratura['relevanciaPregunta'] = gruposCoincidentes === gs.length ? 'directa' : gruposCoincidentes > 0 ? 'parcial' : 'por revisar'
   const gruposCaso = gruposDe(contextoCaso)
@@ -74,7 +91,7 @@ function clasificar(r: Base, gs: Grupo[], contextoCaso: string): ResultadoLitera
   const relevanciaCaso: ResultadoLiteratura['relevanciaCaso'] = gruposCasoCoincidentes >= minimoAlta ? 'alta' : gruposCasoCoincidentes > 0 ? 'moderada' : 'por revisar'
   return { ...r, tipoEstudio: inferirTipo(t), relevanciaPregunta, relevanciaCaso, notaClasificacion: 'Evaluación automática preliminar basada en título y resumen disponible. Calidad metodológica pendiente de revisión humana.' }
 }
-type Epmc = { id?: string; source?: string; title?: string; authorString?: string; firstPublicationDate?: string; journalTitle?: string; doi?: string; pmid?: string; abstractText?: string; isOpenAccess?: string; fullTextUrlList?: { fullTextUrl?: { url?: string }[] } }
+type Epmc = { id?: string; source?: string; title?: string; authorString?: string; firstPublicationDate?: string; journalTitle?: string; doi?: string; pmid?: string; abstractText?: string; isOpenAccess?: string; pubTypeList?: { pubType?: string[] }; fullTextUrlList?: { fullTextUrl?: { url?: string }[] } }
 export function normalizarResultadosEuropePmc(datos: unknown): Base[] {
   if (!datos || typeof datos !== 'object' || !Array.isArray((datos as any).resultList?.result)) throw new Error('La fuente respondió con un formato que no se pudo reconocer.')
   return ((datos as any).resultList.result as Epmc[]).flatMap(r => {
@@ -82,7 +99,7 @@ export function normalizarResultadosEuropePmc(datos: unknown): Base[] {
     if (!titulo) return []
     const doi = r.doi?.trim() ?? '', pmid = r.pmid?.trim() ?? ''
     const url = r.fullTextUrlList?.fullTextUrl?.find(x => x.url)?.url || (pmid ? `https://europepmc.org/article/MED/${encodeURIComponent(pmid)}` : doi ? `https://doi.org/${encodeURIComponent(doi)}` : '')
-    return [{ id: `${r.source ?? 'EuropePMC'}:${r.id ?? pmid ?? doi ?? titulo}`, titulo, autores: r.authorString?.trim() ?? '', anio: r.firstPublicationDate?.slice(0,4) ?? '', revista: r.journalTitle?.trim() ?? '', doi, pmid, resumen: r.abstractText?.trim() ?? '', url, accesoAbierto: r.isOpenAccess === 'Y', fuente: 'Europe PMC' }]
+    return [{ id: `${r.source ?? 'EuropePMC'}:${r.id ?? pmid ?? doi ?? titulo}`, titulo, autores: r.authorString?.trim() ?? '', anio: r.firstPublicationDate?.slice(0,4) ?? '', revista: r.journalTitle?.trim() ?? '', doi, pmid, resumen: r.abstractText?.trim() ?? '', url, accesoAbierto: r.isOpenAccess === 'Y', fuente: 'Europe PMC', tipoFuente: (r.pubTypeList?.pubType ?? []).join('; ') }]
   })
 }
 async function json(url: string, fuente: string): Promise<any> {
@@ -96,7 +113,7 @@ function normalizarPubmed(ids: string[], datos: any): Base[] {
     const r = datos?.result?.[id]
     if (!r?.title) return []
     const doi = r.articleids?.find((x: any) => x.idtype === 'doi')?.value ?? ''
-    return [{ id: `PubMed:${id}`, titulo: String(r.title).replace(/\.$/, ''), autores: (r.authors ?? []).map((a: any) => a.name).filter(Boolean).join('; '), anio: String(r.pubdate ?? '').match(/\d{4}/)?.[0] ?? '', revista: r.fulljournalname ?? r.source ?? '', doi, pmid: id, resumen: '', url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`, accesoAbierto: false, fuente: 'PubMed' }]
+    return [{ id: `PubMed:${id}`, titulo: String(r.title).replace(/\.$/, ''), autores: (r.authors ?? []).map((a: any) => a.name).filter(Boolean).join('; '), anio: String(r.pubdate ?? '').match(/\d{4}/)?.[0] ?? '', revista: r.fulljournalname ?? r.source ?? '', doi, pmid: id, resumen: '', url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`, accesoAbierto: false, fuente: 'PubMed', tipoFuente: (r.pubtype ?? []).join('; ') }]
   })
 }
 async function buscarPubmed(q: string, n: number): Promise<Base[]> {
@@ -130,7 +147,7 @@ function normalizarCrossref(datos: any): Base[] {
     return [{ id: `Crossref:${r.DOI ?? titulo}`, titulo, autores: (r.author ?? []).map((a: any) => [a.given,a.family].filter(Boolean).join(' ')).join('; '), anio: String(d[0] ?? ''), revista: r['container-title']?.[0] ?? '', doi: r.DOI ?? '', pmid: '', resumen: r.abstract ? limpiarHtml(r.abstract) : '', url: r.URL ?? (r.DOI ? `https://doi.org/${r.DOI}` : ''), accesoAbierto: false, fuente: 'Crossref' }]
   })
 }
-function combinar(listas: Base[][], gs: Grupo[], contextoCaso: string): ResultadoLiteratura[] {
+function combinar(listas: Base[][], gs: Grupo[], contextoCaso: string, incluirCasos: boolean): ResultadoLiteratura[] {
   const m = new Map<string, Base>()
   for (const r of listas.flat()) {
     const doi = r.doi.toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '')
@@ -139,10 +156,13 @@ function combinar(listas: Base[][], gs: Grupo[], contextoCaso: string): Resultad
     if (!old) m.set(key, r)
     else m.set(key, { ...old, resumen: old.resumen || r.resumen, doi: old.doi || r.doi, pmid: old.pmid || r.pmid, autores: old.autores || r.autores, anio: old.anio || r.anio, revista: old.revista || r.revista, url: old.url || r.url, accesoAbierto: old.accesoAbierto || r.accesoAbierto, fuente: [...new Set([...old.fuente.split(' · '), ...r.fuente.split(' · ')])].join(' · ') })
   }
-  return [...m.values()].map(r => clasificar(r, gs, contextoCaso))
+  const clasificados = [...m.values()].map(r => clasificar(r, gs, contextoCaso))
+  const filtrados = incluirCasos ? clasificados : clasificados.filter(r => !/Reporte de caso|Serie de casos/i.test(r.tipoEstudio))
+  const orden = { directa: 0, parcial: 1, contextual: 2, 'por revisar': 3 }
+  return filtrados.sort((x, y) => orden[x.relevanciaPregunta] - orden[y.relevanciaPregunta])
 }
-export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10, contextoCaso = ''): Promise<ResultadoBusqueda> {
-  const estrategia = generarEstrategiaBusqueda(pregunta), gs = gruposDe(pregunta), n = Math.min(Math.max(limite,1),20), c = estrategia.consultas
+export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10, contextoCaso = '', categoria = 'general', incluirCasos = false): Promise<ResultadoBusqueda> {
+  const estrategia = generarEstrategiaBusqueda(pregunta, categoria, incluirCasos), gs = gruposDe(pregunta), n = Math.min(Math.max(limite,1),20), c = estrategia.consultas
   const tareas = [
     { nombre: 'PubMed', fn: () => buscarPubmed(c[0].consulta,n) },
     { nombre: 'Europe PMC', fn: async () => normalizarResultadosEuropePmc(await json(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(c[1].consulta)}&format=json&pageSize=${n}&resultType=core`,'Europe PMC')) },
@@ -153,7 +173,7 @@ export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10,
     try { const registros = await t.fn(); return { nombre: t.nombre, registros, estado: registros.length ? 'completada' as const : 'sin-resultados' as const, detalle: `${registros.length} registro(s)` } }
     catch (e) { return { nombre: t.nombre, registros: [] as Base[], estado: 'error' as const, detalle: e instanceof Error ? e.message : 'Error desconocido' } }
   }))
-  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle})) }
+  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso,incluirCasos || /case report|case series|reporte de caso|serie de casos/i.test(pregunta)), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle})) }
 }
 export async function buscarLiteratura(pregunta: string, limite = 10): Promise<ResultadoLiteratura[]> {
   return (await buscarLiteraturaMultifuente(pregunta,limite)).resultados
