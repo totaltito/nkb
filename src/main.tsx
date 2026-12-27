@@ -338,7 +338,7 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
         <div className="encryption-warning">
           <strong>Muy importante</strong>
           <p>Si olvidas esta contraseña, NKB no puede recuperarla. La biblioteca cifrada no podrá abrirse sin ella. Guárdala en un lugar seguro y conserva copias de seguridad protegidas con contraseña.</p>
-          <p>No borres los datos del sitio en Chrome: ahí se conserva la sal necesaria para derivar tu clave. El cifrado se realiza en este dispositivo; tu biblioteca no se envía a GitHub ni a ningún servidor.</p>
+          <p>No borres los datos del sitio en Chrome: ahí se conserva la sal necesaria para derivar tu clave. Los textos y contenidos se cifran; algunos metadatos de búsqueda, como identificadores, fechas y estados, permanecen visibles. El cifrado se realiza en este dispositivo; tu biblioteca no se envía a GitHub ni a ningún servidor.</p>
         </div>
       </section>
     </main>
