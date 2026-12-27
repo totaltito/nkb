@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { db, type IntentoPreguntaEstudio, type PreguntaEstudio, type TipoPreguntaEstudio } from './db'
 import { encontrarPalabrasClave, opcionEsCorrecta } from './evaluacion'
+import { calcularProximaRevision, repasoDisponible } from './repeticion'
 
 const tipos: {id:TipoPreguntaEstudio;label:string}[] = [
   {id:'seleccion-multiple',label:'Selección múltiple'},
@@ -18,7 +19,7 @@ export default function Autoevaluacion() {
   const [casos,setCasos]=useState<{id:string;titulo:string}[]>([])
   const [patologias,setPatologias]=useState<{id:string;nombre:string}[]>([])
   const [borrador,setBorrador]=useState(vacio)
-  const [filtro,setFiltro]=useState<'todas'|TipoPreguntaEstudio>('todas')
+  const [filtro,setFiltro]=useState<'todas'|'repaso'|TipoPreguntaEstudio>('todas')
   const [practicandoId,setPracticandoId]=useState('')
   const [respuesta,setRespuesta]=useState('')
   const [seleccion,setSeleccion]=useState('')
@@ -39,7 +40,7 @@ export default function Autoevaluacion() {
   }
   useEffect(()=>{void cargar()},[])
 
-  const lista=useMemo(()=>preguntas.filter(p=>filtro==='todas'||(p.tipo??'respuesta-breve')===filtro),[preguntas,filtro])
+  const lista=useMemo(()=>preguntas.filter(p=>filtro==='repaso'?(p.estado!=='descartada'&&repasoDisponible(p.proximaRevision)):filtro==='todas'||(p.tipo??'respuesta-breve')===filtro),[preguntas,filtro])
   const actual=preguntas.find(p=>p.id===practicandoId)
   const opcionesBorrador=borrador.opcionesTexto.split('\n').map(x=>x.trim()).filter(Boolean)
 
@@ -92,14 +93,16 @@ export default function Autoevaluacion() {
     const estado:IntentoPreguntaEstudio['resultado']=esMultiple?(correcta?'correcta':'requiere-revision'):'auto-revisada'
     const textoRespuesta=esMultiple?actual.opciones?.find(x=>x.id===seleccion)?.texto??'':respuesta.trim()
     const intento={id:crypto.randomUUID(),respuesta:textoRespuesta,resultado:estado,coincidencias:claves,fecha:new Date().toISOString()}
-    const actualizado:PreguntaEstudio={...actual,historial:[...(actual.historial??[]),intento],estado:esMultiple?(correcta?'resuelta':'en-revision'):'en-revision',modificada:new Date().toISOString()}
+    const revision=calcularProximaRevision(actual.intervaloDias,estado)
+    const actualizado:PreguntaEstudio={...actual,historial:[...(actual.historial??[]),intento],estado:esMultiple?(correcta?'resuelta':'en-revision'):'en-revision',...revision,modificada:new Date().toISOString()}
     await db.preguntasEstudio.put(actualizado)
     setResultado(estado);setCoincidencias(claves);setFeedback(true);setPreguntas(ps=>ps.map(p=>p.id===actual.id?actualizado:p))
   }
 
   async function autoEvaluar(estado:'resuelta'|'en-revision') {
     if(!actual)return
-    const actualizado={...actual,estado,modificada:new Date().toISOString()}
+    const revision=calcularProximaRevision(actual.intervaloDias,estado==='resuelta'?'auto-revisada':'requiere-revision')
+    const actualizado={...actual,estado,...revision,modificada:new Date().toISOString()}
     await db.preguntasEstudio.put(actualizado)
     setPreguntas(ps=>ps.map(p=>p.id===actual.id?actualizado:p))
     setPracticandoId('');setFeedback(false);setAviso(estado==='resuelta'?'Marcada como comprendida.':'Quedó pendiente para reforzar.')
@@ -138,11 +141,11 @@ export default function Autoevaluacion() {
     </details>
 
     <section className="assessment-list">
-      <div className="detail-head"><h3>Mis preguntas ({preguntas.length})</h3><select value={filtro} onChange={e=>setFiltro(e.target.value as typeof filtro)}><option value="todas">Todos los tipos</option>{tipos.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></div>
+      <div className="detail-head"><h3>Mis preguntas ({preguntas.length})</h3><select value={filtro} onChange={e=>setFiltro(e.target.value as typeof filtro)}><option value="todas">Todos los tipos</option><option value="repaso">Repaso disponible</option>{tipos.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></div>
       {lista.length===0&&<p className="muted">Todavía no hay preguntas de este tipo. Puedes crear una o vincular preguntas desde tus artículos.</p>}
       {lista.map(p=><article className="assessment-question-card" key={p.id}>
         <div><strong>{p.texto}</strong><span className={'assessment-state '+p.estado}>{estadoLabel(p)}</span></div>
-        <small>{tipoLabel(p)} · {(p.historial??[]).length} prácticas</small>
+        <small>{tipoLabel(p)} · {(p.historial??[]).length} prácticas · {p.proximaRevision?'Repaso: '+new Date(p.proximaRevision).toLocaleDateString('es-CL'):'Repaso disponible'}</small>
         <small>{[articulos.find(a=>a.id===p.articuloId)?.titulo,casos.find(c=>c.id===p.casoId)?.titulo,patologias.find(x=>x.id===p.patologiaId)?.nombre].filter(Boolean).join(' · ')}</small>
         <div className="assessment-actions"><button className="button button-primary" onClick={()=>practicar(p)}>Practicar</button><button className="button button-secondary" onClick={()=>editar(p)}>Editar</button><button className="button button-secondary" onClick={()=>void eliminar(p)}>Eliminar</button></div>
       </article>)}
