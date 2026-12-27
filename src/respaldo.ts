@@ -117,8 +117,8 @@ export async function crearPaqueteRespaldo(
 
 export async function exportar() {
   const todo = await db.transaction(
-    'r', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, actual,
-  )
+    'r', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas], actual,
+  ) as Awaited<ReturnType<typeof actual>>
   const fecha = new Date().toISOString()
   const { zip, manifiesto } = await crearPaqueteRespaldo(todo, fecha)
   const nombre = `nkb-respaldo-${fecha.slice(0, 19).replace(/:/g, '-')}.zip`
@@ -208,9 +208,15 @@ function archivar(
   }
 }
 
-export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string) {
-  return db.transaction(
-    'rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas,
+type ResultadoRestauracion = {
+  fichasNuevas: number; fichasEnConflicto: number; articulosNuevos: number;
+  articulosEnConflicto: number; versionesGuardadas: number; afirmacionesNuevas: number;
+  casosNuevos: number; casosEnConflicto: number; preguntasNuevas: number;
+}
+
+export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string): Promise<ResultadoRestauracion> {
+  const resultado = await db.transaction(
+    'rw', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas],
     async () => {
       const estadoActual = await actual()
       let estadoEsperado: Record<string, unknown>
@@ -321,4 +327,5 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       }
     },
   )
+  return resultado as ResultadoRestauracion
 }
