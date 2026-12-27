@@ -95,6 +95,7 @@ export default function DocumentosPdf() {
     if (!pdfDoc) return
     let cancelado = false
     let tareaRender: { cancel: () => void } | undefined
+    let capaPdf: TextLayer | undefined
     setFragmentoSeleccionado('')
 
     async function renderizar() {
@@ -131,7 +132,7 @@ export default function DocumentosPdf() {
         const contenidoTexto = await paginaPdf.getTextContent()
         if (cancelado) return
         capa.replaceChildren()
-        const capaPdf = new TextLayer({
+        capaPdf = new TextLayer({
           textContentSource: contenidoTexto,
           container: capa,
           viewport,
@@ -146,6 +147,7 @@ export default function DocumentosPdf() {
     return () => {
       cancelado = true
       tareaRender?.cancel()
+      capaPdf?.cancel()
     }
   }, [pdfDoc, paginaActual, anchoDisponible, zoom])
 
