@@ -1,12 +1,10 @@
 name: Fijar dependencias
 on:
   push:
-    branches: [main, feature/cifrado-local]
+    branches: [main]
     paths:
       - package.json
-      - package-lock.json
       - .github/workflows/lock.yml
-      - src/db.ts
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,7 +16,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: git pull --rebase origin "$GITHUB_REF_NAME"
       - run: npm install --package-lock-only --ignore-scripts
       - run: |
           git config user.name "github-actions[bot]"
