@@ -389,6 +389,9 @@ describe('respaldo de bitácora de estudio', () => {
 
   it('restaura nuevas entradas y conserva ambas versiones cuando hay conflicto', async () => {
     await db.open()
+    const articuloLocal = articulo({ id:'articulo-local', doi:'10.1234/shared', pmid:'12345' })
+    await db.articulos.clear()
+    await db.articulos.add(articuloLocal)
     const local: EntradaBitacora = {
       id: 'bitacora-conflicto', fecha: '2026-12-26T12:00:00.000Z',
       contenido: 'Nota del teléfono', duracionMin: 15,
@@ -405,12 +408,12 @@ describe('respaldo de bitácora de estudio', () => {
       documentosPdf: await db.documentosPdf.toArray(), bitacora: await db.bitacora.toArray(),
     })
     const copia = {
-      fecha: '2026-12-27T12:00:00.000Z', fichas: [], articulos: [], papelera: [],
+      fecha: '2026-12-27T12:00:00.000Z', fichas: [], articulos: [articulo({ id:'articulo-copia', doi:'10.1234/shared', pmid:'12345' })], papelera: [],
       afirmaciones: [], casos: [], preguntas: [], patologias: [], sistemasPatologias: [],
       estudiosArticulos: [], conceptos: [], preguntasEstudio: [], objetivos: [], documentosPdf: [],
       bitacora: [
         { ...local, contenido: 'Versión de la copia' },
-        { id: 'bitacora-nueva', fecha: '2026-12-27T12:00:00.000Z', contenido: 'Nueva sesión', creada: '2026-12-27T12:00:00.000Z', modificada: '2026-12-27T12:00:00.000Z' },
+        { id: 'bitacora-nueva', fecha: '2026-12-27T12:00:00.000Z', contenido: 'Nueva sesión', articuloId:'articulo-copia', creada: '2026-12-27T12:00:00.000Z', modificada: '2026-12-27T12:00:00.000Z' },
       ],
     } as Awaited<ReturnType<typeof leerCopia>>
     const resultado = await restaurar(copia, foto)
@@ -418,7 +421,7 @@ describe('respaldo de bitácora de estudio', () => {
     expect(resultado.bitacoraEnConflicto).toBe(1)
     const registros = await db.bitacora.toArray()
     expect(registros.find(x=>x.id===local.id)?.contenido).toBe('Nota del teléfono')
-    expect(registros.some(x=>x.id==='bitacora-nueva')).toBe(true)
+    expect(registros.find(x=>x.id==='bitacora-nueva')?.articuloId).toBe(articuloLocal.id)
     expect(registros.some(x=>x.versionRestaurada && x.contenido==='Versión de la copia')).toBe(true)
   })
 })
