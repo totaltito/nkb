@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { db, type Articulo } from './db'
 import Articulos from './Articulos'
 import EntornoEstudio from './EntornoEstudio'
+import FuentesClinicas from './FuentesClinicas'
 
 type Grupo = 'fundamental' | 'reciente' | 'clinica'
 type Area = 'fisiologia' | 'fisiopatologia' | 'manifestaciones' | 'diagnostico' | 'tratamiento' | 'farmacologia' | 'enfermeria'
@@ -173,5 +174,6 @@ export default function BibliotecaCientifica({ visible = true }: { visible?: boo
     </section>}
     {!lista.length && <p>Aún no hay artículos guardados. Puedes iniciar una búsqueda desde un caso o registrar un artículo manualmente.</p>}
     <div className="library-manage"><button className="button button-secondary" onClick={()=>setGestion(!gestion)}>{gestion?'Ocultar gestión de artículos':'Registrar o editar artículos'}</button>{gestion && <Articulos visible />}</div>
+    <FuentesClinicas />
   </section>
 }
