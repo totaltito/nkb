@@ -619,3 +619,17 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 3. Confirmar SciELO desde navegador real; si sigue sin responder, decidir si mantener la fuente como experimental o retirarla del alcance antes de aprobar #64.
 4. Revisar estado final de cada PR y preparar una propuesta de integración para autorización expresa.
 5. No fusionar ni desplegar sin autorización expresa.
+
+## 29. Auditoría de seguridad del conjunto integrado (27-12-2026)
+
+- En la combinación #59–#65, #67 y #68, npm audit reportó 4 vulnerabilidades moderadas y 0 altas/críticas.
+- Paquetes del árbol de desarrollo/build afectados:
+  - glob 11.1.0 (rango reportado 9.0.0–13.0.7);
+  - minimatch 10.2.6 (rango reportado 7.0.0–11.0.7);
+  - workbox-build 7.4.1 (rango reportado >=7.4.0);
+  - vite-plugin-pwa 2.0.0 (rango reportado >=1.2.0, a través de workbox-build).
+- La auditoría separada de dependencias de producción con npm audit --omit=dev reportó 0 vulnerabilidades (0 low, 0 moderate, 0 high, 0 critical). Los cuatro hallazgos están en la cadena de herramientas de compilación/PWA; no aparecen en dependencias runtime distribuidas.
+- npm audit marcó vite-plugin-pwa 1.1.0 como una corrección disponible con cambio semver major. No se aplicó downgrade, override ni actualización automática: primero hay que verificar compatibilidad de Workbox/PWA, instalación, build y offline.
+- La integración funcional y el recorrido Chromium continúan pasando, pero #68 no debe considerarse libre de riesgo de cadena de suministro. Antes de fusionar, decidir si probar vite-plugin-pwa 1.1.0, un override compatible de glob/minimatch o aceptar explícitamente el riesgo moderado de build-time.
+- No ejecutar npm audit fix, --force ni --legacy-peer-deps de forma automática. Mantener el bloqueo #66 independiente (React 19 / react-dom 18).
+- Evidencia: PR temporal #69, ejecución push #800 (run id 52182481765) y pull_request #801 (run id 52182486406), ambos success; los informes de auditoría están en los logs del job de integración.
