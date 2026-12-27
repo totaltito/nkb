@@ -6,6 +6,7 @@ import Fichas from './Fichas'
 import Inicio from './Inicio'
 import Respaldo from './Respaldo'
 import Papelera from './Papelera'
+import Patologias from './Patologias'
 import './app.css'
 
 type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
@@ -150,7 +151,7 @@ function App() {
       <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
 
       {seccion === 'inicio' && <Inicio onNavigate={(destino) => { location.hash = destino }} />}
-      {seccion === 'patologias' && <VistaPreparacion seccion="patologias" />}
+      {seccion === 'patologias' && <Patologias />}
       {seccion === 'biblioteca' && <div className="legacy-page"><Articulos key={restauraciones} visible /></div>}
       {seccion === 'estudio' && <Casos />}
       {seccion === 'conocimientos' && <div className="legacy-page"><Fichas key={restauraciones} visible /></div>}
