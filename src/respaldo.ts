@@ -1,6 +1,9 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { z } from 'zod'
-import { db, estados, camposArticulo, type Articulo, type CampoArticulo, type Ficha } from './db'
+import {
+  db, estados, camposArticulo,
+  type Articulo, type CampoArticulo, type Ficha, type RegistroPapelera,
+} from './db'
 
 export class ErrorCopia extends Error {}
 
@@ -11,21 +14,36 @@ const comun = {
   creada: z.string(),
   modificada: z.string(),
 }
+const esquemaFicha = z.object({ ...comun, titulo: z.string(), contenido: z.string() })
 const textos = Object.fromEntries(
   camposArticulo.map(([k]) => [k, z.string()]),
 ) as Record<CampoArticulo, z.ZodString>
+const esquemaArticulo = z.object({ ...comun, ...textos })
+const esquemaPapelera = z.object({
+  id: z.string().min(1),
+  tipo: z.enum(['ficha', 'articulo']),
+  registroId: z.string().min(1),
+  motivo: z.enum(['conflicto-id', 'conflicto-doi', 'conflicto-pmid', 'version-anterior', 'eliminado']),
+  fecha: z.string(),
+  registro: z.union([esquemaFicha, esquemaArticulo]),
+})
 
 const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
-  versionEsquema: z.union([z.literal(1), z.literal(2)]),
+  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   fecha: z.string(),
-  conteos: z.object({ fichas: z.number(), articulos: z.number().optional() }),
+  conteos: z.object({
+    fichas: z.number(),
+    articulos: z.number().optional(),
+    papelera: z.number().optional(),
+  }),
   archivos: z.object({ 'datos.json': z.string() }),
 })
 const esquemaDatos = z.object({
-  fichas: z.array(z.object({ ...comun, titulo: z.string(), contenido: z.string() })),
-  articulos: z.array(z.object({ ...comun, ...textos })).optional(),
+  fichas: z.array(esquemaFicha),
+  articulos: z.array(esquemaArticulo).optional(),
+  papelera: z.array(esquemaPapelera).optional(),
 })
 
 async function huella(datos: Uint8Array) {
@@ -37,19 +55,26 @@ const normalizarDoi = (valor: string) => valor.trim().toLowerCase()
   .replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '')
 
 async function actual() {
-  return { fichas: await db.fichas.toArray(), articulos: await db.articulos.toArray() }
+  const [fichas, articulos, papelera] = await Promise.all([
+    db.fichas.toArray(), db.articulos.toArray(), db.papelera.toArray(),
+  ])
+  return { fichas, articulos, papelera }
 }
 
 export async function exportar() {
-  const todo = await db.transaction('r', db.fichas, db.articulos, actual)
+  const todo = await db.transaction('r', db.fichas, db.articulos, db.papelera, actual)
   const datos = strToU8(JSON.stringify(todo))
   const fecha = new Date().toISOString()
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 2,
+    versionEsquema: 3,
     fecha,
-    conteos: { fichas: todo.fichas.length, articulos: todo.articulos.length },
+    conteos: {
+      fichas: todo.fichas.length,
+      articulos: todo.articulos.length,
+      papelera: todo.papelera.length,
+    },
     archivos: { 'datos.json': await huella(datos) },
   }
   const zip = zipSync({
@@ -78,16 +103,19 @@ export async function leerCopia(archivo: File) {
   const leido = esquemaDatos.parse(JSON.parse(strFromU8(datos)))
   const fichas = leido.fichas as Ficha[]
   const articulos = (leido.articulos ?? null) as Articulo[] | null
+  const papelera = (leido.papelera ?? []) as RegistroPapelera[]
   const sinRepetir = (l: { id: string }[]) => new Set(l.map((x) => x.id)).size === l.length
   if (
-    (manifiesto.versionEsquema === 2 && !articulos) ||
+    (manifiesto.versionEsquema >= 2 && !articulos) ||
+    (manifiesto.versionEsquema >= 3 && !leido.papelera) ||
     fichas.length !== manifiesto.conteos.fichas ||
     (articulos?.length ?? 0) !== (manifiesto.conteos.articulos ?? 0) ||
-    !sinRepetir(fichas) || !sinRepetir(articulos ?? [])
+    (manifiesto.versionEsquema >= 3 && papelera.length !== (manifiesto.conteos.papelera ?? -1)) ||
+    !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera)
   ) {
     throw new ErrorCopia('El contenido de la copia no coincide.')
   }
-  return { fecha: manifiesto.fecha, fichas, articulos }
+  return { fecha: manifiesto.fecha, fichas, articulos, papelera }
 }
 
 type Registro = { id: string; titulo: string; modificada: string }
@@ -115,15 +143,34 @@ export async function planificar(copia: Awaited<ReturnType<typeof leerCopia>>) {
   }
 }
 
+async function archivar(
+  tipo: 'ficha' | 'articulo',
+  registro: Ficha | Articulo,
+  motivo: RegistroPapelera['motivo'],
+): Promise<RegistroPapelera> {
+  const registroId = registro.id
+  const clave = JSON.stringify({ tipo, registroId, motivo, registro })
+  const id = `conflicto-${await huella(strToU8(clave))}`
+  return { id, tipo, registroId, motivo, fecha: new Date().toISOString(), registro }
+}
+
 export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string) {
-  return db.transaction('rw', db.fichas, db.articulos, async () => {
+  return db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
     if (JSON.stringify(await actual()) !== foto) {
       throw new ErrorCopia('Los datos cambiaron. Guarda la copia actual y vuelve a elegir el archivo.')
     }
 
     const fichasActuales = await db.fichas.toArray()
     const idsFichas = new Set(fichasActuales.map((f) => f.id))
-    const fichasNuevas = copia.fichas.filter((f) => !idsFichas.has(f.id))
+    const fichasNuevas: Ficha[] = []
+    const archivosNuevos: RegistroPapelera[] = []
+    for (const f of copia.fichas) {
+      if (idsFichas.has(f.id)) archivosNuevos.push(await archivar('ficha', f, 'conflicto-id'))
+      else {
+        fichasNuevas.push(f)
+        idsFichas.add(f.id)
+      }
+    }
     await db.fichas.bulkAdd(fichasNuevas)
 
     let articulosNuevos = 0
@@ -137,7 +184,12 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       for (const a of copia.articulos) {
         const doi = normalizarDoi(a.doi)
         const pmid = a.pmid.trim()
-        if (ids.has(a.id) || (doi && dois.has(doi)) || (pmid && pmids.has(pmid))) {
+        let motivo: RegistroPapelera['motivo'] | null = null
+        if (ids.has(a.id)) motivo = 'conflicto-id'
+        else if (doi && dois.has(doi)) motivo = 'conflicto-doi'
+        else if (pmid && pmids.has(pmid)) motivo = 'conflicto-pmid'
+        if (motivo) {
+          archivosNuevos.push(await archivar('articulo', a, motivo))
           articulosEnConflicto++
           continue
         }
@@ -149,11 +201,21 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       await db.articulos.bulkAdd(aceptados)
       articulosNuevos = aceptados.length
     }
+
+    const existentesPapelera = new Set((await db.papelera.toCollection().primaryKeys()).map(String))
+    const importadosPapelera = (copia.papelera ?? []).filter((p) => !existentesPapelera.has(p.id))
+    const nuevosUnicos = new Map<string, RegistroPapelera>()
+    for (const p of [...importadosPapelera, ...archivosNuevos]) {
+      if (!existentesPapelera.has(p.id)) nuevosUnicos.set(p.id, p)
+    }
+    await db.papelera.bulkAdd([...nuevosUnicos.values()])
+
     return {
       fichasNuevas: fichasNuevas.length,
       fichasEnConflicto: copia.fichas.length - fichasNuevas.length,
       articulosNuevos,
       articulosEnConflicto,
+      versionesGuardadas: nuevosUnicos.size,
     }
   })
 }
