@@ -41,7 +41,7 @@ const esquemaCaso = z.object({
 })
 const esquemaPregunta = z.object({
   id: z.string().min(1), casoId: z.string().min(1), texto: z.string(),
-  categoria: z.enum(['fisiologia', 'fisiopatologia', 'farmacologia', 'diagnostico', 'tratamiento', 'cuidados', 'general']),
+  categoria: z.enum(['fisiologia', 'fisiopatologia', 'farmacologia', 'diagnostico', 'tratamiento', 'cuidados', 'guias', 'revisiones', 'general']),
   estado: z.enum(['abierta', 'respondida', 'en-espera']), etapa: z.number().int().min(1).max(4).optional(), versionRestaurada: z.boolean().optional(), creada: z.string(), modificada: z.string(),
 })
 const esquemaPapelera = z.object({
@@ -61,7 +61,7 @@ const esquemaDocumentoPdf = z.object({ id:z.string(), titulo:z.string(), nombreA
 const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
-  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14)]),
+  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14), z.literal(15)]),
   fecha: z.string(),
   conteos: z.object({
     fichas: z.number(),
@@ -174,7 +174,7 @@ export async function crearPaqueteRespaldo(
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 14,
+    versionEsquema: 15,
     fecha,
     conteos: {
       fichas: todo.fichas.length, articulos: todo.articulos.length,
