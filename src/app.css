@@ -473,3 +473,7 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .study-translation-original p,.study-translation-saved p{margin:0;white-space:pre-wrap;font-size:.8rem;line-height:1.5}
 .study-translation-links{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.8rem;font-weight:700}
 .study-translation-panel>small{font-size:.68rem;line-height:1.45;color:var(--muted)}
+.global-search-extra-filters{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+.global-search-extra-filters select{width:100%;min-width:0;min-height:40px;padding:.45rem .55rem;border:1px solid var(--line);border-radius:.65rem;background:var(--surface-soft);color:var(--text);font-size:.72rem}
+.global-search-results{max-height:42vh;overflow:auto}
+@media(max-width:360px){.global-search-extra-filters{grid-template-columns:1fr}}
