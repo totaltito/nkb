@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import Biblioteca from './Biblioteca'
 import Estudio from './Estudio'
@@ -10,6 +10,8 @@ import Patologias from './Patologias'
 import MiProgreso from './MiProgreso'
 import BuscadorGlobal from './BuscadorGlobal'
 import { crearVerificadorPin, verificarPin } from './bloqueo'
+import { db } from './db'
+import { activarClaveCifrado, aHexadecimal, crearSalCifrado, derivarClaveCifrado, desdeHexadecimal } from './seguridadLocal'
 import './app.css'
 
 type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
@@ -99,7 +101,7 @@ function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guarda
       <div className="settings-card">
         <h3>Bloqueo de acceso por PIN</h3>
         <p>Opcional. El PIN bloquea la interfaz al abrir NKB y puedes bloquearla manualmente desde la cabecera.</p>
-        <p className="muted">Este bloqueo no cifra la base de datos local. Mantén también activo el bloqueo de pantalla del teléfono. Si olvidas el PIN no hay recuperación automática: conserva una copia de seguridad. El acceso biométrico no está disponible en esta versión web.</p>
+        <p className="muted">El contenido de tu biblioteca también está cifrado en el almacenamiento local. Este PIN es un bloqueo adicional de la interfaz. Mantén activo el bloqueo de pantalla del teléfono. Si olvidas el PIN no hay recuperación automática: conserva una copia de seguridad. El acceso biométrico no está disponible en esta versión web.</p>
         <label>Nuevo PIN de 6 dígitos<input type="password" inputMode="numeric" maxLength={6} value={nuevoPin} onChange={e=>setNuevoPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6 dígitos" /></label>
         <label>Confirmar PIN<input type="password" inputMode="numeric" maxLength={6} value={confirmacionPin} onChange={e=>setConfirmacionPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Repite el PIN" /></label>
         <button className="button button-primary" onClick={()=>void guardarNuevoPin()}>{pinActivo?'Cambiar PIN':'Activar PIN'}</button>
@@ -177,7 +179,7 @@ function App() {
   }
   const cambiarTema = (valor: Tema) => setTema(valor)
   const cambiarModo = (valor: Modo) => setModo(valor)
-  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>Bloqueo visual de la interfaz; no cifra los datos almacenados en el teléfono. Si olvidaste el PIN, usa el bloqueo del dispositivo y tus copias de seguridad para proteger tus datos.</small></section></main>
+  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>PIN adicional de la interfaz. El cifrado de la biblioteca se desbloquea con tu contraseña maestra.</small></section></main>
 
 
   return (
@@ -187,7 +189,7 @@ function App() {
           <span className="brand-mark">N</span>
           <span><strong>NKB</strong><small>Nursing Knowledge Base</small></span>
         </a>
-        <div className="header-actions">{pinGuardado && <button className="lock-button" onClick={()=>{setBloqueado(true);setPinIngresado('')}} aria-label="Bloquear NKB" title="Bloquear NKB">⌑</button>}<BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
+        <div className="header-actions">{pinGuardado && <button className="lock-button" onClick={()=>location.reload()} aria-label="Bloquear NKB" title="Bloquear NKB">⌑</button>}<BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
       </header>
 
       <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
@@ -220,4 +222,90 @@ function App() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+
+const CLAVE_CONFIG_CIFRADO = 'nkb-cifrado-local-v1'
+type ConfigCifrado = { version: 1; sal: string }
+
+function leerConfigCifrado(): ConfigCifrado | null {
+  try {
+    const valor = localStorage.getItem(CLAVE_CONFIG_CIFRADO)
+    if (!valor) return null
+    const config = JSON.parse(valor) as ConfigCifrado
+    if (config.version !== 1 || typeof config.sal !== 'string') return null
+    desdeHexadecimal(config.sal)
+    return config
+  } catch {
+    return null
+  }
+}
+
+function AccesoCifrado({ children }: { children: ReactNode }) {
+  const [config] = useState<ConfigCifrado | null>(() => leerConfigCifrado())
+  const [password, setPassword] = useState('')
+  const [confirmacion, setConfirmacion] = useState('')
+  const [error, setError] = useState('')
+  const [cargando, setCargando] = useState(false)
+  const [listo, setListo] = useState(false)
+
+  async function desbloquear() {
+    setError('')
+    if (password.length < 12) {
+      setError('La contraseña debe tener al menos 12 caracteres.')
+      return
+    }
+    if (!config && password !== confirmacion) {
+      setError('Las contraseñas no coinciden.')
+      return
+    }
+    setCargando(true)
+    try {
+      const sal = config ? desdeHexadecimal(config.sal) : crearSalCifrado()
+      const nuevaConfig: ConfigCifrado = { version: 1, sal: aHexadecimal(sal) }
+      if (!config) {
+        // La sal no es secreta; se conserva para poder derivar la misma clave al volver.
+        localStorage.setItem(CLAVE_CONFIG_CIFRADO, JSON.stringify(nuevaConfig))
+      }
+      const clave = await derivarClaveCifrado(password, sal)
+      activarClaveCifrado(clave)
+      await db.open()
+      setListo(true)
+    } catch {
+      setError('No se pudo abrir la biblioteca. Puede que la contraseña no sea correcta. No se borraron intencionalmente tus datos. Recarga la página para volver a intentarlo y comprueba la contraseña.')
+    } finally {
+      setCargando(false)
+      setPassword('')
+      setConfirmacion('')
+    }
+  }
+
+  if (listo) return <>{children}</>
+
+  return (
+    <main className="encryption-gate">
+      <section className="encryption-gate-card">
+        <span className="brand-mark">N</span>
+        <p className="eyebrow">PROTECCIÓN DE TU BIBLIOTECA</p>
+        <h1>{config ? 'Desbloquear NKB' : 'Protege tus datos locales'}</h1>
+        <p>{config
+          ? 'Introduce tu contraseña maestra para descifrar tu biblioteca en este dispositivo.'
+          : 'Crea una contraseña maestra para cifrar tus apuntes, fichas, artículos guardados, preguntas y documentos PDF en este teléfono.'}</p>
+        {!config && <p className="encryption-warning">Si esta biblioteca ya estaba cifrada, introduce la contraseña que usabas. No crees una nueva. La contraseña no se guarda ni se envía a Internet.</p>}
+        <label>Contraseña maestra
+          <input type="password" autoComplete={config ? 'current-password' : 'new-password'} value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && config)void desbloquear()}} placeholder="Mínimo 12 caracteres" />
+        </label>
+        {!config && <label>Repetir contraseña
+          <input type="password" autoComplete="new-password" value={confirmacion} onChange={e=>setConfirmacion(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="Repite la contraseña" />
+        </label>}
+        <button className="button button-primary" disabled={cargando} onClick={()=>void desbloquear()}>{cargando ? 'Protegiendo y abriendo…' : config ? 'Desbloquear biblioteca' : 'Cifrar y proteger mi biblioteca'}</button>
+        <p role="alert">{error}</p>
+        <div className="encryption-warning">
+          <strong>Muy importante</strong>
+          <p>Si olvidas esta contraseña, NKB no puede recuperarla. La biblioteca cifrada no podrá abrirse sin ella. Guárdala en un lugar seguro y conserva copias de seguridad protegidas con contraseña.</p>
+          <p>El cifrado se realiza en este dispositivo. No se envía tu biblioteca a GitHub ni a ningún servidor.</p>
+        </div>
+      </section>
+    </main>
+  )
+}
+
+\ncreateRoot(document.getElementById('root')!).render(<AccesoCifrado><App /></AccesoCifrado>)
