@@ -543,3 +543,56 @@ describe('respaldo de casos y preguntas', () => {
     expect(await db.preguntas.get(pregunta.id)).toEqual(pregunta)
   })
 })
+
+
+describe('restauración de versiones alternativas de casos', () => {
+  it('conserva el caso local y vincula las preguntas de la copia a una versión separada', async () => {
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      await db.afirmaciones.clear()
+      await db.casos.clear()
+      await db.preguntas.clear()
+    })
+    const base = {
+      id: 'caso-compartido', contexto: 'Contexto', objetivo: 'Objetivo',
+      estado: 'en-curso' as const, etapaActual: 1,
+      creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z',
+    }
+    const casoLocal: Caso = { ...base, titulo: 'Versión del teléfono' }
+    const casoCopia: Caso = { ...base, titulo: 'Versión del respaldo' }
+    const preguntaLocal: PreguntaCaso = {
+      id: 'pregunta-compartida', casoId: base.id, texto: 'Pregunta local',
+      categoria: 'general', estado: 'abierta',
+      creada: base.creada, modificada: base.modificada,
+    }
+    const preguntaCopia: PreguntaCaso = { ...preguntaLocal, texto: 'Pregunta del respaldo' }
+    await db.transaction('rw', db.casos, db.preguntas, async () => {
+      await db.casos.add(casoLocal)
+      await db.preguntas.add(preguntaLocal)
+    })
+    const foto = JSON.stringify({
+      fichas: [], articulos: [], papelera: [], afirmaciones: [],
+      casos: [casoLocal], preguntas: [preguntaLocal],
+    })
+    const copia = {
+      fecha: '2026-12-26T12:00:00.000Z',
+      fichas: [], articulos: [], papelera: [], afirmaciones: [],
+      casos: [casoCopia], preguntas: [preguntaCopia],
+    } as Awaited<ReturnType<typeof leerCopia>>
+
+    const resultado = await restaurar(copia, foto)
+    expect(resultado.casosEnConflicto).toBe(1)
+    expect(resultado.preguntasEnConflicto).toBe(1)
+    expect(await db.casos.get(casoLocal.id)).toEqual(casoLocal)
+    expect(await db.preguntas.get(preguntaLocal.id)).toEqual(preguntaLocal)
+    const alternativa = (await db.casos.toArray()).find((c) => c.versionRestaurada)
+    expect(alternativa?.titulo).toBe(casoCopia.titulo)
+    expect(alternativa?.id).not.toBe(casoLocal.id)
+    const preguntaAlternativa = (await db.preguntas.toArray()).find((p) => p.versionRestaurada)
+    expect(preguntaAlternativa?.texto).toBe(preguntaCopia.texto)
+    expect(preguntaAlternativa?.casoId).toBe(alternativa?.id)
+  })
+})
