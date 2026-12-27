@@ -379,13 +379,13 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
 
       let articulosNuevos = 0
       let articulosEnConflicto = 0
+      const mapaArticulos = new Map<string, string>()
       if (copia.articulos) {
         const articulosActuales = await db.articulos.toArray()
         const ids = new Set(articulosActuales.map((a) => a.id))
         const dois = new Set(articulosActuales.map((a) => normalizarDoi(a.doi)).filter(Boolean))
         const pmids = new Set(articulosActuales.map((a) => a.pmid.trim()).filter(Boolean))
         const aceptados: Articulo[] = []
-        const mapaArticulos = new Map<string, string>()
         for (const a of copia.articulos) {
           const doi = normalizarDoi(a.doi)
           const pmid = a.pmid.trim()
