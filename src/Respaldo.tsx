@@ -7,7 +7,7 @@ import {
 import { campo } from './estilos'
 import { db, type DocumentoPdf } from './db'
 
-type ItemPlan = { id: string; titulo?: string; texto?: string }
+type ItemPlan = { id: string; titulo?: string; texto?: string; contenido?: string }
 type PlanRegistros = {
   nuevas: ItemPlan[]
   cambian: { copia: ItemPlan; telefono: ItemPlan }[]
@@ -48,7 +48,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
       setClaveExportacion(''); setConfirmacionClave('')
       setFoto(r.foto)
       setGuardada(false)
-      setAviso(`Copia con ${r.conteos.documentosPdf ?? 0} PDF, ${r.conteos.objetivos ?? 0} objetivos, ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
+      setAviso(`Copia con ${r.conteos.documentosPdf ?? 0} PDF, ${r.conteos.bitacora ?? 0} registros de bitácora, ${r.conteos.objetivos ?? 0} objetivos, ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
     } catch {
       setAviso('No se pudo crear la copia.')
     }
@@ -99,7 +99,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     try {
       const resultado = await restaurar(vista.copia, foto)
       limpiar()
-      setAviso(`Combinación completada. Casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas} (versiones alternativas: ${resultado.preguntasEnConflicto}); objetivos nuevos: ${resultado.objetivosNuevos} (versiones alternativas: ${resultado.objetivosEnConflicto}); PDF nuevos: ${resultado.documentosPdfNuevos} (versiones alternativas: ${resultado.documentosPdfEnConflicto}); fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
+      setAviso(`Combinación completada. Bitácora nueva: ${resultado.bitacoraNuevas} (versiones alternativas: ${resultado.bitacoraEnConflicto}); casos nuevos: ${resultado.casosNuevos}; casos en conflicto conservados: ${resultado.casosEnConflicto}; preguntas nuevas: ${resultado.preguntasNuevas} (versiones alternativas: ${resultado.preguntasEnConflicto}); objetivos nuevos: ${resultado.objetivosNuevos} (versiones alternativas: ${resultado.objetivosEnConflicto}); PDF nuevos: ${resultado.documentosPdfNuevos} (versiones alternativas: ${resultado.documentosPdfEnConflicto}); fichas nuevas: ${resultado.fichasNuevas}; conflictos de fichas: ${resultado.fichasEnConflicto}; artículos nuevos: ${resultado.articulosNuevos}; conflictos de artículos: ${resultado.articulosEnConflicto}; versiones guardadas en Papelera: ${resultado.versionesGuardadas}. Las versiones principales del teléfono se conservaron.`)
       alRestaurar()
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No se pudo restaurar.'
@@ -113,6 +113,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
       ['Casos de estudio', vista.plan.casos as PlanRegistros],
       ['Objetivos de aprendizaje', vista.plan.objetivos as PlanRegistros],
       ['Documentos PDF', vista.plan.documentosPdf as PlanRegistros],
+      ['Bitácora de estudio', vista.plan.bitacora as PlanRegistros],
       ['Preguntas', vista.plan.preguntas as PlanRegistros],
       ['Fichas', vista.plan.fichas as PlanRegistros],
       ['Artículos', vista.plan.articulos as PlanRegistros | null],
@@ -163,7 +164,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
                   </p>
                   {plan.cambian.map(({ copia, telefono }) => (
                     <p key={copia.id}>
-                      «{copia.titulo ?? copia.texto ?? copia.id}»: hay dos versiones. Por ahora se conservará la del teléfono y la versión de la copia no se importará hasta que exista un historial recuperable.
+                      «{copia.titulo ?? copia.texto ?? copia.contenido?.slice(0,100) ?? copia.id}»: hay dos versiones. La del teléfono se conservará como principal y la de la copia se guardará como alternativa o en Papelera, según el tipo de registro.
                     </p>
                   ))}
                 </>

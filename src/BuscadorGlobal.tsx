@@ -4,12 +4,12 @@ import { normalizarTermino } from './glosario'
 import { coincideConsulta } from './busquedaGlobal'
 import { filtrarResultadosBusqueda } from './filtrosBusqueda'
 
-type Tipo = 'patologia' | 'articulo' | 'caso' | 'nota' | 'pregunta' | 'pdf' | 'objetivo'
+type Tipo = 'patologia' | 'articulo' | 'caso' | 'nota' | 'pregunta' | 'pdf' | 'objetivo' | 'bitacora'
 type Resultado = { id:string; tipo:Tipo; titulo:string; detalle:string; destino:string; sistemaId?:string; fecha?:string }
 const tipos: {id:'todos'|Tipo;label:string}[] = [
   {id:'todos',label:'Todo'},{id:'patologia',label:'Patologías'},{id:'articulo',label:'Artículos'},
   {id:'caso',label:'Casos'},{id:'nota',label:'Notas'},{id:'pregunta',label:'Preguntas'},
-  {id:'pdf',label:'PDF'},{id:'objetivo',label:'Objetivos'},
+  {id:'pdf',label:'PDF'},{id:'objetivo',label:'Objetivos'},{id:'bitacora',label:'Bitácora'},
 ]
 
 export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)=>void}) {
@@ -28,10 +28,10 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
     setCargando(true)
     const temporizador=window.setTimeout(async()=>{
       const q=normalizarTermino(consulta)
-      const [patologias,articulos,casos,fichas,estudios,conceptos,preguntasCaso,preguntasEstudio,pdfs,objetivos,sistemasPatologias]=await Promise.all([
+      const [patologias,articulos,casos,fichas,estudios,conceptos,preguntasCaso,preguntasEstudio,pdfs,objetivos,sistemasPatologias,bitacora]=await Promise.all([
         db.patologias.toArray(),db.articulos.toArray(),db.casos.toArray(),db.fichas.toArray(),
         db.estudiosArticulos.toArray(),db.conceptos.toArray(),db.preguntas.toArray(),
-        db.preguntasEstudio.toArray(),db.documentosPdf.toArray(),db.objetivos.toArray(),db.sistemasPatologias.toArray(),
+        db.preguntasEstudio.toArray(),db.documentosPdf.toArray(),db.objetivos.toArray(),db.sistemasPatologias.toArray(),db.bitacora.toArray(),
       ])
       setSistemas(sistemasPatologias.map(x=>({id:x.id,nombre:x.nombre})))
       const sistemaDe=(tipo:'articulo'|'caso',id:string)=>patologias.find(p=>p.relaciones.some(r=>r.tipo===tipo&&r.destinoId===id))?.sistemaId
@@ -49,6 +49,7 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
         ...preguntasEstudio.filter(x=>contiene(x.texto)).map(x=>({id:x.id,tipo:'pregunta' as const,titulo:x.texto,detalle:'Pregunta de estudio',destino:'conocimientos',sistemaId:sistemaDeArticulo(x.articuloId),fecha:x.modificada})),
         ...pdfs.filter(x=>contiene(x.titulo,x.nombreArchivo)).map(x=>({id:x.id,tipo:'pdf' as const,titulo:x.titulo,detalle:'Documento PDF local · búsqueda por nombre',destino:'biblioteca',sistemaId:sistemaDeArticulo(x.articuloId),fecha:x.modificada})),
         ...objetivos.filter(x=>contiene(x.titulo,x.descripcion)).map(x=>({id:x.id,tipo:'objetivo' as const,titulo:x.titulo,detalle:'Objetivo de aprendizaje',destino:'progreso',sistemaId:x.relaciones.find(r=>r.tipo==='patologia')?.destinoId?patologias.find(p=>p.id===x.relaciones.find(r=>r.tipo==='patologia')?.destinoId)?.sistemaId:x.relaciones.find(r=>r.tipo==='articulo')?sistemaDeArticulo(x.relaciones.find(r=>r.tipo==='articulo')?.destinoId):undefined,fecha:x.modificada})),
+        ...bitacora.filter(x=>contiene(x.contenido)).map(x=>({id:x.id,tipo:'bitacora' as const,titulo:x.contenido.slice(0,90),detalle:'Bitácora de estudio'+(x.duracionMin?' · '+x.duracionMin+' min':''),destino:'estudio',sistemaId:x.articuloId?sistemaDeArticulo(x.articuloId):x.casoId?sistemaDeCaso(x.casoId):undefined,fecha:x.fecha})),
       ]
       if(vigente){setResultados(encontrados);setCargando(false)}
     },180)
@@ -58,13 +59,13 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
   const filtrados=useMemo(()=>filtrarResultadosBusqueda(resultados,tipo,sistemaFiltro,fechaFiltro),[resultados,tipo,sistemaFiltro,fechaFiltro])
   const visibles=filtrados.slice(0,60)
 
-  function abrirResultado(r:Resultado){setAbierto(false);setConsulta('');setTipo('todos');setSistemaFiltro('todos');setFechaFiltro('todos');onNavigate(r.destino)}
+  function abrirResultado(r:Resultado){if(r.tipo==='bitacora'){try{sessionStorage.setItem('nkb-estudio-vista','bitacora');window.dispatchEvent(new Event('nkb:abrir-bitacora'))}catch{}}setAbierto(false);setConsulta('');setTipo('todos');setSistemaFiltro('todos');setFechaFiltro('todos');onNavigate(r.destino)}
 
   return <div className="global-search">
     <button className="global-search-toggle" aria-label={abierto?'Cerrar búsqueda':'Buscar en NKB'} aria-expanded={abierto} onClick={()=>setAbierto(v=>!v)}>⌕</button>
     {abierto&&<div className="global-search-panel">
       <div className="global-search-top"><strong>Buscar en NKB</strong><button onClick={()=>setAbierto(false)} aria-label="Cerrar">×</button></div>
-      <input autoFocus value={consulta} onChange={e=>setConsulta(e.target.value)} placeholder="Patología, artículo, apunte, pregunta…" aria-label="Buscar en todos tus contenidos" />
+      <input autoFocus value={consulta} onChange={e=>setConsulta(e.target.value)} placeholder="Patología, artículo, apunte, pregunta, bitácora…" aria-label="Buscar en todos tus contenidos" />
       <div className="global-search-filters">{tipos.map(x=><button key={x.id} className={tipo===x.id?'selected':''} onClick={()=>setTipo(x.id)}>{x.label}</button>)}</div>
       <div className="global-search-extra-filters">
         <select aria-label="Filtrar por sistema" value={sistemaFiltro} onChange={e=>setSistemaFiltro(e.target.value)}><option value="todos">Todos los sistemas</option>{sistemas.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select>

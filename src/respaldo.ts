@@ -4,7 +4,7 @@ import {
   db, estados, camposArticulo,
   type Afirmacion, type Articulo, type CampoArticulo, type Caso, type Ficha,
   type PreguntaCaso, type RegistroPapelera, type Patologia, type SistemaPatologias,
-  type EstudioArticulo, type ConceptoEstudio, type PreguntaEstudio, type ObjetivoAprendizaje, type DocumentoPdf,
+  type EstudioArticulo, type ConceptoEstudio, type PreguntaEstudio, type ObjetivoAprendizaje, type DocumentoPdf, type EntradaBitacora,
 } from './db'
 
 export class ErrorCopia extends Error {}
@@ -58,10 +58,15 @@ const esquemaSistemaPatologias = z.object({ id:z.string(), nombre:z.string(), or
 const esquemaObjetivo = z.object({ id:z.string(), titulo:z.string(), descripcion:z.string(), estado:z.enum(['activo','pausado','completado']), relaciones:z.array(z.object({ tipo:z.enum(['patologia','caso','articulo','sistema']), destinoId:z.string(), etiqueta:z.string() })), creada:z.string(), modificada:z.string(), versionRestaurada:z.boolean().optional() })
 const esquemaDocumentoPdf = z.object({ id:z.string(), titulo:z.string(), nombreArchivo:z.string(), mime:z.literal('application/pdf'), tamano:z.number().int().nonnegative(), articuloId:z.string().optional(), marcadores:z.array(z.object({id:z.string(),pagina:z.number().int().positive(),etiqueta:z.string(),creada:z.string()})), anotaciones:z.array(z.object({id:z.string(),pagina:z.number().int().positive(),texto:z.string(),fragmento:z.string().optional(),creada:z.string(),modificada:z.string()})), creada:z.string(), modificada:z.string(), versionRestaurada:z.boolean().optional(), archivo:z.string().regex(/^documentos-pdf\/\d+\.pdf$/) })
 
+const esquemaBitacora = z.object({
+  id:z.string(), fecha:z.string(), contenido:z.string(), duracionMin:z.number().int().min(1).max(600).optional(),
+  articuloId:z.string().optional(), casoId:z.string().optional(), versionRestaurada:z.boolean().optional(),
+  creada:z.string(), modificada:z.string(),
+})
 const esquemaManifiesto = z.object({
   formato: z.literal('nkb-respaldo'),
   versionFormato: z.literal(1),
-  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14), z.literal(15), z.literal(16)]),
+  versionEsquema: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14), z.literal(15), z.literal(16), z.literal(17)]),
   fecha: z.string(),
   conteos: z.object({
     fichas: z.number(),
@@ -72,7 +77,7 @@ const esquemaManifiesto = z.object({
     preguntas: z.number().optional(),
     patologias: z.number().optional(),
     sistemasPatologias: z.number().optional(),
-    estudiosArticulos: z.number().optional(), conceptos: z.number().optional(), preguntasEstudio: z.number().optional(), objetivos: z.number().optional(), documentosPdf: z.number().optional(),
+    estudiosArticulos: z.number().optional(), conceptos: z.number().optional(), preguntasEstudio: z.number().optional(), objetivos: z.number().optional(), documentosPdf: z.number().optional(), bitacora: z.number().optional(),
   }),
   archivos: z.object({ 'datos.json': z.string() }).catchall(z.string()),
 })
@@ -98,6 +103,7 @@ const esquemaDatos = z.object({
   preguntasEstudio: z.array(z.object({ id:z.string(), articuloId:z.string().optional(), texto:z.string(), estado:z.enum(['pendiente','en-revision','resuelta','descartada']), tipo:z.enum(['seleccion-multiple','respuesta-breve','razonamiento-clinico','fisiologia','aplicacion-enfermeria','caso-integrador']).optional(), opciones:z.array(z.object({id:z.string(),texto:z.string()})).optional(), respuestaCorrecta:z.string().optional(), respuestaEsperada:z.string().optional(), palabrasClave:z.array(z.string()).optional(), explicacion:z.string().optional(), casoId:z.string().optional(), patologiaId:z.string().optional(), historial:z.array(z.object({id:z.string(),respuesta:z.string(),resultado:z.enum(['correcta','requiere-revision','auto-revisada']),coincidencias:z.array(z.string()).optional(),fecha:z.string()})).optional(), intervaloDias:z.number().optional(), proximaRevision:z.string().optional(), creada:z.string(), modificada:z.string() })).optional(),
   objetivos: z.array(esquemaObjetivo).optional(),
   documentosPdf: z.array(esquemaDocumentoPdf).optional(),
+  bitacora: z.array(esquemaBitacora).optional(),
 })
 
 async function huella(datos: Uint8Array) {
@@ -149,12 +155,12 @@ const normalizarDoi = (valor: string) => valor.trim().toLowerCase()
   .replace(/^https?:\/\/(dx\.)?doi\.org\//, '').replace(/^doi:\s*/, '')
 
 async function actual() {
-  const [fichas, articulos, papelera, afirmaciones, casos, preguntas, patologias, sistemasPatologias, estudiosArticulos, conceptos, preguntasEstudio, objetivos, documentosPdf] = await Promise.all([
+  const [fichas, articulos, papelera, afirmaciones, casos, preguntas, patologias, sistemasPatologias, estudiosArticulos, conceptos, preguntasEstudio, objetivos, documentosPdf, bitacora] = await Promise.all([
     db.fichas.toArray(), db.articulos.toArray(), db.papelera.toArray(),
     db.afirmaciones.toArray(), db.casos.toArray(), db.preguntas.toArray(),
-    db.patologias.toArray(), db.sistemasPatologias.toArray(), db.estudiosArticulos.toArray(), db.conceptos.toArray(), db.preguntasEstudio.toArray(), db.objetivos.toArray(), db.documentosPdf.toArray(),
+    db.patologias.toArray(), db.sistemasPatologias.toArray(), db.estudiosArticulos.toArray(), db.conceptos.toArray(), db.preguntasEstudio.toArray(), db.objetivos.toArray(), db.documentosPdf.toArray(), db.bitacora.toArray(),
   ])
-  return { fichas, articulos, papelera, afirmaciones, casos, preguntas, patologias, sistemasPatologias, estudiosArticulos, conceptos, preguntasEstudio, objetivos, documentosPdf }
+  return { fichas, articulos, papelera, afirmaciones, casos, preguntas, patologias, sistemasPatologias, estudiosArticulos, conceptos, preguntasEstudio, objetivos, documentosPdf, bitacora }
 }
 
 export async function crearPaqueteRespaldo(
@@ -162,26 +168,26 @@ export async function crearPaqueteRespaldo(
     fichas: Ficha[]; articulos: Articulo[]; papelera: RegistroPapelera[];
     afirmaciones: Afirmacion[]; casos?: Caso[]; preguntas?: PreguntaCaso[];
     patologias?: Patologia[]; sistemasPatologias?: SistemaPatologias[];
-    estudiosArticulos?: EstudioArticulo[]; conceptos?: ConceptoEstudio[]; preguntasEstudio?: PreguntaEstudio[]; objetivos?: ObjetivoAprendizaje[]; documentosPdf?: DocumentoPdf[];
+    estudiosArticulos?: EstudioArticulo[]; conceptos?: ConceptoEstudio[]; preguntasEstudio?: PreguntaEstudio[]; objetivos?: ObjetivoAprendizaje[]; documentosPdf?: DocumentoPdf[]; bitacora?: EntradaBitacora[];
   },
   fecha = new Date().toISOString(),
 ) {
   const documentos = todo.documentosPdf ?? []
   const metadatosDocumentos = documentos.map((doc, i) => { const { contenido, ...meta } = doc; return { ...meta, archivo: `documentos-pdf/${i}.pdf` } })
   const { documentosPdf: _documentosPdf, ...datosBase } = todo
-  const completo = { ...datosBase, casos: todo.casos ?? [], preguntas: todo.preguntas ?? [], patologias: todo.patologias ?? [], sistemasPatologias: todo.sistemasPatologias ?? [], estudiosArticulos: todo.estudiosArticulos ?? [], conceptos: todo.conceptos ?? [], preguntasEstudio: todo.preguntasEstudio ?? [], objetivos: todo.objetivos ?? [], documentosPdf: metadatosDocumentos }
+  const completo = { ...datosBase, casos: todo.casos ?? [], preguntas: todo.preguntas ?? [], patologias: todo.patologias ?? [], sistemasPatologias: todo.sistemasPatologias ?? [], estudiosArticulos: todo.estudiosArticulos ?? [], conceptos: todo.conceptos ?? [], preguntasEstudio: todo.preguntasEstudio ?? [], objetivos: todo.objetivos ?? [], documentosPdf: metadatosDocumentos, bitacora: todo.bitacora ?? [] }
   const datos = strToU8(JSON.stringify(completo))
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
-    versionEsquema: 16,
+    versionEsquema: 17,
     fecha,
     conteos: {
       fichas: todo.fichas.length, articulos: todo.articulos.length,
       papelera: todo.papelera.length, afirmaciones: todo.afirmaciones.length,
       casos: completo.casos.length, preguntas: completo.preguntas.length,
       patologias: completo.patologias.length, sistemasPatologias: completo.sistemasPatologias.length,
-      estudiosArticulos: completo.estudiosArticulos.length, conceptos: completo.conceptos.length, preguntasEstudio: completo.preguntasEstudio.length, objetivos: completo.objetivos.length, documentosPdf: documentos.length,
+      estudiosArticulos: completo.estudiosArticulos.length, conceptos: completo.conceptos.length, preguntasEstudio: completo.preguntasEstudio.length, objetivos: completo.objetivos.length, documentosPdf: documentos.length, bitacora: completo.bitacora.length,
     },
     archivos: { 'datos.json': await huella(datos), ...Object.fromEntries(await Promise.all(documentos.map(async (doc, i) => [`documentos-pdf/${i}.pdf`, await huella(new Uint8Array(doc.contenido))] as const))) },
   }
@@ -193,7 +199,7 @@ export async function crearPaqueteRespaldo(
 
 export async function exportar(documentosIds: string[] = [], password?: string) {
   const todo = await db.transaction(
-    'r', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf], actual,
+    'r', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf, db.bitacora], actual,
   ) as Awaited<ReturnType<typeof actual>>
   const fecha = new Date().toISOString()
   const documentosSeleccionados = todo.documentosPdf.filter(doc => documentosIds.includes(doc.id))
@@ -233,6 +239,7 @@ export async function leerCopia(archivo: File, password?: string) {
   const conceptos = (leido.conceptos ?? []) as ConceptoEstudio[]
   const preguntasEstudio = (leido.preguntasEstudio ?? []) as PreguntaEstudio[]
   const objetivos = (leido.objetivos ?? []) as ObjetivoAprendizaje[]
+  const bitacora = (leido.bitacora ?? []) as EntradaBitacora[]
   const documentosMeta = leido.documentosPdf ?? []
   const documentosPdf: DocumentoPdf[] = []
   for (const meta of documentosMeta) {
@@ -252,6 +259,7 @@ export async function leerCopia(archivo: File, password?: string) {
     (manifiesto.versionEsquema >= 10 && (!leido.estudiosArticulos || !leido.conceptos || !leido.preguntasEstudio)) ||
     (manifiesto.versionEsquema >= 12 && !leido.objetivos) ||
     (manifiesto.versionEsquema >= 13 && !leido.documentosPdf) ||
+    (manifiesto.versionEsquema >= 17 && !leido.bitacora) ||
     fichas.length !== manifiesto.conteos.fichas ||
     (articulos?.length ?? 0) !== (manifiesto.conteos.articulos ?? 0) ||
     (manifiesto.versionEsquema >= 3 && papelera.length !== (manifiesto.conteos.papelera ?? -1)) ||
@@ -264,8 +272,9 @@ export async function leerCopia(archivo: File, password?: string) {
     (manifiesto.versionEsquema >= 10 && (estudiosArticulos.length !== (manifiesto.conteos.estudiosArticulos ?? -1) || conceptos.length !== (manifiesto.conteos.conceptos ?? -1) || preguntasEstudio.length !== (manifiesto.conteos.preguntasEstudio ?? -1))) ||
     (manifiesto.versionEsquema >= 12 && objetivos.length !== (manifiesto.conteos.objetivos ?? -1)) ||
     (manifiesto.versionEsquema >= 13 && documentosPdf.length !== (manifiesto.conteos.documentosPdf ?? -1)) ||
+    (manifiesto.versionEsquema >= 17 && bitacora.length !== (manifiesto.conteos.bitacora ?? -1)) ||
     !sinRepetir(fichas) || !sinRepetir(articulos ?? []) || !sinRepetir(papelera) ||
-    !sinRepetir(afirmaciones) || !sinRepetir(casos) || !sinRepetir(preguntas) || !sinRepetir(patologias) || !sinRepetir(sistemasPatologias) || !sinRepetir(estudiosArticulos) || !sinRepetir(conceptos) || !sinRepetir(preguntasEstudio) || !sinRepetir(objetivos) || !sinRepetir(documentosPdf) ||
+    !sinRepetir(afirmaciones) || !sinRepetir(casos) || !sinRepetir(preguntas) || !sinRepetir(patologias) || !sinRepetir(sistemasPatologias) || !sinRepetir(estudiosArticulos) || !sinRepetir(conceptos) || !sinRepetir(preguntasEstudio) || !sinRepetir(objetivos) || !sinRepetir(documentosPdf) || !sinRepetir(bitacora) ||
     preguntas.some((p) => !casos.some((c) => c.id === p.casoId)) ||
     (manifiesto.versionEsquema >= 13 && documentosPdf.some(d => d.articuloId && !idsArticulos.has(d.articuloId))) ||
     (manifiesto.versionEsquema >= 10 && (
@@ -276,7 +285,7 @@ export async function leerCopia(archivo: File, password?: string) {
   ) {
     throw new ErrorCopia('El contenido de la copia no coincide.')
   }
-  return { fecha: manifiesto.fecha, fichas, articulos, papelera, afirmaciones, casos, preguntas, patologias, sistemasPatologias, estudiosArticulos, conceptos, preguntasEstudio, objetivos, documentosPdf }
+  return { fecha: manifiesto.fecha, fichas, articulos, papelera, afirmaciones, casos, preguntas, patologias, sistemasPatologias, estudiosArticulos, conceptos, preguntasEstudio, objetivos, documentosPdf, bitacora }
 }
 
 type Registro = { id: string; modificada: string }
@@ -306,6 +315,7 @@ export async function planificar(copia: Awaited<ReturnType<typeof leerCopia>>) {
     patologias: comparar(hoy.patologias, copia.patologias),
     objetivos: comparar(hoy.objetivos, copia.objetivos ?? []),
     documentosPdf: comparar(hoy.documentosPdf.map(({contenido,...x})=>x), (copia.documentosPdf ?? []).map(({contenido,...x})=>x)),
+    bitacora: comparar(hoy.bitacora, copia.bitacora ?? []),
   }
 }
 
@@ -321,7 +331,7 @@ function archivar(
 }
 
 type ResultadoRestauracion = {
-  objetivosNuevos: number; objetivosEnConflicto: number; documentosPdfNuevos: number; documentosPdfEnConflicto: number;
+  objetivosNuevos: number; objetivosEnConflicto: number; documentosPdfNuevos: number; documentosPdfEnConflicto: number; bitacoraNuevas: number; bitacoraEnConflicto: number;
   fichasNuevas: number; fichasEnConflicto: number; articulosNuevos: number;
   articulosEnConflicto: number; versionesGuardadas: number; afirmacionesNuevas: number;
   casosNuevos: number; casosEnConflicto: number; preguntasNuevas: number; preguntasEnConflicto: number;
@@ -340,7 +350,7 @@ function serializarEstable(valor: unknown): string {
 
 export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, foto: string): Promise<ResultadoRestauracion> {
   const resultado = await db.transaction(
-    'rw', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf],
+    'rw', [db.fichas, db.articulos, db.papelera, db.afirmaciones, db.casos, db.preguntas, db.patologias, db.sistemasPatologias, db.estudiosArticulos, db.conceptos, db.preguntasEstudio, db.objetivos, db.documentosPdf, db.bitacora],
     async () => {
       const estadoActual = await actual()
       let estadoEsperado: Record<string, unknown>
@@ -351,7 +361,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
         casos: estadoEsperado.casos ?? [],
         preguntas: estadoEsperado.preguntas ?? [],
         patologias: estadoEsperado.patologias ?? [], sistemasPatologias: estadoEsperado.sistemasPatologias ?? [],
-        estudiosArticulos: estadoEsperado.estudiosArticulos ?? [], conceptos: estadoEsperado.conceptos ?? [], preguntasEstudio: estadoEsperado.preguntasEstudio ?? [], objetivos: estadoEsperado.objetivos ?? [], documentosPdf: estadoEsperado.documentosPdf ?? [],
+        estudiosArticulos: estadoEsperado.estudiosArticulos ?? [], conceptos: estadoEsperado.conceptos ?? [], preguntasEstudio: estadoEsperado.preguntasEstudio ?? [], objetivos: estadoEsperado.objetivos ?? [], documentosPdf: estadoEsperado.documentosPdf ?? [], bitacora: estadoEsperado.bitacora ?? [],
       }
       if (serializarEstable(esperado) !== serializarEstable(estadoActual)) {
         throw new ErrorCopia('Los datos cambiaron. Guarda la copia actual y vuelve a elegir el archivo.')
@@ -369,6 +379,7 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
 
       let articulosNuevos = 0
       let articulosEnConflicto = 0
+      const mapaArticulos = new Map<string, string>()
       if (copia.articulos) {
         const articulosActuales = await db.articulos.toArray()
         const ids = new Set(articulosActuales.map((a) => a.id))
@@ -382,7 +393,14 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
           if (ids.has(a.id)) motivo = 'conflicto-id'
           else if (doi && dois.has(doi)) motivo = 'conflicto-doi'
           else if (pmid && pmids.has(pmid)) motivo = 'conflicto-pmid'
-          if (motivo) { archivosNuevos.push(archivar('articulo', a, motivo)); articulosEnConflicto++; continue }
+          if (motivo) {
+            const relacionado = motivo === 'conflicto-doi' && doi ? articulosActuales.find(x=>normalizarDoi(x.doi)===doi)
+              : motivo === 'conflicto-pmid' && pmid ? articulosActuales.find(x=>x.pmid.trim()===pmid)
+              : articulosActuales.find(x=>x.id===a.id)
+            mapaArticulos.set(a.id, relacionado?.id ?? a.id)
+            archivosNuevos.push(archivar('articulo', a, motivo)); articulosEnConflicto++; continue
+          }
+          mapaArticulos.set(a.id, a.id)
           aceptados.push(a); ids.add(a.id)
           if (doi) dois.add(doi)
           if (pmid) pmids.add(pmid)
@@ -506,7 +524,23 @@ export async function restaurar(copia: Awaited<ReturnType<typeof leerCopia>>, fo
       }
       if (documentosPdfNuevos.length) await db.documentosPdf.bulkAdd(documentosPdfNuevos)
 
+      const bitacoraActual = new Map((await db.bitacora.toArray()).map(x => [x.id, x]))
+      const bitacoraNuevas: EntradaBitacora[] = []
+      let bitacoraEnConflicto = 0
+      for (const entrada of copia.bitacora ?? []) {
+        const candidata = { ...entrada, articuloId: entrada.articuloId ? (mapaArticulos.get(entrada.articuloId) ?? entrada.articuloId) : undefined, casoId: entrada.casoId ? (mapaCasos.get(entrada.casoId) ?? entrada.casoId) : undefined }
+        const existente = bitacoraActual.get(candidata.id)
+        if (!existente) bitacoraNuevas.push(candidata)
+        else if (JSON.stringify(existente) !== JSON.stringify(candidata)) {
+          bitacoraNuevas.push({ ...candidata, id: crypto.randomUUID(), versionRestaurada: true })
+          bitacoraEnConflicto++
+        }
+      }
+      if (bitacoraNuevas.length) await db.bitacora.bulkAdd(bitacoraNuevas)
+
       return {
+        bitacoraNuevas: bitacoraNuevas.length,
+        bitacoraEnConflicto,
         objetivosNuevos: objetivosNuevos.length,
         documentosPdfNuevos: documentosPdfNuevos.length,
         documentosPdfEnConflicto,

@@ -3,7 +3,7 @@ import { db } from './db'
 import { calcularResumen } from './progreso'
 import Objetivos from './Objetivos'
 
-const inicial = calcularResumen({ patologias: [], casos: [], articulos: [], estudios: [], conceptos: [], preguntas: [] })
+const inicial = calcularResumen({ patologias: [], casos: [], articulos: [], estudios: [], conceptos: [], preguntas: [], bitacora: [] })
 type Resumen = ReturnType<typeof calcularResumen>
 
 export default function MiProgreso() {
@@ -11,11 +11,11 @@ export default function MiProgreso() {
   const [cargando, setCargando] = useState(true)
 
   async function cargar() {
-    const [patologias, casos, articulos, estudios, conceptos, preguntas] = await Promise.all([
+    const [patologias, casos, articulos, estudios, conceptos, preguntas, bitacora] = await Promise.all([
       db.patologias.toArray(), db.casos.toArray(), db.articulos.toArray(),
-      db.estudiosArticulos.toArray(), db.conceptos.toArray(), db.preguntasEstudio.toArray(),
+      db.estudiosArticulos.toArray(), db.conceptos.toArray(), db.preguntasEstudio.toArray(), db.bitacora.toArray(),
     ])
-    setResumen(calcularResumen({ patologias, casos, articulos, estudios, conceptos, preguntas }))
+    setResumen(calcularResumen({ patologias, casos, articulos, estudios, conceptos, preguntas, bitacora }))
     setCargando(false)
   }
 
@@ -31,7 +31,7 @@ export default function MiProgreso() {
     <div className="page-intro">
       <p className="eyebrow">TU RECORRIDO DE APRENDIZAJE</p>
       <h2>Mi progreso</h2>
-      <p>Un resumen de lo que has explorado y guardado. Es informativo: no hay notas, rachas ni metas obligatorias.</p>
+      <p>Un resumen de lo que has explorado y guardado. Es informativo: el registro de sesiones es voluntario; no hay calificaciones, rachas ni metas obligatorias.</p>
     </div>
     <Objetivos />
     {cargando ? <p className="muted">Cargando tu actividad…</p> : <>
@@ -40,6 +40,8 @@ export default function MiProgreso() {
         <article><span>Artículos guardados</span><strong>{resumen.articulos}</strong><small>Biblioteca científica</small></article>
         <article><span>Estudios iniciados</span><strong>{resumen.estudios.total}</strong><small>{resumen.estudios.completos} con lectura al 100%</small></article>
         <article><span>Conceptos personales</span><strong>{resumen.conceptos}</strong><small>Glosario y conceptos vinculados</small></article>
+        <article><span>Sesiones registradas</span><strong>{resumen.bitacora.sesiones}</strong><small>Bitácora voluntaria</small></article>
+        <article><span>Tiempo registrado</span><strong>{Math.floor(resumen.bitacora.minutos/60)} h {resumen.bitacora.minutos%60} min</strong><small>Duración anotada</small></article>
       </div>
       <section className="progress-card">
         <h3>Patologías</h3>
@@ -52,6 +54,11 @@ export default function MiProgreso() {
         {resumen.patologiasRecientes.length > 0 && <div className="progress-recent"><h4>Patologías modificadas recientemente</h4>
           {resumen.patologiasRecientes.map(p => <div key={p.id}><span>{p.nombre}</span><small>{p.nivelDesarrollo.replace('-', ' ')}</small></div>)}
         </div>}
+      </section>
+      <section className="progress-card">
+        <h3>Bitácora de estudio</h3>
+        <div className="progress-metric"><span>Última sesión registrada</span><strong>{resumen.bitacora.ultima?new Date(resumen.bitacora.ultima).toLocaleDateString('es-CL'):'—'}</strong></div>
+        <p className="muted">Las sesiones solo cuentan cuando decides anotarlas.</p>
       </section>
       <section className="progress-card">
         <h3>Casos de estudio</h3>
