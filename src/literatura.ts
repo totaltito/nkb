@@ -65,7 +65,7 @@ export function generarEstrategiaBusqueda(pregunta: string, categoria = 'general
       { fuente: 'Europe PMC', consulta: epGrupos + epFoco + excluirEpmc, descripcion: foco.descripcion + (excluirEpmc ? ' Excluye reportes y series de casos por defecto.' : ' Incluye reportes/series porque se solicitaron.') },
       { fuente: 'OpenAlex', consulta: [...nucleo.flatMap(g => g.terminos), ...foco.terminos].slice(0, 8).join(' '), descripcion: 'Búsqueda por relevancia temática. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
       { fuente: 'Crossref', consulta: (p + ' ' + foco.terminos.slice(0, 2).join(' ')).trim(), descripcion: 'Consulta bibliográfica complementaria. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
-      { fuente: 'SciELO', consulta: [...nucleo.flatMap(g => g.terminos), ...foco.terminos].slice(0, 8).join(' '), descripcion: 'Busca literatura de revistas de la Red SciELO, con especial valor para investigación latinoamericana y publicaciones en español y portugués.' },
+      { fuente: 'SciELO', consulta: p, descripcion: 'Busca literatura de revistas de la Red SciELO, con especial valor para investigación latinoamericana y publicaciones en español y portugués.' },
     ],
     fecha: new Date().toISOString(),
     advertencias: ['La categoría orienta la búsqueda, pero no sustituye la lectura del título, resumen y texto completo.', 'Los reportes y series de casos se excluyen por defecto cuando el tipo está identificado; registros sin tipo identificable pueden requerir revisión.', 'No se aplican exclusiones NOT sobre otros diseños para evitar perder estudios pertinentes.', 'La calidad metodológica no puede determinarse de forma fiable solo por metadatos; requiere evaluación humana.'],
