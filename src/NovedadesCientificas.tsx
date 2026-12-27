@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { db, type Articulo, type Patologia } from './db'
+import { db, type Articulo, type CambioCientificoArticulo, type CampoCambioCientifico, type Patologia } from './db'
+import { cambiarEstadoCambioArticulo, detectarCambiosArticulo, etiquetasCamposCambio } from './actualizacionCientifica'
 import { buscarLiteraturaMultifuente, type ResultadoLiteratura } from './literatura'
 
 type Novedad = ResultadoLiteratura & { patologiaId:string; patologiaNombre:string }
 type CacheNovedades = { fecha:number; resultados:Novedad[]; fuentes:{nombre:string;estado:string;detalle:string}[] }
+type CambioVisible = CambioCientificoArticulo & { articuloId:string; tituloArticulo:string }
 const claveCache='nkb-novedades-cientificas-v1'
 const intervalo=24*60*60*1000
 
@@ -14,6 +16,46 @@ export default function NovedadesCientificas() {
   const [cargando,setCargando]=useState(false)
   const [aviso,setAviso]=useState('')
   const [guardados,setGuardados]=useState<string[]>([])
+  const [cambios,setCambios]=useState<CambioVisible[]>([])
+
+  async function cargarCambios() {
+    const articulos=await db.articulos.toArray()
+    setCambios(articulos.flatMap(a=>(a.historialCientifico??[]).map(c=>({...c,articuloId:a.id,tituloArticulo:a.titulo}))).sort((a,b)=>b.fecha.localeCompare(a.fecha)))
+  }
+
+  async function registrarCambios(lista:Novedad[]) {
+    const articulos=await db.articulos.toArray()
+    const normalizarDoi=(valor:string)=>valor.trim().toLowerCase().replace(/^https?:\\/\\/(dx\\.)?doi\\.org\\//,'')
+    const normalizarTitulo=(valor:string)=>valor.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')
+    const ahora=new Date().toISOString()
+    for(const novedad of lista){
+      const doi=normalizarDoi(novedad.doi)
+      const pmid=novedad.pmid.trim()
+      const titulo=normalizarTitulo(novedad.titulo)
+      const articulo=articulos.find(a=>(doi&&normalizarDoi(a.doi)===doi)||(pmid&&a.pmid.trim()===pmid)||normalizarTitulo(a.titulo)===titulo)
+      if(!articulo)continue
+      const nuevos:Partial<Record<CampoCambioCientifico,string>>={
+        titulo:novedad.titulo,autores:novedad.autores,anio:novedad.anio,revista:novedad.revista,
+        doi:novedad.doi,pmid:novedad.pmid,url:novedad.url,resumen:novedad.resumen,
+      }
+      const detectados=detectarCambiosArticulo(articulo,nuevos,novedad.fuente,ahora)
+      if(!detectados.length)continue
+      const actualizado:Articulo={...articulo,historialCientifico:[...(articulo.historialCientifico??[]),...detectados],modificada:ahora}
+      await db.articulos.put(actualizado)
+      const indice=articulos.findIndex(a=>a.id===articulo.id)
+      if(indice>=0)articulos[indice]=actualizado
+    }
+  }
+
+  async function resolverCambio(cambio:CambioVisible,estado:'aplicado'|'descartado') {
+    const articulo=await db.articulos.get(cambio.articuloId)
+    if(!articulo)return
+    const actualizado=cambiarEstadoCambioArticulo(articulo,cambio.id,estado)
+    if(actualizado===articulo)return
+    await db.articulos.put({...actualizado,modificada:new Date().toISOString()})
+    await cargarCambios()
+    setAviso(estado==='aplicado'?'Cambio aplicado al dato bibliográfico. Las síntesis y los apuntes no se modificaron.':'Cambio descartado; se conserva en el historial.')
+  }
 
   async function actualizar() {
     if(!navigator.onLine){setAviso('Sin conexión. Se muestran las últimas novedades guardadas en caché.');return}
@@ -38,6 +80,8 @@ export default function NovedadesCientificas() {
         }
       }
       const lista=[...unicos.values()].sort((a,b)=>Number(b.anio)-Number(a.anio)).slice(0,15)
+      await registrarCambios(lista)
+      await cargarCambios()
       const estados= respuestas.flatMap(x=>x.resultado.fuentes)
       const nuevoCache:CacheNovedades={fecha:Date.now(),resultados:lista,fuentes:estados}
       localStorage.setItem(claveCache,JSON.stringify(nuevoCache))
@@ -49,6 +93,7 @@ export default function NovedadesCientificas() {
   }
 
   useEffect(()=>{
+    void cargarCambios()
     try{
       const cache=localStorage.getItem(claveCache)
       if(cache){
@@ -92,6 +137,25 @@ export default function NovedadesCientificas() {
     <div className="hub-section-heading"><div><p className="eyebrow">ACTUALIZACIÓN CIENTÍFICA</p><h2>Novedades de tus patologías</h2></div><button className="progress-shortcut" disabled={cargando||!navigator.onLine} onClick={()=>void actualizar()}>{cargando?'Buscando…':'Actualizar'}</button></div>
     <p className="updates-caption">Al abrir NKB con conexión se revisan novedades como máximo una vez al día. No se modifican tus síntesis ni apuntes.</p>
     {aviso&&<p className="updates-status" role="status">{aviso}</p>}
+    {cambios.some(c=>c.estado==='pendiente')&&<section className="updates-history">
+      <div className="hub-section-heading"><div><p className="eyebrow">COMPARACIÓN DE EVIDENCIA</p><h3>Cambios en artículos guardados</h3></div><strong>{cambios.filter(c=>c.estado==='pendiente').length} pendientes</strong></div>
+      <p className="updates-caption">NKB detectó diferencias entre los metadatos guardados y los recuperados de las fuentes. No se aplican automáticamente.</p>
+      {cambios.filter(c=>c.estado==='pendiente').map(c=><article className="update-entry" key={c.articuloId+'-'+c.id}>
+        <small>{c.fecha.slice(0,10)} · {c.fuente} · {etiquetasCamposCambio[c.campo]}</small>
+        <strong>{c.tituloArticulo}</strong>
+        <details><summary>Comparar dato anterior y nuevo</summary>
+          <div className="change-comparison"><small>Guardado en NKB</small><p>{c.anterior||'Sin dato'}</p><small>Encontrado en la fuente</small><p>{c.nuevo}</p></div>
+        </details>
+        <div className="update-actions"><button className="button button-primary" onClick={()=>void resolverCambio(c,'aplicado')}>Aplicar este dato</button><button className="button button-secondary" onClick={()=>void resolverCambio(c,'descartado')}>Descartar cambio</button></div>
+      </article>)}
+    </section>}
+    {cambios.some(c=>c.estado!=='pendiente')&&<details className="updates-history-archive">
+      <summary>Historial de cambios revisados ({cambios.filter(c=>c.estado!=='pendiente').length})</summary>
+      {cambios.filter(c=>c.estado!=='pendiente').map(c=><article className="update-entry" key={c.articuloId+'-'+c.id}>
+        <small>{c.fecha.slice(0,10)} · {c.fuente} · {etiquetasCamposCambio[c.campo]} · {c.estado==='aplicado'?'Aplicado':'Descartado'}</small>
+        <strong>{c.tituloArticulo}</strong><p>{c.anterior||'Sin dato'} → {c.nuevo}</p>
+      </article>)}
+    </details>}
     {resultados.length>0&&<div className="updates-results">
       {resultados.map(n=><article className="update-entry" key={n.id+'-'+n.patologiaId}>
         <small>{n.anio} · {n.fuente} · Para: {n.patologiaNombre}</small>
