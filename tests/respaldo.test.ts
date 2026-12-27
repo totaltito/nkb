@@ -99,7 +99,7 @@ describe('leer copia de seguridad', () => {
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
   })
 
-  it('exporta el esquema 12 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
+  it('exporta el esquema 16 incluyendo entorno de estudio y clasificación científica y patologías, casos, preguntas, afirmaciones y elementos anteriores', async () => {
     const archivada: RegistroPapelera = {
       id: 'papelera-exportada',
       tipo: 'ficha',
@@ -143,7 +143,7 @@ describe('leer copia de seguridad', () => {
       id:'pdf-1', titulo:'Artículo guardado', nombreArchivo:'articulo.pdf', mime:'application/pdf' as const,
       tamano:bytes.size, contenido:new Uint8Array(await bytes.arrayBuffer()), articuloId:'articulo-1',
       marcadores:[{id:'m1',pagina:2,etiqueta:'Métodos',creada:'2026-12-27T10:00:00.000Z'}],
-      anotaciones:[{id:'n1',pagina:3,texto:'Revisar este resultado',creada:'2026-12-27T10:00:00.000Z',modificada:'2026-12-27T10:00:00.000Z'}],
+      anotaciones:[{id:'n1',pagina:3,texto:'Revisar este resultado',fragmento:'El gradiente medio disminuyó.',creada:'2026-12-27T10:00:00.000Z',modificada:'2026-12-27T10:00:00.000Z'}],
       creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
     }
     const {zip,manifiesto}=await crearPaqueteRespaldo({
