@@ -141,7 +141,7 @@ describe('leer copia de seguridad', () => {
     const bytes = new Blob(['%PDF-1.4\\nDocumento de prueba'], { type:'application/pdf' })
     const documento = {
       id:'pdf-1', titulo:'Artículo guardado', nombreArchivo:'articulo.pdf', mime:'application/pdf' as const,
-      tamano:bytes.size, contenido:bytes, articuloId:'articulo-1',
+      tamano:bytes.size, contenido:new Uint8Array(await bytes.arrayBuffer()), articuloId:'articulo-1',
       marcadores:[{id:'m1',pagina:2,etiqueta:'Métodos',creada:'2026-12-27T10:00:00.000Z'}],
       anotaciones:[{id:'n1',pagina:3,texto:'Revisar este resultado',creada:'2026-12-27T10:00:00.000Z',modificada:'2026-12-27T10:00:00.000Z'}],
       creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
@@ -153,7 +153,7 @@ describe('leer copia de seguridad', () => {
     expect(manifiesto.conteos.documentosPdf).toBe(1)
     const copia=await leerCopia(new File([zip],'pdfs.zip'))
     expect(copia.documentosPdf).toHaveLength(1)
-    expect(await copia.documentosPdf[0].contenido.text()).toContain('%PDF-1.4')
+    expect(await new Blob([copia.documentosPdf[0].contenido]).text()).toContain('%PDF-1.4')
     expect(copia.documentosPdf[0].marcadores).toEqual(documento.marcadores)
     expect(copia.documentosPdf[0].anotaciones).toEqual(documento.anotaciones)
 
@@ -231,7 +231,7 @@ describe('leer copia de seguridad', () => {
     const bytes = new Blob(['%PDF-1.4\\nOriginal'], { type:'application/pdf' })
     const documento = {
       id:'pdf-hash', titulo:'PDF', nombreArchivo:'hash.pdf', mime:'application/pdf' as const,
-      tamano:bytes.size, contenido:bytes, marcadores:[], anotaciones:[],
+      tamano:bytes.size, contenido:new Uint8Array(await bytes.arrayBuffer()), marcadores:[], anotaciones:[],
       creada:'2026-12-27T09:00:00.000Z', modificada:'2026-12-27T10:00:00.000Z',
     }
     const {zip}=await crearPaqueteRespaldo({fichas:[],articulos:[articulo()],papelera:[],afirmaciones:[],documentosPdf:[documento]})
