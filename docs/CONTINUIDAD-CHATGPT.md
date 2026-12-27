@@ -317,3 +317,31 @@ El conjunto de demostración de PR #62 ahora incorpora una revisión real de acc
 - GitHub Actions push #52122439697 y pull_request #52122445031 terminaron correctamente: `npm ci`, `npm test` (106 pruebas) y `npm run build`.
 - PR #62 permanece abierto, en borrador, sin fusionar ni desplegar.
 - Sigue pendiente la prueba manual real de la interfaz: importar y retirar el paquete de demostración, revisar vínculos entre registros, navegar a módulos, retomar etapa y comprobar diseño móvil.
+
+## 16. Continuidad — visibilidad de contraseñas y estado de validación (27-12-2026)
+
+### PR #63 — mostrar u ocultar contraseñas
+- URL: https://github.com/totaltito/nkb/pull/63
+- Rama: `feat/mostrar-contrasenas-ojo`.
+- HEAD: `9cf6af9a0e14ea9842131256d83db55f40567d54`.
+- Estado verificado: abierto, en borrador, mergeable=true, merged=false.
+- Añade el componente reutilizable `src/CampoConVisibilidad.tsx`, con botón accesible para alternar entre campo oculto y texto visible.
+- Aplicado a PIN nuevo, confirmación de PIN, PIN actual, pantalla de desbloqueo, contraseña maestra y confirmación, contraseña de exportación y contraseña de importación de respaldo.
+- La visibilidad es temporal y no cambia el cifrado, la derivación de claves ni el almacenamiento.
+- GitHub Actions push #52123145753 (run #701) terminó correctamente: `npm ci`, `npm test` y `npm run build`.
+- Pendiente prueba manual en móvil/escritorio, teclado y lector de pantalla. No fusionar ni desplegar sin autorización expresa.
+
+### Estado actualizado de PR anteriores
+- PR #59 documentación: HEAD `7174af1b40e9b69a898480f33eb1afab77485e16`; push #52122518341 (run #696) terminó correctamente. La actualización de este checkpoint generará una nueva ejecución.
+- PR #60 cardiovascular: HEAD `7ad84fd3271ae22259f05ddd047140fc779f40cf`; push #623 y pull_request #624 terminaron correctamente. Pruebas manuales Android, teclado y lector de pantalla pendientes.
+- PR #61 búsqueda y retomar estudio: HEAD `49929f975d5573dca5ab3b6e464f8a379e944acb`; push #52119656519 (run #656) terminó correctamente. La validación manual de navegación y recuperación de posición sigue pendiente.
+- PR #62 tutorial de estudio: HEAD `3c959b0a62268a63b909ce65f23c0a4fd6b4a389`; push #52122439697 y pull_request #52122445031 terminaron correctamente (106 pruebas y compilación). Prueba manual de datos demo, relaciones, navegación y móvil pendiente.
+- Los PR #59–#63 siguen abiertos en borrador y no fusionados. No se ha desplegado ninguno de estos cambios; `main` no se ha modificado.
+
+### Próxima prioridad
+1. Mantener la mejora de contraseñas lista para prueba manual; no añadir más complejidad de seguridad que no aporte al uso.
+2. Cuando el usuario pueda probar una vista local, comprobar el ojo en todos los campos, especialmente en móvil y al usar teclado/lector de pantalla.
+3. Priorizar validación funcional del buscador y del tutorial para asegurar que los flujos de estudio conectan realmente los módulos existentes.
+4. No fusionar ni desplegar ningún PR sin autorización expresa.
+
+**Regla de producto:** cada avance debe ayudar a encontrar, comprender, relacionar, aprender o retomar el estudio de enfermería. Preferir mejoras pequeñas, verificables y coherentes.
