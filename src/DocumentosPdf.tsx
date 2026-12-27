@@ -19,6 +19,9 @@ export default function DocumentosPdf() {
   const [zoom, setZoom] = useState(1)
   const [anchoDisponible, setAnchoDisponible] = useState(600)
   const [fragmentoSeleccionado, setFragmentoSeleccionado] = useState('')
+  const [consultaPdf, setConsultaPdf] = useState('')
+  const [coincidenciasPdf, setCoincidenciasPdf] = useState<{pagina:number;fragmento:string}[]>([])
+  const [buscandoPdf, setBuscandoPdf] = useState(false)
   const [etiqueta, setEtiqueta] = useState('')
   const [textoAnotacion, setTextoAnotacion] = useState('')
   const [aviso, setAviso] = useState('')
@@ -63,6 +66,8 @@ export default function DocumentosPdf() {
     let activo = true
     setPdfDoc(null)
     setNumPaginas(0)
+    setConsultaPdf('')
+    setCoincidenciasPdf([])
     setAviso('Abriendo documento…')
     const tarea = getDocument({ data: actual.contenido.slice() })
     tarea.promise.then(documento => {
@@ -222,6 +227,42 @@ export default function DocumentosPdf() {
     setAviso('Anotación y fragmento guardados.')
   }
 
+
+  async function buscarEnPdf() {
+    if (!pdfDoc || !consultaPdf.trim()) {
+      setAviso('Escribe una palabra o frase para buscar en el PDF.')
+      return
+    }
+    setBuscandoPdf(true)
+    setCoincidenciasPdf([])
+    setAviso('Buscando texto en el documento…')
+    const consulta = consultaPdf.trim().toLocaleLowerCase('es')
+    const encontradas: {pagina:number;fragmento:string}[] = []
+    try {
+      for (let numero = 1; numero <= numPaginas; numero++) {
+        const paginaPdf = await pdfDoc.getPage(numero)
+        const contenido = await paginaPdf.getTextContent()
+        const texto = contenido.items.map(item => 'str' in item ? item.str : '').join(' ')
+        const indice = texto.toLocaleLowerCase('es').indexOf(consulta)
+        if (indice >= 0) {
+          encontradas.push({
+            pagina: numero,
+            fragmento: texto.slice(Math.max(0, indice - 90), Math.min(texto.length, indice + consulta.length + 140)).trim(),
+          })
+        }
+        if (numero % 20 === 0) setAviso(`Revisando página ${numero} de ${numPaginas}…`)
+      }
+      setCoincidenciasPdf(encontradas)
+      setAviso(encontradas.length
+        ? `Se encontraron coincidencias en ${encontradas.length} páginas.`
+        : 'No se encontró esa frase en el texto extraíble. Si es un PDF escaneado, necesitará OCR.')
+    } catch {
+      setAviso('No se pudo buscar en este documento.')
+    } finally {
+      setBuscandoPdf(false)
+    }
+  }
+
   function capturarSeleccion() {
     const seleccion = window.getSelection()?.toString().trim() ?? ''
     if (seleccion) setFragmentoSeleccionado(seleccion)
@@ -269,6 +310,16 @@ export default function DocumentosPdf() {
     {actual && <section className="pdf-reader">
       <div className="detail-head"><div><p className="eyebrow">LECTOR PDF LOCAL</p><h3>{actual.titulo}</h3><small>{actual.nombreArchivo}</small></div><button className="button button-secondary" onClick={()=>setActual(null)}>Cerrar</button></div>
       <div className="pdf-reader-actions"><a href={url} download={actual.nombreArchivo}>Guardar una copia</a><span>Lectura sin conexión · selección de texto</span></div>
+      {pdfDoc && <div className="pdf-search-panel">
+        <label>Buscar en el texto del PDF
+          <input value={consultaPdf} onChange={e=>setConsultaPdf(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void buscarEnPdf()}} placeholder="Palabra o frase exacta" />
+        </label>
+        <button className="button button-secondary" disabled={buscandoPdf||!consultaPdf.trim()} onClick={()=>void buscarEnPdf()}>{buscandoPdf?'Buscando…':'Buscar en el documento'}</button>
+        {coincidenciasPdf.length>0&&<div className="pdf-search-results">
+          <strong>{coincidenciasPdf.length} páginas con coincidencias</strong>
+          {coincidenciasPdf.map(c=><button key={c.pagina} className="pdf-navigation-link" onClick={()=>setPagina(String(c.pagina))}>Pág. {c.pagina} · {c.fragmento}</button>)}
+        </div>}
+      </div>}
       {pdfDoc && <div className="pdf-page-toolbar">
         <button className="button button-secondary" disabled={paginaActual<=1} onClick={()=>setPagina(String(paginaActual-1))}>Anterior</button>
         <label>Página <input type="number" min="1" max={numPaginas} value={pagina} onChange={e=>setPagina(e.target.value)} onBlur={()=>setPagina(String(paginaActual))} /></label>
