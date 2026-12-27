@@ -10,7 +10,7 @@ function desdeHexadecimal(valor: string) {
 }
 async function derivar(pin: string, sal: Uint8Array) {
   const material=await crypto.subtle.importKey('raw',codificador.encode(pin),'PBKDF2',false,['deriveBits'])
-  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:sal,iterations,hash:'SHA-256'},material,256))
+  return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:sal,iterations:iteraciones,hash:'SHA-256'},material,256))
 }
 
 export async function crearVerificadorPin(pin: string) {

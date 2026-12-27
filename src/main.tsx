@@ -9,6 +9,7 @@ import Papelera from './Papelera'
 import Patologias from './Patologias'
 import MiProgreso from './MiProgreso'
 import BuscadorGlobal from './BuscadorGlobal'
+import { crearVerificadorPin, verificarPin } from './bloqueo'
 import './app.css'
 
 type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
@@ -50,12 +51,23 @@ function leerPreferencia<T extends string>(clave: string, valores: T[], defecto:
   }
 }
 
-function Configuracion({ tema, modo, cambiarTema, cambiarModo }: {
+function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guardarPin, quitarPin }: {
   tema: Tema
   modo: Modo
   cambiarTema: (v: Tema) => void
   cambiarModo: (v: Modo) => void
+  pinActivo: boolean
+  guardarPin: (pin: string, confirmar: string) => Promise<boolean>
+  quitarPin: (pin: string) => Promise<boolean>
 }) {
+  const [nuevoPin,setNuevoPin]=useState('')
+  const [confirmacionPin,setConfirmacionPin]=useState('')
+  const [pinActual,setPinActual]=useState('')
+  const [mensajePin,setMensajePin]=useState('')
+  async function guardarNuevoPin(){const ok=await guardarPin(nuevoPin,confirmacionPin);setMensajePin(ok?'PIN guardado. Se solicitará al abrir NKB.':'No se pudo guardar: usa seis dígitos y confirma que coincidan.');if(ok){setNuevoPin('');setConfirmacionPin('')}}
+  async function desactivarPin(){const ok=await quitarPin(pinActual);setMensajePin(ok?'Bloqueo por PIN desactivado.':'PIN incorrecto.');if(ok)setPinActual('')}
+
+
   return (
     <section className="settings-page">
       <div className="page-intro">
@@ -83,6 +95,16 @@ function Configuracion({ tema, modo, cambiarTema, cambiarModo }: {
           <button className={modo === 'claro' ? 'mode-choice selected' : 'mode-choice'} onClick={() => cambiarModo('claro')} aria-pressed={modo === 'claro'}>☀ Claro</button>
           <button className={modo === 'oscuro' ? 'mode-choice selected' : 'mode-choice'} onClick={() => cambiarModo('oscuro')} aria-pressed={modo === 'oscuro'}>☾ Oscuro</button>
         </div>
+      </div>
+      <div className="settings-card">
+        <h3>Bloqueo de acceso por PIN</h3>
+        <p>Opcional. El PIN bloquea la interfaz al abrir NKB y puedes bloquearla manualmente desde la cabecera.</p>
+        <p className="muted">Este bloqueo no cifra la base de datos local. Mantén también activo el bloqueo de pantalla del teléfono. Si olvidas el PIN no hay recuperación automática: conserva una copia de seguridad. El acceso biométrico no está disponible en esta versión web.</p>
+        <label>Nuevo PIN de 6 dígitos<input type="password" inputMode="numeric" maxLength={6} value={nuevoPin} onChange={e=>setNuevoPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6 dígitos" /></label>
+        <label>Confirmar PIN<input type="password" inputMode="numeric" maxLength={6} value={confirmacionPin} onChange={e=>setConfirmacionPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Repite el PIN" /></label>
+        <button className="button button-primary" onClick={()=>void guardarNuevoPin()}>{pinActivo?'Cambiar PIN':'Activar PIN'}</button>
+        {pinActivo && <><label>PIN actual para desactivar<input type="password" inputMode="numeric" maxLength={6} value={pinActual} onChange={e=>setPinActual(e.target.value.replace(/\D/g,'').slice(0,6))} /></label><button className="button button-secondary" onClick={()=>void desactivarPin()}>Desactivar PIN</button></>}
+        <p role="status">{mensajePin}</p>
       </div>
       <div className="settings-card">
         <h3>Acerca de NKB</h3>
@@ -118,6 +140,10 @@ function App() {
   const [restauraciones, setRestauraciones] = useState(0)
   const [tema, setTema] = useState<Tema>(() => leerPreferencia<Tema>('nkb-tema', ['cientifico', 'elegante'], 'cientifico'))
   const [modo, setModo] = useState<Modo>(() => leerPreferencia<Modo>('nkb-modo', ['claro', 'oscuro'], 'claro'))
+  const [pinGuardado,setPinGuardado]=useState(()=>{try{return localStorage.getItem('nkb-pin-verificador')??''}catch{return ''}})
+  const [bloqueado,setBloqueado]=useState(()=>{try{return Boolean(localStorage.getItem('nkb-pin-verificador'))}catch{return false}})
+  const [pinIngresado,setPinIngresado]=useState('')
+  const [errorBloqueo,setErrorBloqueo]=useState('')
 
   useEffect(() => {
     const cambiar = () => setSeccion(leer())
@@ -137,8 +163,22 @@ function App() {
     }
   }, [tema, modo])
 
+  async function guardarPin(pin:string,confirmar:string){
+    if(!/^\d{6}$/.test(pin)||pin!==confirmar)return false
+    try{const verificador=await crearVerificadorPin(pin);localStorage.setItem('nkb-pin-verificador',verificador);setPinGuardado(verificador);setBloqueado(false);return true}catch{return false}
+  }
+  async function quitarPin(pin:string){
+    if(!pinGuardado||!(await verificarPin(pin,pinGuardado)))return false
+    try{localStorage.removeItem('nkb-pin-verificador');setPinGuardado('');setBloqueado(false);return true}catch{return false}
+  }
+  async function desbloquear(){
+    if(await verificarPin(pinIngresado,pinGuardado)){setBloqueado(false);setPinIngresado('');setErrorBloqueo('')}
+    else setErrorBloqueo('PIN incorrecto. Inténtalo de nuevo.')
+  }
   const cambiarTema = (valor: Tema) => setTema(valor)
   const cambiarModo = (valor: Modo) => setModo(valor)
+  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>Bloqueo visual de la interfaz; no cifra los datos almacenados en el teléfono. Si olvidaste el PIN, usa el bloqueo del dispositivo y tus copias de seguridad para proteger tus datos.</small></section></main>
+
 
   return (
     <main className="app-shell">
@@ -147,7 +187,7 @@ function App() {
           <span className="brand-mark">N</span>
           <span><strong>NKB</strong><small>Nursing Knowledge Base</small></span>
         </a>
-        <div className="header-actions"><BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
+        <div className="header-actions">{pinGuardado && <button className="lock-button" onClick={()=>{setBloqueado(true);setPinIngresado('')}} aria-label="Bloquear NKB" title="Bloquear NKB">⌑</button>}<BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
       </header>
 
       <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
@@ -160,7 +200,7 @@ function App() {
       {seccion === 'progreso' && <MiProgreso />}
       {seccion === 'papelera' && <Papelera visible />}
       {seccion === 'respaldo' && <Respaldo alRestaurar={() => setRestauraciones((n) => n + 1)} />}
-      {seccion === 'configuracion' && <Configuracion tema={tema} modo={modo} cambiarTema={cambiarTema} cambiarModo={cambiarModo} />}
+      {seccion === 'configuracion' && <Configuracion tema={tema} modo={modo} cambiarTema={cambiarTema} cambiarModo={cambiarModo} pinActivo={Boolean(pinGuardado)} guardarPin={guardarPin} quitarPin={quitarPin} />}
 
       <footer className="app-footer">
         <span>Desarrollada por Raúl Hernández EU</span>
