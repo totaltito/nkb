@@ -439,3 +439,30 @@ Se compararon los archivos modificados de los PR #59–#64 para anticipar la int
 Las modificaciones revisadas de `src/main.tsx` incorporan funcionalidades distintas (navegación/retomar, tutorial y visibilidad de contraseñas). Las de `src/Inicio.tsx` y `src/app.css` también parecen estar en zonas funcionales distintas. Aun así, la integración conjunta debe validarse con una compilación y pruebas después de combinar los cambios; el CI verde de cada PR aislado no demuestra la compatibilidad del conjunto.
 
 No se modificaron ramas funcionales ni se fusionó ningún PR. Mantener como requisito previo al cierre una comprobación de integración que incluya los seis cambios, sin desplegar ni alterar `main` antes de la autorización del usuario.
+
+
+## 22. Verificación adicional de flujos y CI (27-12-2026)
+
+### CI por HEAD de los seis PR
+Se volvió a consultar GitHub Actions para los HEAD vigentes:
+- PR #59, HEAD `bbba78ee518d78ca25da015f77b6bac72eb22299`: push #740 y pull_request #741, ambos `success`.
+- PR #60, HEAD `7ad84fd3271ae22259f05ddd047140fc779f40cf`: push #623 y pull_request #624, ambos `success`.
+- PR #61, HEAD `49929f975d5573dca5ab3b6e464f8a379e944acb`: push #656 y pull_request #657, ambos `success`.
+- PR #62, HEAD `3c959b0a62268a63b909ce65f23c0a4fd6b4a389`: push #692 y pull_request #693, ambos `success`.
+- PR #63, HEAD `53e423d3ec8bf54834404161cf1e7fff14017bc6`: push #705 y pull_request #706, ambos `success`.
+- PR #64, HEAD `0283d2ceb3b50ccfe1c34e0bb97f0166cddb2e7e`: push #736 y pull_request #737, ambos `success`.
+Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs de Actions consultados en GitHub; los números #623/#624, etc. son los números de ejecución visibles en el historial previo.
+
+### Verificaciones estáticas adicionales
+- PR #61: `EstudioArticulo.posicion` se guarda como valor de 0 a 100 en el entorno de estudio. La tarjeta de Inicio lo presenta correctamente como punto aproximado y la ruta de retomar abre el artículo en la Biblioteca y monta `EntornoEstudio`.
+- PR #61: la navegación conserva el destino del resultado durante el cambio de hash y pasa el identificador a Biblioteca/Patologías; la ficha de patología espera a que se cargue el catálogo antes de seleccionarla.
+- PR #62: la ruta `tutorial` está incluida en el mapa de títulos usado por el lector del hash, por lo que el enlace desde Inicio se resuelve. La navegación del tutorial usa destinos existentes.
+- PR #63: el componente de visibilidad es controlado, mantiene el valor en el estado del formulario, usa botón `type=button` con nombre accesible y conserva Enter para desbloqueo en los campos donde ya existía.
+- PR #64: el endpoint RSS sigue sin poder verificarse desde esta herramienta de navegación. No es evidencia de indisponibilidad ni de fallo CORS; la prueba remota desde navegador real continúa pendiente.
+
+### Decisión de integración
+- Los seis HEAD tienen CI verde por separado.
+- Se han identificado solapamientos de archivos entre #59/#64, #60/#62, #61/#62, #61/#63 y #62/#63.
+- La API informa `mergeable=true` individualmente, pero no se ha ejecutado un build sobre una combinación de los seis cambios.
+- No se ha creado una rama de integración ni se han fusionado PR. No se modificó `main` ni se publicó.
+- Siguiente paso: preparar una integración temporal aislada solo si puede validarse sin cambiar el estado de los PR originales; de lo contrario, mantener explícita la limitación y pedir autorización antes de cualquier operación que altere PR o ramas funcionales.
