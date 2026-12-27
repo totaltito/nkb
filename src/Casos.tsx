@@ -1,19 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { db, type Caso, type CategoriaPregunta, type EstadoCaso, type EstadoPregunta, type PreguntaCaso } from './db'
+import { db, type Caso, type CategoriaPregunta, type EstadoCaso, type PreguntaCaso } from './db'
 import { campo } from './estilos'
 import { buscarLiteraturaMultifuente, type ResultadoBusqueda, type ResultadoLiteratura } from './literatura'
 import PreguntasInicio from './PreguntasInicio'
 import { normalizarDoi } from './doi'
 
-const categorias: { valor: CategoriaPregunta; etiqueta: string }[] = [
-  { valor: 'general', etiqueta: 'General' },
-  { valor: 'fisiologia', etiqueta: 'Fisiología' },
-  { valor: 'fisiopatologia', etiqueta: 'Fisiopatología' },
-  { valor: 'farmacologia', etiqueta: 'Farmacología' },
-  { valor: 'diagnostico', etiqueta: 'Diagnóstico y evaluación' },
-  { valor: 'tratamiento', etiqueta: 'Tratamiento' },
-  { valor: 'cuidados', etiqueta: 'Cuidados de enfermería' },
-]
 const etapas = [
   'Buscar literatura científica',
   'Evaluar y clasificar artículos',
@@ -23,7 +14,6 @@ const etapas = [
   'Guardar el conocimiento',
 ]
 const casoVacio = { titulo: '', contexto: '', objetivo: '', estado: 'en-curso' as EstadoCaso }
-const preguntaVacia = { texto: '', categoria: 'general' as CategoriaPregunta }
 
 type Recomendacion = { titulo: string; detalle: string }
 
@@ -65,8 +55,6 @@ export default function Casos() {
   const [preguntas, setPreguntas] = useState<PreguntaCaso[]>([])
   const [borradorCaso, setBorradorCaso] = useState(casoVacio)
   const [editandoCaso, setEditandoCaso] = useState('')
-  const [borradorPregunta, setBorradorPregunta] = useState(preguntaVacia)
-  const [editandoPregunta, setEditandoPregunta] = useState('')
   const [aviso, setAviso] = useState('')
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [preguntaBusqueda, setPreguntaBusqueda] = useState<PreguntaCaso | null>(null)
@@ -146,49 +134,6 @@ export default function Casos() {
     }
   }
 
-  async function guardarPregunta() {
-    if (!seleccionado || !borradorPregunta.texto.trim()) {
-      setAviso('Escribe la pregunta que surgió del caso.')
-      return
-    }
-    try {
-      const ahora = new Date().toISOString()
-      const anterior = editandoPregunta ? await db.preguntas.get(editandoPregunta) : undefined
-      const registro: PreguntaCaso = {
-        id: anterior?.id ?? crypto.randomUUID(),
-        casoId: seleccionado,
-        texto: borradorPregunta.texto.trim(),
-        categoria: borradorPregunta.categoria,
-        estado: anterior?.estado ?? 'abierta',
-        etapa: anterior?.etapa,
-        creada: anterior?.creada ?? ahora,
-        modificada: ahora,
-      }
-      await db.preguntas.put(registro)
-      setBorradorPregunta(preguntaVacia)
-      setEditandoPregunta('')
-      setAviso('Pregunta guardada.')
-      await cargarPreguntas(seleccionado)
-    } catch {
-      setAviso('No se pudo guardar la pregunta.')
-    }
-  }
-
-  function editarPregunta(pregunta: PreguntaCaso) {
-    setEditandoPregunta(pregunta.id)
-    setBorradorPregunta({ texto: pregunta.texto, categoria: pregunta.categoria })
-    setAviso('')
-  }
-
-  async function cambiarEstadoPregunta(pregunta: PreguntaCaso, estado: EstadoPregunta) {
-    try {
-      await db.preguntas.put({ ...pregunta, estado, modificada: new Date().toISOString() })
-      await cargarPreguntas(pregunta.casoId)
-    } catch {
-      setAviso('No se pudo actualizar el estado de la pregunta.')
-    }
-  }
-
   async function cambiarEstadoCaso(estado: EstadoCaso) {
     if (!casoActivo) return
     try {
@@ -197,16 +142,6 @@ export default function Casos() {
       setAviso('Estado del caso actualizado.')
     } catch {
       setAviso('No se pudo actualizar el estado del caso.')
-    }
-  }
-
-  async function cambiarEtapa(etapaActual: number) {
-    if (!casoActivo) return
-    try {
-      await db.casos.put({ ...casoActivo, etapaActual, modificada: new Date().toISOString() })
-      await cargarCasos()
-    } catch {
-      setAviso('No se pudo guardar el progreso.')
     }
   }
 
@@ -268,11 +203,6 @@ export default function Casos() {
       }
     } catch { setAvisoLiteratura('No se pudo guardar el artículo. No se modificó la biblioteca.') }
   }
-  function cancelarPregunta() {
-    setBorradorPregunta(preguntaVacia)
-    setEditandoPregunta('')
-  }
-
   return (
     <section>
       <h2>Mis casos de estudio</h2>
@@ -363,65 +293,31 @@ export default function Casos() {
             <small>Estas son sugerencias educativas generales, no recomendaciones clínicas ni conclusiones respaldadas todavía por artículos de tu biblioteca. Se ajustarán al agregar o cambiar preguntas.</small>
           </section>
 
-          <h3>Recorrido de estudio</h3>
-          <p>La primera etapa está disponible. Las siguientes se incorporarán progresivamente; podrás volver a las preguntas cuando lo necesites.</p>
-          {etapas.map((etapa, indice) => {
-            const numero = indice + 1
-            const actual = numero === casoActivo.etapaActual
-            return (
-              <div key={numero} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10,
-                marginBottom: 6, border: actual ? '2px solid #287d70' : '1px solid #bbb', borderRadius: 8 }}>
-                <strong>{String(numero).padStart(2, '0')}</strong>
-                <div style={{ flex: 1 }}>
-                  <strong>{etapa}</strong>
-                  <br />
-                  <small>{numero === 1 ? 'Disponible ahora' : 'Próximamente'}</small>
-                </div>
-                {numero === 1 && <span aria-label="Disponible">●</span>}
-              </div>
-            )
-          })}
-          {casoActivo.etapaActual !== 1 && (
-            <button style={campo} onClick={() => void cambiarEtapa(1)}>Volver a la etapa 1</button>
-          )}
-
-          <h3>Etapa 1 · Preguntas que surgen del caso</h3>
-          <p>Registra las dudas que orientarán la búsqueda de literatura. No necesitas resolverlas ahora.</p>
-          <label>
-            Nueva pregunta
-            <textarea style={campo} rows={3} value={borradorPregunta.texto}
-              placeholder="Ej.: ¿Cómo afecta la estenosis mitral al llenado ventricular y al gasto cardíaco?"
-              onChange={(e) => setBorradorPregunta({ ...borradorPregunta, texto: e.target.value })} />
-          </label>
-          <label>
-            Área de la pregunta
-            <select style={campo} value={borradorPregunta.categoria}
-              onChange={(e) => setBorradorPregunta({ ...borradorPregunta, categoria: e.target.value as CategoriaPregunta })}>
-              {categorias.map((c) => <option key={c.valor} value={c.valor}>{c.etiqueta}</option>)}
-            </select>
-          </label>
-          <button style={campo} onClick={guardarPregunta}>{editandoPregunta ? 'Guardar cambios' : 'Añadir pregunta'}</button>
-          {editandoPregunta && <button style={campo} onClick={cancelarPregunta}>Cancelar edición</button>}
-
-          <h3>Preguntas del caso ({preguntas.length})</h3>
-          {preguntas.length === 0 && <p>Aún no hay preguntas. Puedes empezar por aquello que necesitas comprender del caso.</p>}
-          {preguntas.map((pregunta) => (
-            <article key={pregunta.id} style={{ border: '1px solid #bbb', borderRadius: 8, padding: 10, marginBottom: 8 }}>
-              <strong>{pregunta.texto}</strong>
-              <p><small>{pregunta.versionRestaurada ? 'Versión recuperada · ' : ''}{categorias.find((c) => c.valor === pregunta.categoria)?.etiqueta}</small></p>
-              <label>
-                Estado
-                <select style={campo} value={pregunta.estado}
-                  onChange={(e) => void cambiarEstadoPregunta(pregunta, e.target.value as EstadoPregunta)}>
-                  <option value="abierta">Abierta</option>
-                  <option value="respondida">Respondida</option>
-                  <option value="en-espera">En espera</option>
-                </select>
-              </label>
-              <button style={campo} onClick={() => editarPregunta(pregunta)}>Editar pregunta</button>
-              <button style={campo} onClick={() => void buscarParaPregunta(pregunta)}>Buscar literatura para esta pregunta</button>
-            </article>
-          ))}
+          <section aria-label="Recorrido general del estudio" style={{ margin: '0 0 18px', padding: '10px 0' }}>
+            <h3 style={{ margin: '0 0 6px' }}>Recorrido del estudio</h3>
+            <p style={{ margin: '0 0 10px' }}><small>Etapa actual: {casoActivo.etapaActual} de 6 · Las etapas futuras se habilitarán progresivamente.</small></p>
+            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '2px 2px 10px', WebkitOverflowScrolling: 'touch' }}>
+              {etapas.map((etapa, indice) => {
+                const numero = indice + 1
+                const estado = numero < casoActivo.etapaActual ? 'Completada' : numero === casoActivo.etapaActual ? 'Actual' : 'Pendiente'
+                const actual = estado === 'Actual'
+                const completada = estado === 'Completada'
+                return (
+                  <div key={numero} aria-current={actual ? 'step' : undefined}
+                    style={{ flex: '0 0 150px', minWidth: 150, border: actual ? '2px solid #287d70' : '1px solid #bbb',
+                      borderRadius: 9, padding: 9, background: actual ? 'rgba(40,125,112,0.08)' : 'transparent' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 5 }}>
+                      <strong>{completada ? '✓' : String(numero).padStart(2, '0')}</strong>
+                      <small>{estado}</small>
+                    </div>
+                    <small>{etapa}</small>
+                    {numero > 1 && <small style={{ display: 'block', marginTop: 5 }}>Próximamente</small>}
+                    {numero === 1 && <small style={{ display: 'block', marginTop: 5 }}>Disponible ahora</small>}
+                  </div>
+                )
+              })}
+            </div>
+          </section>
           {preguntaBusqueda && (
             <section aria-label="Búsqueda de literatura" style={{ border: '1px solid #287d70', borderRadius: 10, padding: 12, marginTop: 14 }}>
               <h3>Literatura para esta pregunta</h3>
