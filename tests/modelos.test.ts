@@ -36,6 +36,30 @@ describe('catálogo de modelos educativos reutilizables', () => {
     expect(RECORRIDO_SANGUINEO).toHaveLength(8)
   })
 
+  it('incluye modelos base reutilizables para respiratorio, renal, digestivo e inmunológico', () => {
+    const esperados = [
+      ['ventilacion-perfusion','respiratorio'],
+      ['funcion-nefrona','renal-urinario'],
+      ['digestion-absorcion','digestivo'],
+      ['respuesta-inmunitaria','inmunologico-reumatologico'],
+    ]
+    for (const [id,sistema] of esperados) {
+      const modelo = MODELOS_EDUCATIVOS.find(x=>x.id===id)
+      expect(modelo?.sistemaId).toBe(sistema)
+      expect(modelo?.componente).toBe('secuencia')
+      expect(modelo?.pasos?.length).toBeGreaterThanOrEqual(5)
+      expect(modelo?.fuentes.length).toBeGreaterThan(0)
+      expect(modelo?.estadoRevision).toBe('pendiente-de-verificar')
+    }
+  })
+
+  it('permite reutilizar cada modelo solo en patologías de su sistema', () => {
+    const respiratoria = {...crearPatologia('asma','Asma'), sistemaId:'respiratorio'}
+    expect(modelosVinculados(respiratoria,['ventilacion-perfusion']).map(x=>x.id)).toEqual(['ventilacion-perfusion'])
+    const renal = {...crearPatologia('renal','Enfermedad renal'), sistemaId:'renal-urinario'}
+    expect(modelosVinculados(renal,['funcion-nefrona']).map(x=>x.id)).toEqual(['funcion-nefrona'])
+  })
+
   it('no muestra un modelo en patologías de otro sistema', () => {
     const renal = { ...crearPatologia('renal', 'Enfermedad renal'), sistemaId: 'renal-urinario' }
     expect(modelosVinculados(renal, ['ciclo-cardiaco'])).toEqual([])

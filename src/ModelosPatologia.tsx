@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { db, type Patologia, type RelacionPatologia } from './db'
 import { MODELOS_EDUCATIVOS, modelosVinculados } from './modelos'
 import ModeloCardiovascular from './ModeloCardiovascular'
+import ModeloSecuencial from './ModeloSecuencial'
 
 export default function ModelosPatologia({ patologia }: { patologia: Patologia }) {
   const [relaciones, setRelaciones] = useState<RelacionPatologia[]>([])
@@ -86,7 +87,7 @@ export default function ModelosPatologia({ patologia }: { patologia: Patologia }
           <small>Contenido introductorio · Pendiente de verificación científica</small>
           <button className="button button-secondary" onClick={() => void desvincular(modelo.id)}>Desvincular de esta patología</button>
         </div>
-        {modelo.componente === 'ciclo-cardiaco' && <ModeloCardiovascular />}
+        {modelo.componente === 'ciclo-cardiaco' ? <ModeloCardiovascular /> : <ModeloSecuencial modelo={modelo} />}
       </article>)}
       {disponibles.length > 0 && <div className="relation-editor">
         <label>Vincular un modelo existente
