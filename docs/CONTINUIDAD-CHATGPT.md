@@ -123,11 +123,11 @@ Hallazgos y cambios propuestos en PR #60:
 
 ## 8. Continuidad — ajuste de insuficiencia mitral y CI (27-12-2026)
 
-- PR #59 sigue abierto, en borrador y sin fusionar. Su HEAD actual al registrar esta nota: `2b221744b339e6600a2ff507d8633e83c08f5316`; la ejecución de validación de ese SHA terminó correctamente.
+- PR #59 sigue abierto, en borrador y sin fusionar. Su HEAD actual al registrar esta nota: `4643c3ae4c1223f9fae081c98a2cd1e63307058d`. La validación del SHA previo `2b221744b339e6600a2ff507d8633e83c08f5316` terminó correctamente; no se encontró una ejecución nueva asociada al HEAD documental actualizado.
 - PR #60 sigue abierto, en borrador y sin fusionar: https://github.com/totaltito/nkb/pull/60.
 - HEAD actual de PR #60: `1d3cd27c3dbbd808f0a925bc4dec8dc79fdc5c0e`.
 - La comparación con `main` confirma 7 commits por delante, 0 por detrás y cambios limitados a `src/ModeloCardiovascular.tsx` y `tests/modelos.test.ts`.
-- La ejecución push #611 del SHA anterior estaba en curso al escribir esta nota: `npm ci` y `npm test` habían terminado correctamente; `npm run build` seguía ejecutándose. La ejecución pull_request #612 también estaba en curso. Consultar ambos estados antes de afirmar CI completo.
+- Las ejecuciones push #611 y pull_request #612 del PR #60 terminaron correctamente. En la ejecución #611, `npm ci`, `npm test` y `npm run build` finalizaron en success. La ejecución pull_request #612 también terminó en success.
 - La revisión de la insuficiencia mitral detectó que el reflujo estaba representado solo durante la eyección. Se amplió a contracción isovolumétrica (fase 4) y eyección (fase 5), y se adaptaron la descripción de válvulas y el texto del flujo en fase 4. Se añadieron aserciones unitarias para ambas fases.
 - La preferencia `prefers-reduced-motion` desactiva la reproducción automática; los controles manuales de avance y selección de fase siguen disponibles.
 - No se ha hecho prueba física en Android ni una auditoría con lector de pantalla. Esos puntos siguen pendientes; CI no los sustituye.
