@@ -337,7 +337,7 @@ Estados:
 - Evidencia contradictoria.
 - Pendiente de revisión.
 
-Debe comparar conocimiento anterior y nuevo, distinguir ampliación, cambio y contradicción, conservar historial y permitir mantener o editar la síntesis. Nunca modificar apuntes sin aprobación.
+Debe comparar los metadatos y resúmenes recuperados con los artículos guardados, conservar cada diferencia con fecha y fuente, y permitir clasificar manualmente si amplía, modifica o posiblemente contradice el conocimiento. Esta clasificación es una valoración humana, no una conclusión automática. Los datos nuevos nunca reemplazan automáticamente el artículo, la síntesis ni los apuntes.
 
 ## 11. Buscador global
 
