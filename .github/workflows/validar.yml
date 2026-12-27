@@ -173,6 +173,31 @@ jobs:
             cp /tmp/nkb-package-lock.json package-lock.json
             npm ci
           fi
+      - name: Ensayar override transitivo de glob solo para Workbox (solo runner)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp package.json /tmp/nkb-package-before-override.json
+          cp package-lock.json /tmp/nkb-lock-before-override.json
+          echo "Ensayo aislado de glob 14.0.3 para workbox-build; no se modifica ninguna rama de producto."
+          if npm pkg set 'overrides.workbox-build.glob=14.0.3' && npm install --package-lock-only --ignore-scripts && npm ci; then
+            npm audit --json > /tmp/nkb-audit-override.json 2>/tmp/nkb-audit-override.stderr || true
+            node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('/tmp/nkb-audit-override.json', 'utf8'));
+          const counts = audit.metadata?.vulnerabilities ?? {};
+          console.log('Auditoría tras override de glob para Workbox:', JSON.stringify(counts, null, 2));
+          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable }));
+          }
+          NODE
+            echo "Override ensayado; tests, build y smoke PWA posteriores validarán esta combinación."
+          else
+            echo "El override no pudo instalarse; se restaura el candidato base y se continúa con la validación original."
+            cp /tmp/nkb-package-before-override.json package.json
+            cp /tmp/nkb-lock-before-override.json package-lock.json
+            npm ci
+          fi
       - name: Ejecutar pruebas de la combinación
         run: npm test
       - name: Compilar la combinación
