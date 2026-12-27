@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { db, estados, camposArticulo, type Articulo, type Estado } from './db'
 import { buscarMetadatosDoi, normalizarDoi } from './doi'
 import { campo } from './estilos'
+import { coincideBusqueda } from './busqueda'
 
 const vacio = {
   ...(Object.fromEntries(camposArticulo.map(([k]) => [k, ''])) as Record<
@@ -34,12 +35,11 @@ export default function Articulos({ visible }: { visible: boolean }) {
   }, [visible])
 
   const listaVisible = useMemo(() => {
-    const termino = busqueda.trim().toLocaleLowerCase()
     const filtrados = lista.filter((a) => {
-      const coincideTexto = !termino || [
+      const coincideTexto = coincideBusqueda([
         a.titulo, a.autores, a.anio, a.revista, a.doi, a.pmid,
         a.tipoEstudio, a.objetivo, a.poblacion, a.resultados,
-      ].some((valor) => valor?.toLocaleLowerCase().includes(termino))
+      ], busqueda)
       return coincideTexto && (filtroEstado === 'todos' || a.estado === filtroEstado)
     })
     return filtrados.sort((a, b) => {
