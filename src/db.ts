@@ -341,3 +341,16 @@ db.version(12).stores({
   objetivos: 'id, estado, modificada',
   documentosPdf: 'id, articuloId, modificada',
 })
+.upgrade(async (tx) => {
+  // Las versiones anteriores guardaban PDF como Blob. Convertirlos a bytes antes
+  // de aplicar el middleware: el cifrado necesita un formato binario estable.
+  const documentos = await tx.table('documentosPdf').toArray() as unknown as { id: string; contenido: Blob | Uint8Array }[]
+  for (const documento of documentos) {
+    if (documento.contenido instanceof Blob) {
+      await tx.table('documentosPdf').put({
+        ...documento,
+        contenido: new Uint8Array(await documento.contenido.arrayBuffer()),
+      })
+    }
+  }
+})
