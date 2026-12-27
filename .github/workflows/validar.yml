@@ -139,17 +139,17 @@ jobs:
           });
           const xml = await response.text();
           const allowOrigin = response.headers.get('access-control-allow-origin');
-          const items = [...xml.matchAll(/<item(?:\\s[^>]*)?>/gi)].length;
+          const items = [...xml.matchAll(/<item(?:\s[^>]*)?>/gi)].length;
           console.log(JSON.stringify({
             status: response.status,
             contentType: response.headers.get('content-type'),
             accessControlAllowOrigin: allowOrigin,
-            isRss: /<rss[\\s>]/i.test(xml),
+            isRss: /<rss[\s>]/i.test(xml),
             itemCount: items,
             preview: xml.slice(0, 300)
           }, null, 2));
           if (!response.ok) throw new Error('SciELO respondió HTTP ' + response.status);
-          if (!/<rss[\\s>]/i.test(xml)) throw new Error('SciELO no devolvió un feed RSS.');
+          if (!/<rss[\s>]/i.test(xml)) throw new Error('SciELO no devolvió un feed RSS.');
           if (allowOrigin !== '*' && allowOrigin !== 'https://totaltito.github.io') {
             throw new Error('SciELO no autorizó CORS para https://totaltito.github.io.');
           }
