@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { strToU8, zipSync } from 'fflate'
 import { comparar, leerCopia, restaurar } from '../src/respaldo'
-import { db, type Articulo } from '../src/db'
+import { db, type Articulo, type RegistroPapelera } from '../src/db'
+import { recuperarRegistro } from '../src/Papelera'
 
 async function crearArchivo(
   datos: { fichas: unknown[]; articulos?: unknown[]; papelera?: unknown[] },
@@ -248,5 +249,92 @@ describe('seguridad transaccional de restauración', () => {
       papelera: await db.papelera.toArray(),
     }
     expect(despues).toEqual(antes)
+  })
+})
+
+
+describe('recuperación segura desde Papelera', () => {
+  async function preparar(p: RegistroPapelera, fichas: typeof ficha[] = [], articulos: Articulo[] = []) {
+    await db.open()
+    await db.transaction('rw', db.fichas, db.articulos, db.papelera, async () => {
+      await db.fichas.clear()
+      await db.articulos.clear()
+      await db.papelera.clear()
+      if (fichas.length) await db.fichas.bulkAdd(fichas)
+      if (articulos.length) await db.articulos.bulkAdd(articulos)
+      await db.papelera.add(p)
+    })
+  }
+
+  it('recupera una ficha sin conflicto y la retira de Papelera', async () => {
+    const archivada: RegistroPapelera = {
+      id: 'papelera-ficha-normal', tipo: 'ficha', registroId: ficha.id,
+      motivo: 'eliminado', fecha: '2026-12-25T10:00:00.000Z', registro: ficha,
+    }
+    await preparar(archivada)
+    await recuperarRegistro(archivada)
+    expect(await db.fichas.get(ficha.id)).toEqual(ficha)
+    expect(await db.papelera.get(archivada.id)).toBeUndefined()
+  })
+
+  it('recupera una ficha con ID ocupado usando otro ID y sin reemplazar la local', async () => {
+    const local = { ...ficha, titulo: 'Ficha local intacta' }
+    const archivada: RegistroPapelera = {
+      id: 'papelera-ficha-colision', tipo: 'ficha', registroId: ficha.id,
+      motivo: 'conflicto-id', fecha: '2026-12-25T10:00:00.000Z',
+      registro: { ...ficha, titulo: 'Versión archivada' },
+    }
+    await preparar(archivada, [local])
+    await recuperarRegistro(archivada)
+    expect((await db.fichas.get(ficha.id))?.titulo).toBe('Ficha local intacta')
+    const recuperadas = await db.fichas.toArray()
+    expect(recuperadas).toHaveLength(2)
+    expect(recuperadas.find(x => x.titulo === 'Versión archivada')?.id).not.toBe(ficha.id)
+    expect(await db.papelera.get(archivada.id)).toBeUndefined()
+  })
+
+  it('bloquea la recuperación de artículos con DOI duplicado y conserva la papelera', async () => {
+    const local = articulo({ id: 'local-doi', doi: 'https://doi.org/10.1234/ABC', pmid: '' })
+    const copia = articulo({ id: 'copia-doi', doi: 'doi: 10.1234/abc', pmid: '', titulo: 'Versión archivada' })
+    const archivada: RegistroPapelera = {
+      id: 'papelera-doi', tipo: 'articulo', registroId: copia.id,
+      motivo: 'conflicto-doi', fecha: '2026-12-25T10:00:00.000Z', registro: copia,
+    }
+    await preparar(archivada, [], [local])
+    await expect(recuperarRegistro(archivada)).rejects.toThrow('mismo DOI o PMID')
+    expect(await db.articulos.toArray()).toEqual([local])
+    expect(await db.papelera.get(archivada.id)).toEqual(archivada)
+  })
+
+  it('bloquea la recuperación de artículos con PMID duplicado y conserva la papelera', async () => {
+    const local = articulo({ id: 'local-pmid', doi: '', pmid: ' 12345 ' })
+    const copia = articulo({ id: 'copia-pmid', doi: '', pmid: '12345', titulo: 'Versión archivada' })
+    const archivada: RegistroPapelera = {
+      id: 'papelera-pmid', tipo: 'articulo', registroId: copia.id,
+      motivo: 'conflicto-pmid', fecha: '2026-12-25T10:00:00.000Z', registro: copia,
+    }
+    await preparar(archivada, [], [local])
+    await expect(recuperarRegistro(archivada)).rejects.toThrow('mismo DOI o PMID')
+    expect(await db.articulos.toArray()).toEqual([local])
+    expect(await db.papelera.get(archivada.id)).toEqual(archivada)
+  })
+
+  it('recupera un artículo sin duplicados y asigna otro ID si el ID ya está ocupado', async () => {
+    const local = articulo({ id: 'articulo-compartido', doi: '10.1111/local', pmid: '111' })
+    const copia = articulo({
+      id: 'articulo-compartido', doi: '10.2222/archivado', pmid: '222',
+      titulo: 'Artículo recuperado',
+    })
+    const archivada: RegistroPapelera = {
+      id: 'papelera-articulo-id', tipo: 'articulo', registroId: copia.id,
+      motivo: 'conflicto-id', fecha: '2026-12-25T10:00:00.000Z', registro: copia,
+    }
+    await preparar(archivada, [], [local])
+    await recuperarRegistro(archivada)
+    expect(await db.articulos.get(local.id)).toEqual(local)
+    const recuperado = (await db.articulos.toArray()).find(x => x.titulo === 'Artículo recuperado')
+    expect(recuperado).toBeDefined()
+    expect(recuperado?.id).not.toBe(local.id)
+    expect(await db.papelera.get(archivada.id)).toBeUndefined()
   })
 })
