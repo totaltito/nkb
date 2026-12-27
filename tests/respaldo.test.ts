@@ -515,7 +515,7 @@ describe('respaldo de casos y preguntas', () => {
       fichas: [], articulos: [], papelera: [], afirmaciones: [],
       casos: [caso], preguntas: [pregunta],
     })
-    expect(manifiesto.versionEsquema).toBe(6)
+    expect(manifiesto.versionEsquema).toBe(6) // incluye vínculos bibliográficos
     expect(manifiesto.conteos.casos).toBe(1)
     expect(manifiesto.conteos.preguntas).toBe(1)
     const leido = await leerCopia(new File([zip], 'casos.zip'))
