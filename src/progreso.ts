@@ -1,4 +1,4 @@
-import type { Articulo, Caso, ConceptoEstudio, EstudioArticulo, Patologia, PreguntaEstudio } from './db'
+import type { Articulo, Caso, ConceptoEstudio, EstudioArticulo, EntradaBitacora, Patologia, PreguntaEstudio } from './db'
 
 export function calcularResumen(datos: {
   patologias: Patologia[]
