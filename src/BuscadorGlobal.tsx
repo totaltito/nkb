@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { db } from './db'
 import { normalizarTermino } from './glosario'
+import { coincideConsulta } from './busquedaGlobal'
 
 type Tipo = 'patologia' | 'articulo' | 'caso' | 'nota' | 'pregunta' | 'pdf' | 'objetivo'
 type Resultado = { id:string; tipo:Tipo; titulo:string; detalle:string; destino:string }
@@ -28,7 +29,7 @@ export default function BuscadorGlobal({onNavigate}:{onNavigate:(destino:string)
         db.estudiosArticulos.toArray(),db.conceptos.toArray(),db.preguntas.toArray(),
         db.preguntasEstudio.toArray(),db.documentosPdf.toArray(),db.objetivos.toArray(),
       ])
-      const contiene=(...valores:string[])=>normalizarTermino(valores.join(' ')).includes(q)
+      const contiene=(...valores:(string|undefined)[])=>coincideConsulta(q,...valores)
       const encontrados:Resultado[]=[
         ...patologias.filter(x=>contiene(x.nombre,x.descripcion)).map(x=>({id:x.id,tipo:'patologia' as const,titulo:x.nombre,detalle:'Patología · '+x.sistemaId,destino:'patologias'})),
         ...articulos.filter(x=>contiene(x.titulo,x.autores,x.resumen??'',x.doi)).map(x=>({id:x.id,tipo:'articulo' as const,titulo:x.titulo,detalle:'Artículo científico · '+(x.anio||'Año no informado'),destino:'biblioteca'})),
