@@ -178,6 +178,7 @@ jobs:
           fi
           node --input-type=module <<'NODE'
           import { chromium } from 'playwright';
+          const password = 'NkbPruebaSegura2026!';
           const browser = await chromium.launch({ headless: true });
           try {
             const context = await browser.newContext();
@@ -186,6 +187,7 @@ jobs:
             page.on('pageerror', error => errores.push(error.message));
             const response = await page.goto('http://127.0.0.1:4173/nkb/', { waitUntil: 'networkidle' });
             if (!response?.ok()) throw new Error('La PWA no respondió correctamente al abrirse.');
+
             const registro = await page.evaluate(async () => {
               if (!('serviceWorker' in navigator)) return null;
               const r = await Promise.race([
@@ -195,14 +197,80 @@ jobs:
               return { scope: r.scope, script: r.active?.scriptURL ?? '', active: Boolean(r.active) };
             });
             if (!registro?.active) throw new Error('No se activó el service worker.');
+
+            const camposIniciales = page.locator('.encryption-gate input');
+            await camposIniciales.first().waitFor();
+            await page.getByRole('button', { name: 'Mostrar contraseña' }).first().click();
+            if (await camposIniciales.first().getAttribute('type') !== 'text') {
+              throw new Error('El control de visibilidad no mostró la contraseña.');
+            }
+            await page.getByRole('button', { name: 'Ocultar contraseña' }).first().click();
+            if (await camposIniciales.first().getAttribute('type') !== 'password') {
+              throw new Error('El control de visibilidad no volvió a ocultar la contraseña.');
+            }
+            await camposIniciales.nth(0).fill(password);
+            await camposIniciales.nth(1).fill(password);
+            await page.getByRole('button', { name: 'Cifrar y proteger mi biblioteca' }).click();
+            await page.locator('.app-shell').waitFor({ timeout: 30000 });
+
+            // Recarga para verificar que el service worker controla la navegación.
             await page.reload({ waitUntil: 'networkidle' });
+            const campoDesbloqueo = page.locator('.encryption-gate input').first();
+            await campoDesbloqueo.waitFor();
+            await campoDesbloqueo.fill(password);
+            await page.getByRole('button', { name: 'Desbloquear biblioteca' }).click();
+            await page.locator('.app-shell').waitFor({ timeout: 30000 });
             await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
+
+            // Ruta guiada y paquete de demostración.
+            await page.evaluate(() => { location.hash = 'tutorial'; });
+            await page.getByRole('heading', { name: 'Estudia de principio a fin: estenosis mitral' }).waitFor();
+            await page.getByRole('button', { name: 'Añadir datos de demostración' }).click();
+            await page.getByText(/Conjunto de demostración añadido/).waitFor({ timeout: 30000 });
+
+            // Búsqueda global y apertura directa del artículo en modo estudio.
+            await page.getByRole('button', { name: 'Buscar en NKB' }).click();
+            await page.getByRole('textbox', { name: 'Buscar en todos tus contenidos' }).fill('estenosis mitral');
+            await page.getByRole('button', { name: 'Artículos', exact: true }).click();
+            const resultadoArticulo = page.getByRole('button', { name: /Upstream and Downstream Cardiovascular Changes/ });
+            await resultadoArticulo.waitFor();
+            await resultadoArticulo.click();
+            await page.getByRole('button', { name: 'Ocultar entorno de estudio' }).waitFor();
+
+            // La tarjeta de Inicio debe recuperar el artículo estudiado y su entorno.
+            await page.evaluate(() => { location.hash = 'inicio'; });
+            const continuar = page.locator('.continue-card');
+            await continuar.waitFor();
+            await continuar.click();
+            await page.getByRole('button', { name: 'Ocultar entorno de estudio' }).waitFor();
+
+            // Retirada del paquete: no deben quedar registros demo.
+            await page.evaluate(() => { location.hash = 'tutorial'; });
+            await page.getByRole('button', { name: 'Retirar datos de demostración' }).click();
+            await page.getByText(/Se retiraron los registros identificados de demostración/).waitFor({ timeout: 30000 });
+
+            // Recarga offline y desbloqueo con los datos locales cifrados.
             await context.setOffline(true);
             const offline = await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+            if (!offline?.ok()) throw new Error('La navegación offline no recuperó el shell de NKB.');
+            await page.locator('.encryption-gate input').first().waitFor();
+            await page.locator('.encryption-gate input').first().fill(password);
+            await page.getByRole('button', { name: 'Desbloquear biblioteca' }).click();
+            await page.locator('.app-shell').waitFor({ timeout: 20000 });
             const contenido = await page.locator('body').innerText();
-            if (!offline?.ok() || !contenido.trim()) throw new Error('La navegación offline no recuperó la aplicación.');
+            if (!contenido.trim()) throw new Error('La aplicación no mostró contenido al trabajar offline.');
             if (errores.length) throw new Error('Errores JavaScript: ' + errores.join(' | '));
-            console.log(JSON.stringify({ serviceWorker: registro, offlineStatus: offline.status(), bodyVisible: Boolean(contenido.trim()), pageErrors: errores }, null, 2));
+
+            console.log(JSON.stringify({
+              serviceWorker: registro,
+              passwordVisibility: 'ok',
+              tutorialDemoAddRemove: 'ok',
+              globalSearchAndStudyOpen: 'ok',
+              resumeStudy: 'ok',
+              offlineStatus: offline.status(),
+              offlineUnlock: 'ok',
+              pageErrors: errores
+            }, null, 2));
             await context.setOffline(false);
           } finally {
             await browser.close();
