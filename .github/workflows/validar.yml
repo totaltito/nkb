@@ -114,6 +114,18 @@ jobs:
           done
       - name: Instalar dependencias de la combinación
         run: npm ci
+      - name: Auditar dependencias de la combinación
+        shell: bash
+        run: |
+          npm audit --json > /tmp/nkb-audit.json 2>/tmp/nkb-audit.stderr || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('/tmp/nkb-audit.json', 'utf8'));
+          console.log('Vulnerabilidades en dependencias combinadas:', JSON.stringify(audit.metadata?.vulnerabilities ?? audit.error ?? {}, null, 2));
+          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable, via: item.via.map(v => typeof v === 'string' ? v : v.title) }));
+          }
+          NODE
       - name: Ejecutar pruebas de la combinación
         run: npm test
       - name: Compilar la combinación
