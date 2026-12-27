@@ -138,3 +138,13 @@ Hallazgos y cambios propuestos en PR #60:
 2. Revisar accesibilidad del modelo con lector de pantalla y teclado, además de prueba visual en Android real.
 3. Mantener las afirmaciones clínicas y los modelos como contenido introductorio pendiente de revisión científica completa.
 4. Mantener PR #59 y #60 en borrador hasta aprobación expresa del usuario.
+
+
+## 9. Continuidad — precisión fisiológica de insuficiencia mitral (27-12-2026)
+
+- PR #60 HEAD actualizado: `441233a5fc2ef1354e7a8e1edb1507441adaeba4`.
+- Nueva revisión: el reflujo mitral sistólico hace que la contracción inicial no sea verdaderamente isovolumétrica, porque el volumen ventricular puede disminuir hacia la aurícula izquierda. La fase se etiqueta en esta variante como «Contracción ventricular inicial (sin intervalo isovolumétrico efectivo)».
+- Se declara explícitamente que el esquema usa un patrón holosistólico simplificado; no representa todos los mecanismos ni patrones temporales de insuficiencia mitral.
+- Se añadió como referencia complementaria el artículo de revisión sobre análisis presión-volumen del ventrículo izquierdo: https://pmc.ncbi.nlm.nih.gov/articles/PMC7084193/.
+- Se mantiene la prueba unitaria de reflujo en fases 4 y 5. La última modificación de contenido disparó la ejecución push #617, que estaba en cola al escribir esta nota. Consultar CI antes de considerar validada la última revisión.
+- PR #60 permanece abierto, en borrador, sin fusionar. PR #59 también permanece abierto y en borrador. No hay despliegue de estas ramas.
