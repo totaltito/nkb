@@ -27,6 +27,10 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   const [guardada, setGuardada] = useState(false)
   const [documentosPdf, setDocumentosPdf] = useState<DocumentoPdf[]>([])
   const [seleccionados, setSeleccionados] = useState<string[]>([])
+  const [proteger, setProteger] = useState(false)
+  const [claveExportacion, setClaveExportacion] = useState('')
+  const [confirmacionClave, setConfirmacionClave] = useState('')
+  const [claveImportacion, setClaveImportacion] = useState('')
 
   useEffect(() => { void db.documentosPdf.orderBy('titulo').toArray().then(setDocumentosPdf).catch(() => setDocumentosPdf([])) }, [])
 
@@ -37,8 +41,11 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
   }
 
   async function alExportar(documentosIds: string[] = []) {
+    if (proteger && claveExportacion.length < 8) { setAviso('La contraseña debe tener al menos 8 caracteres.'); return }
+    if (proteger && claveExportacion !== confirmacionClave) { setAviso('Las contraseñas no coinciden.'); return }
     try {
-      const r = await exportar(documentosIds)
+      const r = await exportar(documentosIds, proteger ? claveExportacion : undefined)
+      setClaveExportacion(''); setConfirmacionClave('')
       setFoto(r.foto)
       setGuardada(false)
       setAviso(`Copia con ${r.conteos.documentosPdf ?? 0} PDF, ${r.conteos.objetivos ?? 0} objetivos, ${r.conteos.casos} casos, ${r.conteos.preguntas} preguntas, ${r.conteos.fichas} fichas, ${r.conteos.articulos} artículos y ${r.conteos.papelera} versiones en Papelera: ${r.nombre}`)
@@ -77,8 +84,9 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     if (!archivo) return
     limpiar()
     try {
-      const copia = await leerCopia(archivo)
+      const copia = await leerCopia(archivo, claveImportacion || undefined)
       setVista({ copia, plan: await planificar(copia) })
+      setClaveImportacion('')
       setAviso('Copia verificada. Todavía no se ha modificado nada.')
     } catch (e) {
       const motivo = e instanceof ErrorCopia ? e.message : 'No es una copia válida de NKB.'
