@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { db, type Caso, type CategoriaPregunta, type EstadoCaso, type EstadoPregunta, type PreguntaCaso } from './db'
 import { campo } from './estilos'
-import { buscarLiteratura, type ResultadoLiteratura } from './literatura'
+import { buscarLiteraturaMultifuente, type ResultadoBusqueda, type ResultadoLiteratura } from './literatura'
+import PreguntasInicio from './PreguntasInicio'
 import { normalizarDoi } from './doi'
 
 const categorias: { valor: CategoriaPregunta; etiqueta: string }[] = [
@@ -72,6 +73,7 @@ export default function Casos() {
   const [resultadosLiteratura, setResultadosLiteratura] = useState<ResultadoLiteratura[]>([])
   const [buscandoLiteratura, setBuscandoLiteratura] = useState(false)
   const [avisoLiteratura, setAvisoLiteratura] = useState('')
+  const [detalleBusqueda, setDetalleBusqueda] = useState<ResultadoBusqueda | null>(null)
 
   const casoActivo = useMemo(() => casos.find((c) => c.id === seleccionado), [casos, seleccionado])
   const recomendaciones = useMemo(() => casoActivo ? recomendarInicio(casoActivo, preguntas) : [], [casoActivo, preguntas])
@@ -158,6 +160,7 @@ export default function Casos() {
         texto: borradorPregunta.texto.trim(),
         categoria: borradorPregunta.categoria,
         estado: anterior?.estado ?? 'abierta',
+        etapa: anterior?.etapa,
         creada: anterior?.creada ?? ahora,
         modificada: ahora,
       }
@@ -207,18 +210,38 @@ export default function Casos() {
     }
   }
 
-  async function buscarParaPregunta(pregunta: PreguntaCaso) {
-    setPreguntaBusqueda(pregunta)
-    setResultadosLiteratura([])
-    setBuscandoLiteratura(true)
-    setAvisoLiteratura('Buscando en Europe PMC…')
+  async function buscarTexto(texto: string, categoria: CategoriaPregunta, etapa: number, existente?: PreguntaCaso) {
+    if (!casoActivo || !texto.trim()) return
     try {
-      const resultados = await buscarLiteratura(pregunta.texto)
-      setResultadosLiteratura(resultados)
-      setAvisoLiteratura(resultados.length ? resultados.length + ' resultado(s). Revisa los datos antes de guardar.' : 'No se encontraron resultados. Prueba con términos más breves o específicos.')
+      const ahora = new Date().toISOString()
+      const pregunta = existente ?? preguntas.find(p => p.texto.trim().toLocaleLowerCase() === texto.trim().toLocaleLowerCase()) ?? {
+        id: crypto.randomUUID(), casoId: casoActivo.id, texto: texto.trim(), categoria,
+        estado: 'abierta' as EstadoPregunta, etapa, creada: ahora, modificada: ahora,
+      }
+      if (!existente && !preguntas.some(p => p.id === pregunta.id)) {
+        await db.preguntas.add(pregunta)
+        await cargarPreguntas(casoActivo.id)
+      }
+      setPreguntaBusqueda(pregunta)
+      setResultadosLiteratura([])
+      setDetalleBusqueda(null)
+      setBuscandoLiteratura(true)
+      setAvisoLiteratura('Buscando en PubMed, Europe PMC, OpenAlex y Crossref…')
+      const contexto = [casoActivo.titulo, casoActivo.contexto, casoActivo.objetivo].filter(Boolean).join(' ')
+      const resultado = await buscarLiteraturaMultifuente(texto, 10, contexto)
+      setDetalleBusqueda(resultado)
+      setResultadosLiteratura(resultado.resultados)
+      const correctas = resultado.fuentes.filter(f => f.estado !== 'error').length
+      setAvisoLiteratura(resultado.resultados.length
+        ? `${resultado.resultados.length} artículos únicos. ${correctas} de 4 fuentes respondieron; revisa la estrategia y las clasificaciones preliminares.`
+        : 'No se encontraron resultados en las fuentes disponibles. Revisa la estrategia o amplía los términos.')
     } catch (error) {
       setAvisoLiteratura(error instanceof Error ? error.message : 'No se pudo completar la búsqueda.')
     } finally { setBuscandoLiteratura(false) }
+  }
+
+  async function buscarParaPregunta(pregunta: PreguntaCaso) {
+    await buscarTexto(pregunta.texto, pregunta.categoria, pregunta.etapa ?? 1, pregunta)
   }
 
   async function guardarResultado(resultado: ResultadoLiteratura) {
@@ -238,7 +261,7 @@ export default function Casos() {
           id: crypto.randomUUID(), origen: 'articulo' as const, estado: 'pendiente' as const, creada: ahora, modificada: ahora,
           titulo: resultado.titulo, autores: resultado.autores, anio: resultado.anio, revista: resultado.revista,
           doi, pmid: resultado.pmid, url: resultado.url, resumen: resultado.resumen, preguntasRelacionadas: [preguntaBusqueda.id],
-          tipoEstudio: '', objetivo: '', poblacion: '', metodologia: '', resultados: '', limitaciones: '', sesgo: '', conclusiones: '', relevancia: '',
+          tipoEstudio: resultado.tipoEstudio, objetivo: '', poblacion: '', metodologia: '', resultados: '', limitaciones: '', sesgo: 'Pendiente de evaluación metodológica', conclusiones: '', relevancia: `Pregunta: ${resultado.relevanciaPregunta}; caso: ${resultado.relevanciaCaso} (clasificación preliminar)`,
         }
         await db.articulos.add(registro)
         setAvisoLiteratura('Artículo guardado en tu biblioteca y vinculado a esta pregunta.')
@@ -331,14 +354,8 @@ export default function Casos() {
           <section aria-labelledby="inicio-estudio" style={{ border: '1px solid #287d70', borderRadius: 10, padding: 12, marginBottom: 16 }}>
             <h3 id="inicio-estudio">¿Por dónde empezar?</h3>
             <p>Una orientación inicial generada a partir del contexto y las preguntas de este caso. Puedes seguirla, adaptarla o ignorarla.</p>
-            <ol style={{ paddingLeft: 22 }}>
-              {recomendaciones.map((paso) => (
-                <li key={paso.titulo} style={{ marginBottom: 10 }}>
-                  <strong>{paso.titulo}</strong>
-                  <p style={{ margin: '4px 0' }}>{paso.detalle}</p>
-                </li>
-              ))}
-            </ol>
+            <PreguntasInicio caso={casoActivo} pasos={recomendaciones}
+              onBuscar={buscarTexto} />
             <div style={{ background: 'rgba(40,125,112,0.08)', borderRadius: 8, padding: 10 }}>
               <strong>Tu primer bloque de estudio</strong>
               <p style={{ margin: '4px 0' }}>Prueba con 20 minutos: elige el primer tema, escribe qué sabes y qué necesitas aclarar, y termina anotando una pregunta concreta para investigar.</p>
@@ -409,13 +426,33 @@ export default function Casos() {
             <section aria-label="Búsqueda de literatura" style={{ border: '1px solid #287d70', borderRadius: 10, padding: 12, marginTop: 14 }}>
               <h3>Literatura para esta pregunta</h3>
               <p><strong>{preguntaBusqueda.texto}</strong></p>
-              <p>Fuente: Europe PMC. La búsqueda requiere conexión a internet.</p>
+              <p>Fuentes consultadas: PubMed, Europe PMC, OpenAlex y Crossref. Se requiere conexión a internet.</p>
               {buscandoLiteratura && <p>Buscando artículos…</p>}
               <p role="status">{avisoLiteratura}</p>
+              {detalleBusqueda && (
+                <details style={{ border: '1px solid #bbb', borderRadius: 8, padding: 10, marginBottom: 12 }}>
+                  <summary>Ver criterios y estado de cada fuente</summary>
+                  <p><small>Fecha de búsqueda: {new Date(detalleBusqueda.estrategia.fecha).toLocaleString('es-CL')}</small></p>
+                  {detalleBusqueda.fuentes.map(f => (
+                    <p key={f.nombre}><strong>{f.nombre}:</strong> {f.estado === 'error' ? 'No disponible' : f.estado === 'sin-resultados' ? 'Sin resultados' : 'Consulta completada'} · {f.detalle}</p>
+                  ))}
+                  {detalleBusqueda.estrategia.consultas.map(q => (
+                    <div key={q.fuente} style={{ marginTop: 8 }}>
+                      <strong>{q.fuente}</strong>
+                      <p><small>{q.descripcion}</small></p>
+                      <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{q.consulta}</pre>
+                    </div>
+                  ))}
+                  {detalleBusqueda.estrategia.advertencias.map(a => <p key={a}><small>Nota: {a}</small></p>)}
+                </details>
+              )}
               {resultadosLiteratura.map((r) => (
                 <article key={r.id} style={{ borderTop: '1px solid #bbb', padding: '10px 0' }}>
                   <strong>{r.titulo}</strong>
                   <p><small>{[r.autores, r.anio, r.revista].filter(Boolean).join(' · ') || 'Metadatos incompletos'} · {r.fuente}</small></p>
+                  <p><small>Tipo de estudio: {r.tipoEstudio}</small></p>
+                  <p><small>Calidad metodológica: pendiente de evaluación; los metadatos no permiten establecerla.</small></p>
+                  <p><small>Relevancia para la pregunta: {r.relevanciaPregunta}. Relevancia para el caso: {r.relevanciaCaso} (preliminar).</small></p>
                   {r.doi && <p><small>DOI: {r.doi}</small></p>}
                   {r.pmid && <p><small>PMID: {r.pmid}</small></p>}
                   {r.resumen && <details><summary>Ver resumen disponible</summary><p>{r.resumen}</p></details>}

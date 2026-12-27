@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buscarLiteratura, normalizarResultadosEuropePmc } from '../src/literatura'
+import { buscarLiteraturaMultifuente, generarEstrategiaBusqueda, normalizarResultadosEuropePmc } from '../src/literatura'
 
 describe('resultados de Europe PMC', () => {
   it('extrae metadatos disponibles y distingue acceso abierto', () => {
@@ -34,9 +34,36 @@ describe('resultados de Europe PMC', () => {
   })
 
   it('valida la consulta y muestra errores de conexión', async () => {
-    await expect(buscarLiteratura('  ')).rejects.toThrow('demasiado breve')
+    expect(() => generarEstrategiaBusqueda('  ')).toThrow('demasiado breve')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-    await expect(buscarLiteratura('estenosis mitral')).rejects.toThrow('conectar con Europe PMC')
+    const resultado = await buscarLiteraturaMultifuente('estenosis mitral')
+    expect(resultado.fuentes).toHaveLength(4)
+    expect(resultado.fuentes.every(f => f.estado === 'error')).toBe(true)
     vi.unstubAllGlobals()
+  })
+})
+
+
+describe('estrategias de búsqueda por fuente', () => {
+  it('construye grupos OR y los combina con AND para PubMed', () => {
+    const estrategia = generarEstrategiaBusqueda('¿Cómo afecta la estenosis mitral a la hemodinámica pulmonar?')
+    const pubmed = estrategia.consultas.find(x => x.fuente === 'PubMed')?.consulta ?? ''
+    expect(pubmed).toContain('[Mesh]')
+    expect(pubmed).toContain('[tiab]')
+    expect(pubmed).toContain(' OR ')
+    expect(pubmed).toContain(' AND ')
+  })
+
+  it('genera una consulta TITLE_ABS distinta para Europe PMC', () => {
+    const estrategia = generarEstrategiaBusqueda('¿Qué cuidados de enfermería requiere el periodo perioperatorio?')
+    const europe = estrategia.consultas.find(x => x.fuente === 'Europe PMC')?.consulta ?? ''
+    expect(europe).toContain('TITLE_ABS:')
+    expect(europe).toContain(' OR ')
+    expect(estrategia.consultas.find(x => x.fuente === 'OpenAlex')?.consulta).not.toContain('[tiab]')
+  })
+
+  it('explica que la calidad metodológica no se puede determinar solo por metadatos', () => {
+    const estrategia = generarEstrategiaBusqueda('Estenosis mitral y hemodinámica')
+    expect(estrategia.advertencias.join(' ')).toContain('calidad metodológica')
   })
 })
