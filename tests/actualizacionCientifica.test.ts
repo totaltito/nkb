@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Articulo } from '../src/db'
-import { cambiarEstadoCambioArticulo, detectarCambiosArticulo } from '../src/actualizacionCientifica'
+import { cambiarEstadoCambioArticulo, clasificarCambioArticulo, detectarCambiosArticulo } from '../src/actualizacionCientifica'
 
 const articuloBase: Articulo = {
   id: 'articulo-1',
@@ -37,6 +37,8 @@ describe('historial de actualizaciones científicas', () => {
     expect(cambios.map(c => c.campo)).toEqual(['titulo', 'autores', 'resumen'])
     expect(cambios[0].anterior).toBe('Estudio de válvula mitral')
     expect(cambios[0].nuevo).toBe('Título corregido')
+    expect(cambios[0].clasificacion).toBe('metadatos')
+    expect(cambios.find(c=>c.campo==='resumen')?.clasificacion).toBe('sin-clasificar')
     expect(cambios[0].urlFuente).toBe('https://pubmed.ncbi.nlm.nih.gov/123456/')
     expect(articuloBase.titulo).toBe('Estudio de válvula mitral')
     expect(articuloBase.metodologia).toBe('Metodología escrita por el usuario')
@@ -94,6 +96,14 @@ describe('historial de actualizaciones científicas', () => {
     expect(coincideArticuloPorIdentidad(articuloBase, {
       titulo: 'Título cambiado', doi: 'https://doi.org/10.1234/MITRAL.1', pmid: '',
     })).toBe(true)
+  })
+
+  it('permite al usuario clasificar manualmente una posible contradicción', () => {
+    const cambios = detectarCambiosArticulo(articuloBase, { resumen: 'Resumen que podría cambiar la interpretación' }, 'PubMed', '2026-12-27T12:00:00.000Z')
+    const conHistorial: Articulo = { ...articuloBase, historialCientifico: cambios }
+    const clasificado = clasificarCambioArticulo(conHistorial, cambios[0].id, 'contradiccion')
+    expect(clasificado.historialCientifico?.[0].clasificacion).toBe('contradiccion')
+    expect(clasificado.resumen).toBe('Resumen anterior')
   })
 
 })
