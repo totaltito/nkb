@@ -218,6 +218,20 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
     {pestana==='sintesis' && <label className="study-writing">Síntesis de conocimiento NKB<textarea rows={7} value={sintesis} onChange={e=>setSintesis(e.target.value)} placeholder="Escribe una síntesis propia basada en la fuente. Añade referencias y distingue lo que la fuente afirma de tu interpretación." /></label>}
     {pestana==='apuntes' && <label className="study-writing">Mis apuntes personales<textarea rows={7} value={apuntes} onChange={e=>setApuntes(e.target.value)} placeholder="Ideas, dudas y conexiones personales. Estos apuntes no modifican el artículo original." /></label>}
 
+
+    {pestana==='traduccion' && <section className="study-translation-panel">
+      <p className="intro-warning">La traducción es opcional y manual. NKB no envía el resumen automáticamente. Conserva el original y revisa los términos clínicos antes de utilizar la traducción.</p>
+      <div className="study-translation-original"><strong>Resumen original</strong><p>{articulo.resumen||'No hay resumen disponible.'}</p><button className="button button-secondary" disabled={!articulo.resumen} onClick={()=>void copiarResumenOriginal()}>Copiar resumen original</button></div>
+      <p>Abre un servicio externo, pega el resumen y trae aquí el resultado.</p>
+      <div className="study-translation-links"><a href="https://www.deepl.com/translator" target="_blank" rel="noreferrer">Abrir DeepL</a><a href="https://libretranslate.com/" target="_blank" rel="noreferrer">Abrir LibreTranslate</a></div>
+      <label>Servicio utilizado<select value={servicioTraduccion} onChange={e=>setServicioTraduccion(e.target.value as TraduccionResumen['servicio'])}><option value="deepl">DeepL</option><option value="libretranslate">LibreTranslate</option><option value="otro">Otro servicio</option></select></label>
+      <label>Traducción del resumen<textarea rows={7} value={textoTraduccion} onChange={e=>setTextoTraduccion(e.target.value)} placeholder="Pega aquí la traducción. El texto original no se modifica."/></label>
+      <button className="button button-primary" onClick={guardarTraduccion}>Guardar traducción</button>
+      <p role="status">{estadoTraduccion}</p>
+      {traduccion&&<div className="study-translation-saved"><strong>Traducción guardada · {traduccion.servicio} · {new Date(traduccion.fecha).toLocaleDateString('es-CL')}</strong><p>{traduccion.texto}</p></div>}
+      <small>Los servicios externos pueden tener límites, requerir cuenta o procesar el texto según sus propias condiciones. No pegues información identificable de pacientes.</small>
+    </section>}
+
     {pestana==='asistente' && <section className="study-ai-panel">
       <p className="intro-warning">Modo manual: NKB no envía tus datos a una IA. Copia solo el contexto bibliográfico que quieras compartir y vuelve a pegar la respuesta aquí.</p>
       <label>Qué quieres hacer<select value={funcionIA} onChange={e=>{setFuncionIA(e.target.value as FuncionAsistenteIA);setPromptIA('')}}>
