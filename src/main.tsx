@@ -66,6 +66,8 @@ function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guarda
   const [mensajePin,setMensajePin]=useState('')
   async function guardarNuevoPin(){const ok=await guardarPin(nuevoPin,confirmacionPin);setMensajePin(ok?'PIN guardado. Se solicitará al abrir NKB.':'No se pudo guardar: usa seis dígitos y confirma que coincidan.');if(ok){setNuevoPin('');setConfirmacionPin('')}}
   async function desactivarPin(){const ok=await quitarPin(pinActual);setMensajePin(ok?'Bloqueo por PIN desactivado.':'PIN incorrecto.');if(ok)setPinActual('')}
+  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>Bloqueo visual de la interfaz; no cifra los datos almacenados en el teléfono.</small></section></main>
+
   return (
     <section className="settings-page">
       <div className="page-intro">
