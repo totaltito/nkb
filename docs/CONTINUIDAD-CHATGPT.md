@@ -424,3 +424,18 @@ Priorizar pruebas manuales de los flujos de estudio ya implementados (buscador, 
 4. Preparar una propuesta de cierre de PR cuando la revisión técnica esté completa. No cambiar el estado de borrador, fusionar ni desplegar sin autorización expresa.
 
 **Criterio de cierre:** completar el recorrido encontrar → comprender → consultar evidencia → estudiar → relacionar → practicar → guardar progreso → retomar. No añadir módulos avanzados que no sean necesarios para ese recorrido.
+
+
+## 21. Auditoría de archivos compartidos entre PR (27-12-2026)
+
+Se compararon los archivos modificados de los PR #59–#64 para anticipar la integración conjunta. Hay archivos compartidos, aunque eso no implica por sí solo un conflicto textual:
+
+- PR #59 y #64: `docs/ESPECIFICACION-FUNCIONAL-NKB.md`.
+- PR #60 y #62: `src/app.css`.
+- PR #61 y #62: `src/Inicio.tsx` y `src/main.tsx`.
+- PR #61 y #63: `src/main.tsx`.
+- PR #62 y #63: `src/main.tsx`.
+
+Las modificaciones revisadas de `src/main.tsx` incorporan funcionalidades distintas (navegación/retomar, tutorial y visibilidad de contraseñas). Las de `src/Inicio.tsx` y `src/app.css` también parecen estar en zonas funcionales distintas. Aun así, la integración conjunta debe validarse con una compilación y pruebas después de combinar los cambios; el CI verde de cada PR aislado no demuestra la compatibilidad del conjunto.
+
+No se modificaron ramas funcionales ni se fusionó ningún PR. Mantener como requisito previo al cierre una comprobación de integración que incluya los seis cambios, sin desplegar ni alterar `main` antes de la autorización del usuario.
