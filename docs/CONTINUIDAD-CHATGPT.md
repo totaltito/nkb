@@ -87,3 +87,35 @@ Al abrir una conversación nueva:
 8. No afirmar que un cambio fue guardado, fusionado o desplegado hasta verificar la respuesta de GitHub.
 
 **Principio rector:** el código real y GitHub determinan el estado; el chat solo coordina el trabajo.
+
+
+## 7. Continuidad — revisión de Etapa 5 (27-12-2026)
+
+**Estado de ramas y PR al continuar la auditoría:**
+- `main` continúa en `602a12f54defc581c0fb666b402573c93046e42a`.
+- PR #59 (este documento) permanece abierto, en borrador y sin fusionar. Sus validaciones anteriores terminaron correctamente; cualquier actualización de este archivo vuelve a requerir CI.
+- PR #60: https://github.com/totaltito/nkb/pull/60 — correcciones acotadas al modelo cardiovascular. Rama: `fix/modelo-cardiovascular-flujo-accesibilidad`. HEAD auditado al actualizar este checkpoint: `2d975fa86cfa8941f3ddad67b5230554abcf1810`. PR abierto, en borrador y no fusionado; CI estaba en ejecución (no declarar validación hasta consultar GitHub).
+
+### Auditoría del modelo cardiovascular
+
+Archivos revisados: `src/ModeloCardiovascular.tsx`, `src/modelos.ts`, `src/ModelosPatologia.tsx`, `tests/modelos.test.ts`, `src/app.css` y `docs/DISENO-SISTEMA-MODELOS-INTERACTIVOS.md`.
+
+Hallazgos y cambios propuestos en PR #60:
+1. El marcador de flujo de salida aórtico se dibujaba siempre; se condicionó a la fase de eyección.
+2. La lógica de flujo mitral, aórtico y regurgitante se extrajo a `obtenerFlujosFase` y se añadieron pruebas unitarias para sus combinaciones principales.
+3. El CSS ya respetaba movimiento reducido para la animación del SVG, pero el temporizador React seguía avanzando fases. Se añadió lectura de `prefers-reduced-motion`, se desactiva la reproducción automática con esa preferencia y se conservan controles manuales.
+4. Se añadió una fuente específica para insuficiencia mitral: NCBI Bookshelf, `https://www.ncbi.nlm.nih.gov/books/NBK553135/`.
+5. Las fuentes actuales respaldan el ciclo cardíaco (NBK459327), estenosis mitral (NBK430742) e insuficiencia mitral (NBK553135). Esto no equivale a una revisión clínica independiente completa ni cambia el estado de revisión a «revisado».
+
+### Pendientes al retomar
+
+1. Consultar el estado final de CI del PR #60 y revisar logs si falla. No fusionar sin autorización.
+2. Revisar visualmente en móvil Android las flechas, controles, desbordamientos y estados de movimiento reducido; CI no sustituye esta comprobación manual.
+3. Completar revisión científica de cada afirmación y dejar explícita la limitación cualitativa; no introducir valores hemodinámicos ni cálculos.
+4. Revisar accesibilidad con teclado/lector de pantalla y la interacción de reproducción al cambiar de preferencia de movimiento.
+5. Mantener PR #59 y #60 sin fusionar hasta aprobación del usuario. No desplegar desde estas ramas.
+
+**Fuentes clínicas consultadas:**
+- Cardiac Cycle: https://www.ncbi.nlm.nih.gov/books/NBK459327/
+- Mitral Stenosis: https://www.ncbi.nlm.nih.gov/books/NBK430742/
+- Mitral Regurgitation: https://www.ncbi.nlm.nih.gov/books/NBK553135/
