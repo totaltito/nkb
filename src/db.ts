@@ -61,7 +61,7 @@ export type Caso = {
   modificada: string
 }
 
-export type CategoriaPregunta = 'fisiologia' | 'fisiopatologia' | 'farmacologia' | 'diagnostico' | 'tratamiento' | 'cuidados' | 'general'
+export type CategoriaPregunta = 'fisiologia' | 'fisiopatologia' | 'farmacologia' | 'diagnostico' | 'tratamiento' | 'cuidados' | 'guias' | 'revisiones' | 'general'
 export type EstadoPregunta = 'abierta' | 'respondida' | 'en-espera'
 export type PreguntaCaso = {
   id: string
