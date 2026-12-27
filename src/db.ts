@@ -22,7 +22,25 @@ export const camposArticulo = [
   ['relevancia', 'Relevancia para enfermería'],
 ] as const
 export type CampoArticulo = (typeof camposArticulo)[number][0]
-export type Articulo = Comun & Record<CampoArticulo, string> & { resumen?: string; preguntasRelacionadas?: string[] }
+export type GrupoBiblioteca = 'fundamental' | 'reciente' | 'clinica'
+export type AreaArticulo = 'fisiologia' | 'fisiopatologia' | 'manifestaciones' | 'diagnostico' | 'tratamiento' | 'farmacologia' | 'enfermeria'
+export type IntencionArticulo = 'fundamentos' | 'mecanismo' | 'reciente' | 'comparar' | 'guias' | 'estudios' | 'casos'
+export type CriterioEvaluacion = { nivel: 'sin-evaluar' | 'baja' | 'media' | 'alta'; razon: string }
+export type EvaluacionArticulo = {
+  pertinencia: CriterioEvaluacion
+  aporteEducativo: CriterioEvaluacion
+  calidadMetodologica: CriterioEvaluacion
+  actualidad: CriterioEvaluacion
+  aplicabilidadClinica: CriterioEvaluacion
+}
+export type Articulo = Comun & Record<CampoArticulo, string> & {
+  resumen?: string
+  preguntasRelacionadas?: string[]
+  gruposBiblioteca?: GrupoBiblioteca[]
+  areas?: AreaArticulo[]
+  intenciones?: IntencionArticulo[]
+  evaluacion?: EvaluacionArticulo
+}
 
 export type EstadoCaso = 'en-curso' | 'pausado' | 'completado'
 export type Caso = {
@@ -127,6 +145,18 @@ db.version(5).stores({
 })
 
 db.version(6).stores({
+  casos: 'id, estado, modificada',
+  preguntas: 'id, casoId, estado, modificada',
+  patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',
+  sistemasPatologias: 'id, orden',
+})
+
+// Los nuevos campos bibliográficos son opcionales; esta versión conserva todos los registros anteriores.
+db.version(7).stores({
+  fichas: 'id, modificada',
+  articulos: 'id, modificada',
+  papelera: 'id, tipo, registroId, motivo, fecha',
+  afirmaciones: 'id, fichaId, estado, modificada',
   casos: 'id, estado, modificada',
   preguntas: 'id, casoId, estado, modificada',
   patologias: 'id, nombre, sistemaId, nivelDesarrollo, modificada',

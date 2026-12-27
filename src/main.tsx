@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import Articulos from './Articulos'
+import BibliotecaCientifica from './BibliotecaCientifica'
 import Casos from './Casos'
 import Fichas from './Fichas'
 import Inicio from './Inicio'
@@ -152,7 +152,7 @@ function App() {
 
       {seccion === 'inicio' && <Inicio onNavigate={(destino) => { location.hash = destino }} />}
       {seccion === 'patologias' && <Patologias />}
-      {seccion === 'biblioteca' && <div className="legacy-page"><Articulos key={restauraciones} visible /></div>}
+      {seccion === 'biblioteca' && <div className="legacy-page"><BibliotecaCientifica key={restauraciones} visible /></div>}
       {seccion === 'estudio' && <Casos />}
       {seccion === 'conocimientos' && <div className="legacy-page"><Fichas key={restauraciones} visible /></div>}
       {seccion === 'progreso' && <VistaPreparacion seccion="progreso" />}
