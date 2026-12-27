@@ -337,3 +337,5 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .pdf-annotation-panel textarea{resize:vertical}
 .pdf-privacy-note{padding:.7rem;border-radius:.65rem;background:var(--surface-soft)}
 @media(max-width:420px){.pdf-entry{grid-template-columns:1fr}.pdf-entry>.button{width:100%}.pdf-frame{min-height:360px;height:65vh}}
+.backup-pdf-select{display:grid;gap:.55rem;margin:1rem 0;padding:1rem;border:1px solid var(--line);border-radius:.9rem;background:var(--surface)}
+.backup-pdf-select h3{margin:0}.backup-pdf-select p{margin:0;color:var(--muted);font-size:.75rem;line-height:1.45}.backup-pdf-select label{display:flex;align-items:center;gap:.55rem;font-size:.8rem}.backup-pdf-select input{width:18px;height:18px;margin:0;flex:0 0 auto}
