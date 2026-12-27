@@ -6,6 +6,14 @@ import {
 } from './exportacion'
 import { campo } from './estilos'
 
+type ItemPlan = { id: string; titulo?: string; texto?: string }
+type PlanRegistros = {
+  nuevas: ItemPlan[]
+  cambian: { copia: ItemPlan; telefono: ItemPlan }[]
+  iguales: number
+  soloTelefono: ItemPlan[]
+}
+
 type Vista = {
   copia: Awaited<ReturnType<typeof leerCopia>>
   plan: Awaited<ReturnType<typeof planificar>>
@@ -87,8 +95,13 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
     }
   }
 
-  const grupos = vista
-    ? ([['Fichas', vista.plan.fichas], ['Artículos', vista.plan.articulos]] as const)
+  const grupos: [string, PlanRegistros | null][] = vista
+    ? [
+      ['Casos de estudio', vista.plan.casos as PlanRegistros],
+      ['Preguntas', vista.plan.preguntas as PlanRegistros],
+      ['Fichas', vista.plan.fichas as PlanRegistros],
+      ['Artículos', vista.plan.articulos as PlanRegistros | null],
+    ]
     : []
 
   return (
@@ -123,7 +136,7 @@ export default function Respaldo({ alRestaurar }: { alRestaurar: () => void }) {
                   </p>
                   {plan.cambian.map(({ copia, telefono }) => (
                     <p key={copia.id}>
-                      «{'titulo' in copia ? copia.titulo : 'texto' in copia ? copia.texto : copia.id}»: hay dos versiones. Por ahora se conservará la del teléfono y la versión de la copia no se importará hasta que exista un historial recuperable.
+                      «{copia.titulo ?? copia.texto ?? copia.id}»: hay dos versiones. Por ahora se conservará la del teléfono y la versión de la copia no se importará hasta que exista un historial recuperable.
                     </p>
                   ))}
                 </>
