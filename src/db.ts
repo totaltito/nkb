@@ -36,7 +36,7 @@ export type EvaluacionArticulo = {
   aplicabilidadClinica: CriterioEvaluacion
 }
 export type CampoCambioCientifico = 'titulo' | 'autores' | 'anio' | 'revista' | 'doi' | 'pmid' | 'url' | 'resumen'
-export type CambioCientificoArticulo = { id: string; campo: CampoCambioCientifico; anterior: string; nuevo: string; fuente: string; fecha: string; estado: 'pendiente' | 'aplicado' | 'descartado' }
+export type CambioCientificoArticulo = { id: string; campo: CampoCambioCientifico; anterior: string; nuevo: string; fuente: string; urlFuente?: string; fecha: string; estado: 'pendiente' | 'aplicado' | 'descartado' }
 export type Articulo = Comun & Record<CampoArticulo, string> & {
   resumen?: string
   preguntasRelacionadas?: string[]
