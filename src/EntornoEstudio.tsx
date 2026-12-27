@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { db, type Articulo, type ConceptoEstudio, type EstudioArticulo, type PreguntaEstudio, type BorradorIA, type FuncionAsistenteIA } from './db'
+import { db, type Articulo, type ConceptoEstudio, type EstudioArticulo, type PreguntaEstudio, type BorradorIA, type FuncionAsistenteIA, type TraduccionResumen } from './db'
 
 type Seccion = { id: string; nombre: string; contenido: string }
 const estadoPregunta: PreguntaEstudio['estado'][] = ['pendiente', 'en-revision', 'resuelta', 'descartada']
@@ -30,7 +30,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
   const [ubicacionConcepto, setUbicacionConcepto] = useState('Resumen')
   const [preguntas, setPreguntas] = useState<PreguntaEstudio[]>([])
   const [nuevaPregunta, setNuevaPregunta] = useState('')
-  const [pestana, setPestana] = useState<'fuente' | 'sintesis' | 'apuntes' | 'asistente'>('fuente')
+  const [pestana, setPestana] = useState<'fuente' | 'sintesis' | 'apuntes' | 'asistente' | 'traduccion'>('fuente')
   const [borradoresIA,setBorradoresIA]=useState<BorradorIA[]>([])
   const [funcionIA,setFuncionIA]=useState<FuncionAsistenteIA>('explicar')
   const [articuloCompararId,setArticuloCompararId]=useState('')
@@ -38,6 +38,10 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
   const [promptIA,setPromptIA]=useState('')
   const [respuestaIA,setRespuestaIA]=useState('')
   const [estadoIA,setEstadoIA]=useState('')
+  const [textoTraduccion,setTextoTraduccion]=useState('')
+  const [servicioTraduccion,setServicioTraduccion]=useState<TraduccionResumen['servicio']>('deepl')
+  const [traduccion,setTraduccion]=useState<TraduccionResumen|undefined>(undefined)
+  const [estadoTraduccion,setEstadoTraduccion]=useState('')
   const [cargado, setCargado] = useState(false)
   const [guardado, setGuardado] = useState('')
   const [mostrarCierre, setMostrarCierre] = useState(false)
@@ -58,6 +62,9 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
       setApuntes(estudio?.apuntes ?? '')
       setEtiquetas(estudio?.etiquetas ?? [])
       setBorradoresIA(estudio?.borradoresIA ?? [])
+      setTraduccion(estudio?.traduccion)
+      setTextoTraduccion(estudio?.traduccion?.texto ?? '')
+      setServicioTraduccion(estudio?.traduccion?.servicio ?? 'deepl')
       setArticulosDisponibles(todosArticulos.filter(a=>a.id!==articulo.id))
       setConceptos(todosConceptos.filter(c => c.articuloIds.includes(articulo.id)))
       setPreguntas(preguntasGuardadas.sort((a,b)=>a.creada.localeCompare(b.creada)))
@@ -71,7 +78,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
     const temporizador = window.setTimeout(async () => {
       const registro: EstudioArticulo = {
         id: articulo.id, articuloId: articulo.id, seccionActual: seccion, posicion,
-        sintesis, apuntes, etiquetas, borradoresIA, modificada: new Date().toISOString(),
+        sintesis, apuntes, etiquetas, borradoresIA, traduccion, modificada: new Date().toISOString(),
       }
       try {
         await db.estudiosArticulos.put(registro)
@@ -79,7 +86,7 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
       } catch { setGuardado('No se pudo guardar. Comprueba el espacio disponible.') }
     }, 550)
     return () => window.clearTimeout(temporizador)
-  }, [articulo.id, cargado, seccion, posicion, sintesis, apuntes, etiquetas, borradoresIA])
+  }, [articulo.id, cargado, seccion, posicion, sintesis, apuntes, etiquetas, borradoresIA, traduccion])
 
   async function agregarEtiqueta() {
     const valor = nuevaEtiqueta.trim().replace(/^#/, '')
@@ -123,6 +130,18 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
     comparar:'Comparar artículos',relacionar:'Relacionar con otras patologías y enfermería',
     analizar:'Análisis crítico','crear-apuntes':'Proponer apuntes estructurados',
   }
+
+  async function copiarResumenOriginal(){
+    if(!articulo.resumen){setEstadoTraduccion('No hay resumen original disponible para copiar.');return}
+    try{await navigator.clipboard.writeText(articulo.resumen);setEstadoTraduccion('Resumen original copiado. Pégalo en el servicio de traducción que prefieras.')}
+    catch{setEstadoTraduccion('No se pudo copiar automáticamente. Selecciona y copia el resumen original desde la pestaña Fuente publicada.')}
+  }
+  function guardarTraduccion(){
+    if(!textoTraduccion.trim()){setEstadoTraduccion('Pega primero el texto traducido.');return}
+    const nueva:TraduccionResumen={texto:textoTraduccion.trim(),servicio:servicioTraduccion,fecha:new Date().toISOString()}
+    setTraduccion(nueva);setEstadoTraduccion('Traducción guardada por separado. El resumen original permanece intacto.')
+  }
+
   async function generarPromptIA(){
     const segundo=funcionIA==='comparar'&&articuloCompararId?await db.articulos.get(articuloCompararId):undefined
     const instrucciones:Record<FuncionAsistenteIA,string>={
@@ -193,10 +212,25 @@ export default function EntornoEstudio({ articulo, cerrar }: { articulo: Articul
       <button className={pestana==='sintesis'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('sintesis')}>Síntesis NKB</button>
       <button className={pestana==='apuntes'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('apuntes')}>Mis apuntes</button>
       <button className={pestana==='asistente'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('asistente')}>Asistente IA manual</button>
+      <button className={pestana==='traduccion'?'mode-choice selected':'mode-choice'} onClick={()=>setPestana('traduccion')}>Traducción</button>
     </div>
     {pestana==='fuente' && <div className="study-source"><p className="intro-warning">Contenido bibliográfico disponible en NKB. No equivale al texto completo del artículo.</p><h4>{contenidoActual.nombre}</h4><p>{contenidoActual.contenido}</p>{articulo.doi && <p>DOI: <a href={articulo.url || 'https://doi.org/'+articulo.doi.replace(/^https?:\/\/doi\.org\//,'')} target="_blank" rel="noreferrer">{articulo.doi}</a></p>}</div>}
     {pestana==='sintesis' && <label className="study-writing">Síntesis de conocimiento NKB<textarea rows={7} value={sintesis} onChange={e=>setSintesis(e.target.value)} placeholder="Escribe una síntesis propia basada en la fuente. Añade referencias y distingue lo que la fuente afirma de tu interpretación." /></label>}
     {pestana==='apuntes' && <label className="study-writing">Mis apuntes personales<textarea rows={7} value={apuntes} onChange={e=>setApuntes(e.target.value)} placeholder="Ideas, dudas y conexiones personales. Estos apuntes no modifican el artículo original." /></label>}
+
+
+    {pestana==='traduccion' && <section className="study-translation-panel">
+      <p className="intro-warning">La traducción es opcional y manual. NKB no envía el resumen automáticamente. Conserva el original y revisa los términos clínicos antes de utilizar la traducción.</p>
+      <div className="study-translation-original"><strong>Resumen original</strong><p>{articulo.resumen||'No hay resumen disponible.'}</p><button className="button button-secondary" disabled={!articulo.resumen} onClick={()=>void copiarResumenOriginal()}>Copiar resumen original</button></div>
+      <p>Abre un servicio externo, pega el resumen y trae aquí el resultado.</p>
+      <div className="study-translation-links"><a href="https://www.deepl.com/translator" target="_blank" rel="noreferrer">Abrir DeepL</a><a href="https://libretranslate.com/" target="_blank" rel="noreferrer">Abrir LibreTranslate</a></div>
+      <label>Servicio utilizado<select value={servicioTraduccion} onChange={e=>setServicioTraduccion(e.target.value as TraduccionResumen['servicio'])}><option value="deepl">DeepL</option><option value="libretranslate">LibreTranslate</option><option value="otro">Otro servicio</option></select></label>
+      <label>Traducción del resumen<textarea rows={7} value={textoTraduccion} onChange={e=>setTextoTraduccion(e.target.value)} placeholder="Pega aquí la traducción. El texto original no se modifica."/></label>
+      <button className="button button-primary" onClick={guardarTraduccion}>Guardar traducción</button>
+      <p role="status">{estadoTraduccion}</p>
+      {traduccion&&<div className="study-translation-saved"><strong>Traducción guardada · {traduccion.servicio} · {new Date(traduccion.fecha).toLocaleDateString('es-CL')}</strong><p>{traduccion.texto}</p></div>}
+      <small>Los servicios externos pueden tener límites, requerir cuenta o procesar el texto según sus propias condiciones. No pegues información identificable de pacientes.</small>
+    </section>}
 
     {pestana==='asistente' && <section className="study-ai-panel">
       <p className="intro-warning">Modo manual: NKB no envía tus datos a una IA. Copia solo el contexto bibliográfico que quieras compartir y vuelve a pegar la respuesta aquí.</p>

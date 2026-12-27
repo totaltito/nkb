@@ -466,3 +466,10 @@ body:has(.legacy-page) .app-shell{padding-bottom:20px}
 .study-ai-actions{display:flex;gap:.45rem;flex-wrap:wrap}
 .study-ai-actions .button{width:auto;min-height:36px;padding:.4rem .55rem;font-size:.7rem}
 @media(max-width:420px){.study-ai-panel{padding:.75rem}.study-ai-actions .button{flex:1}}
+.study-translation-panel{display:grid;gap:.75rem;padding:1rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface)}
+.study-translation-panel label{display:grid;gap:.3rem;font-size:.8rem}
+.study-translation-panel textarea{resize:vertical;font-size:.8rem;line-height:1.45}
+.study-translation-original,.study-translation-saved{display:grid;gap:.5rem;padding:.8rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface-soft)}
+.study-translation-original p,.study-translation-saved p{margin:0;white-space:pre-wrap;font-size:.8rem;line-height:1.5}
+.study-translation-links{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.8rem;font-weight:700}
+.study-translation-panel>small{font-size:.68rem;line-height:1.45;color:var(--muted)}
