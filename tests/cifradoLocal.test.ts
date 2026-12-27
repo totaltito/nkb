@@ -1,4 +1,6 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
+import { applyEncryptionMiddleware, NON_INDEXED_FIELDS } from 'dexie-encrypted'
 import { afterAll, describe, expect, it } from 'vitest'
 import { db, type Ficha } from '../src/db'
 import { aHexadecimal, crearSalCifrado, derivarClaveCifrado, desdeHexadecimal } from '../src/seguridadLocal'
@@ -88,6 +90,58 @@ describe('cifrado local de NKB', () => {
     expect(almacenado.contenido).toBeUndefined()
     expect(almacenado.__encryptedData).toBeInstanceOf(Uint8Array)
     await db.documentosPdf.delete(documento.id)
+  })
+
+
+  it('migra registros existentes sin cifrar y no los borra si se intenta abrir con otra clave', async () => {
+    const nombre = 'nkb-cifrado-migracion-test'
+    const original = {
+      id: 'ficha-antigua',
+      modificada: '2026-12-27T10:00:00.000Z',
+      titulo: 'Ficha previa a la protección',
+      contenido: 'Este texto debe conservarse durante la migración.',
+    }
+    const antigua = new Dexie(nombre)
+    antigua.version(1).stores({ fichas: 'id, modificada' })
+    await antigua.open()
+    await antigua.table('fichas').put(original)
+    antigua.close()
+
+    const clave = new Uint8Array(32).fill(81)
+    const protegida = new Dexie(nombre)
+    applyEncryptionMiddleware(protegida, clave, { fichas: NON_INDEXED_FIELDS }, async () => {
+      throw new Error('Clave incorrecta: no se borran datos.')
+    })
+    protegida.version(1).stores({ fichas: 'id, modificada' })
+    protegida.version(2).stores({})
+    await protegida.open()
+    expect(await protegida.table('fichas').get(original.id)).toEqual(original)
+
+    const conexion = await new Promise<IDBDatabase>((resolve, reject) => {
+      const solicitud = indexedDB.open(nombre)
+      solicitud.onsuccess = () => resolve(solicitud.result)
+      solicitud.onerror = () => reject(solicitud.error)
+    })
+    const almacenado = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const solicitud = conexion.transaction('fichas', 'readonly').objectStore('fichas').get(original.id)
+      solicitud.onsuccess = () => resolve(solicitud.result)
+      solicitud.onerror = () => reject(solicitud.error)
+    })
+    conexion.close()
+    expect(almacenado.titulo).toBeUndefined()
+    expect(almacenado.contenido).toBeUndefined()
+    expect(almacenado.__encryptedData).toBeInstanceOf(Uint8Array)
+
+    const claveIncorrecta = new Dexie(nombre)
+    applyEncryptionMiddleware(claveIncorrecta, new Uint8Array(32).fill(12), { fichas: NON_INDEXED_FIELDS }, async () => {
+      throw new Error('Clave incorrecta: no se borran datos.')
+    })
+    claveIncorrecta.version(1).stores({ fichas: 'id, modificada' })
+    claveIncorrecta.version(2).stores({})
+    await expect(claveIncorrecta.open()).rejects.toThrow()
+    expect(await protegida.table('fichas').get(original.id)).toEqual(original)
+    protegida.close()
+    claveIncorrecta.close()
   })
 
 })
