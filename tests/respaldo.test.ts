@@ -6,7 +6,7 @@ import { db, type Articulo, type RegistroPapelera } from '../src/db'
 import { recuperarRegistro } from '../src/Papelera'
 
 async function crearArchivo(
-  datos: { fichas: unknown[]; articulos?: unknown[]; papelera?: unknown[] },
+  datos: { fichas: unknown[]; articulos?: unknown[]; papelera?: unknown[]; afirmaciones?: unknown[] },
   versionEsquema = 2,
 ) {
   const bytes = strToU8(JSON.stringify(datos))
@@ -15,6 +15,7 @@ async function crearArchivo(
   const conteos: Record<string, number> = { fichas: datos.fichas.length }
   if (versionEsquema >= 2) conteos.articulos = datos.articulos?.length ?? 0
   if (versionEsquema >= 3) conteos.papelera = datos.papelera?.length ?? 0
+  if (versionEsquema >= 4) conteos.afirmaciones = datos.afirmaciones?.length ?? 0
   const manifiesto = {
     formato: 'nkb-respaldo',
     versionFormato: 1,
@@ -91,7 +92,7 @@ describe('leer copia de seguridad', () => {
     await expect(leerCopia(archivo)).rejects.toThrow('El contenido de la copia no coincide.')
   })
 
-  it('exporta el esquema 3 incluyendo todos los elementos de la Papelera', async () => {
+  it('exporta el esquema 4 incluyendo afirmaciones y todos los elementos anteriores', async () => {
     const archivada: RegistroPapelera = {
       id: 'papelera-exportada',
       tipo: 'ficha',
@@ -101,15 +102,16 @@ describe('leer copia de seguridad', () => {
       registro: { ...ficha, id: 'ficha-antigua' },
     }
     const { zip, manifiesto } = await crearPaqueteRespaldo(
-      { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada] },
+      { fichas: [ficha], articulos: [articulo({ id: 'articulo-exportado' })], papelera: [archivada], afirmaciones: [] },
       '2026-12-26T12:00:00.000Z',
     )
-    expect(manifiesto.versionEsquema).toBe(3)
-    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1 })
+    expect(manifiesto.versionEsquema).toBe(4)
+    expect(manifiesto.conteos).toEqual({ fichas: 1, articulos: 1, papelera: 1, afirmaciones: 0 })
     const leido = await leerCopia(new File([zip], 'respaldo-exportado.zip'))
     expect(leido.fichas).toEqual([ficha])
     expect(leido.articulos).toHaveLength(1)
     expect(leido.papelera).toEqual([archivada])
+    expect(leido.afirmaciones).toEqual([])
   })
 
   it('lee el esquema 1 sin artículos ni papelera', async () => {
@@ -127,6 +129,18 @@ describe('leer copia de seguridad', () => {
     expect(resultado.fichas).toEqual([ficha])
     expect(resultado.articulos).toEqual([articuloAntiguo])
     expect(resultado.papelera).toEqual([])
+  })
+
+  it('lee el esquema 4 conservando afirmaciones y sus respaldos', async () => {
+    const afirmacion = {
+      id: 'afirmacion-respaldo', fichaId: 'ficha-1', texto: 'La afirmación de prueba',
+      naturaleza: 'interpretacion', estado: 'revisada',
+      respaldos: [{ articuloId: 'articulo-1', ubicacion: 'Resultados, p. 4', fragmento: 'Texto fuente', relacion: 'directa' }],
+      creada: '2026-12-26T10:00:00.000Z', modificada: '2026-12-26T11:00:00.000Z',
+    }
+    const archivo = await crearArchivo({ fichas: [ficha], articulos: [articulo()], papelera: [], afirmaciones: [afirmacion] }, 4)
+    const resultado = await leerCopia(archivo)
+    expect(resultado.afirmaciones).toEqual([afirmacion])
   })
 
   it('lee el esquema 3 conservando fichas, artículos y papelera', async () => {
