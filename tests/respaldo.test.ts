@@ -180,7 +180,7 @@ describe('leer copia de seguridad', () => {
       opciones:[{id:'a',texto:'Aumenta el paso mitral'},{id:'b',texto:'Se dificulta el llenado'}],
       respuestaCorrecta:'b',respuestaEsperada:'El flujo diastólico se ve limitado por el orificio estrecho.',
       palabrasClave:['diástole','gradiente'],explicacion:'El estrechamiento aumenta la resistencia al flujo.',
-      historial:[{id:'intento-1',respuesta:'Aumenta el paso',resultado:'requiere-revision' as const,coincidencias:[],fecha:'2026-12-27T10:00:00.000Z'}],
+      historial:[{id:'intento-1',respuesta:'Aumenta el paso',resultado:'requiere-revision' as const,coincidencias:[],fecha:'2026-12-27T10:00:00.000Z'}],intervaloDias:1,proximaRevision:'2026-12-28T10:00:00.000Z',
       creada:'2026-12-27T09:00:00.000Z',modificada:'2026-12-27T10:00:00.000Z',
     }
     const caso = {id:'caso-evaluacion',titulo:'Caso mitral',contexto:'',objetivo:'',estado:'en-curso' as const,etapaActual:1,creada:'2026-12-27T08:00:00.000Z',modificada:'2026-12-27T08:00:00.000Z'}
@@ -192,7 +192,7 @@ describe('leer copia de seguridad', () => {
     })
     const copia=await leerCopia(new File([zip],'autoevaluacion.zip'))
     expect(copia.preguntasEstudio?.[0]).toMatchObject({
-      tipo:'seleccion-multiple',respuestaCorrecta:'b',casoId:'caso-evaluacion',
+      tipo:'seleccion-multiple',respuestaCorrecta:'b',intervaloDias:1,proximaRevision:'2026-12-28T10:00:00.000Z',casoId:'caso-evaluacion',
       patologiaId:'patologia-evaluacion',historial:[{resultado:'requiere-revision'}],
     })
     expect(copia.preguntasEstudio?.[0].opciones).toHaveLength(2)
