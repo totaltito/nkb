@@ -297,3 +297,13 @@ La primera versión del tutorial se amplió dentro del mismo PR #62:
 - HEAD actual PR #62: `8b49cfb18415cad074799b2b50cac348e0c4fe2c`.
 - GitHub Actions push #52122245884 estaba en ejecución y pull_request #52122251299 en cola al registrar este checkpoint. No declarar CI correcto hasta confirmar ambas ejecuciones.
 - PR #62 sigue en borrador y no se ha fusionado ni desplegado.
+
+### Fuente científica integrada en los datos de demostración (27-12-2026)
+El conjunto de demostración de PR #62 ahora incorpora una revisión real de acceso abierto:
+- Rudiktyo E, Teske AJ, Yonas E, et al. *Upstream and Downstream Cardiovascular Changes in Rheumatic Mitral Stenosis: An Update*. Journal of Clinical Medicine. 2025;14:2639. DOI: `10.3390/jcm14082639`; PMCID: `PMC12027831`.
+- Texto completo: https://pmc.ncbi.nlm.nih.gov/articles/PMC12027831/
+- PDF original: https://pmc.ncbi.nlm.nih.gov/articles/PMC12027831/pdf/
+- El artículo describe expresamente su metodología como revisión narrativa y declara licencia CC BY; el registro de demostración marca que hay que revisar el texto completo y no tratarlo como guía clínica ni extrapolar recomendaciones terapéuticas.
+- Se crea también un registro `EstudioArticulo` y se vincula la revisión a los conceptos, pregunta de autoevaluación, objetivo, bitácora y relaciones de la patología.
+- El PDF no se copia automáticamente al almacenamiento local; el estudiante puede descargarlo desde el editor oficial e importarlo desde el módulo PDF.
+- HEAD PR #62: `b44271cf28398745ce99cd6a6145bf2f75a2ef38`; CI pendiente de ejecución.
