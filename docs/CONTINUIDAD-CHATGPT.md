@@ -466,3 +466,28 @@ Nota: los identificadores de ejecución de #60–#63 se corresponden con los IDs
 - La API informa `mergeable=true` individualmente, pero no se ha ejecutado un build sobre una combinación de los seis cambios.
 - No se ha creado una rama de integración ni se han fusionado PR. No se modificó `main` ni se publicó.
 - Siguiente paso: preparar una integración temporal aislada solo si puede validarse sin cambiar el estado de los PR originales; de lo contrario, mantener explícita la limitación y pedir autorización antes de cualquier operación que altere PR o ramas funcionales.
+
+
+## 23. Continuidad — cierre de comprobaciones CI y auditoría SciELO (27-12-2026)
+
+### Estado actualizado de PR y CI
+- PR #59 HEAD actual: `b638e73b611579a2c7f238bcc32e6a548cefbd04`. GitHub Actions push #746 (run id `52178938242`) y pull_request #747 (run id `52178944560`) terminaron con conclusión `success`.
+- PR #60–#64 mantienen los HEAD registrados en la sección 22. Sus ejecuciones push y pull_request siguen siendo las últimas comprobaciones CI conocidas y finalizaron correctamente.
+- Consulta de metadatos: PR #59–#64 continúan abiertos, en borrador, no fusionados y con `mergeable=true` individualmente. No hay hilos de revisión inline registrados en ninguno de los seis PR.
+- El estado `mergeable=true` individual no sustituye una compilación de la combinación completa.
+
+### Integración conjunta: limitación técnica
+- Se intentó preparar una copia local aislada para combinar los seis HEAD y ejecutar build/tests, sin modificar ramas remotas.
+- La clonación no pudo comenzar porque el entorno de ejecución no pudo resolver `github.com` (error DNS). Esto es una limitación de conectividad del entorno, no un fallo del repositorio ni una prueba de incompatibilidad entre PR.
+- Por tanto, la combinación de los seis cambios sigue sin compilarse ni probarse conjuntamente. No se creó rama temporal, no se alteraron PR, no se modificó `main` y no se desplegó.
+
+### Evidencia adicional sobre SciELO
+- Se localizó documentación histórica de la interfaz SciELO que muestra explícitamente la exportación de resultados de búsqueda en RSS/XML desde `search.scielo.org/index.php`: https://eventos.scielo.org/scielo-embrapa/files/2014/02/SciELO-e-a-interoperabilidade-editores.pdf (sección «Interface de pesquisa», páginas 27–28 del documento).
+- Esto respalda que el formato RSS utilizado por PR #64 ha existido en la interfaz de búsqueda; no demuestra que la URL y los parámetros actuales sigan operativos, que el endpoint responda desde una PWA ni que CORS permita llamadas directas desde el navegador.
+- La prueba de red real y la validación de resultados actuales siguen pendientes. No sustituirlas por la evidencia histórica ni afirmar que SciELO está caído.
+
+### Próximas acciones
+1. Mantener los PR abiertos en borrador mientras no exista validación conjunta y revisión funcional suficiente.
+2. Reintentar la integración temporal cuando exista un entorno con acceso GitHub, sin cambiar las ramas originales.
+3. Seguir revisando el recorrido educativo y corregir solo defectos concretos; no ampliar módulos por razones tecnológicas.
+4. No marcar PR como listos, fusionar ni desplegar sin autorización expresa del usuario.
