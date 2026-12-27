@@ -28,7 +28,7 @@ const titulos: Record<Seccion, string> = {
   inicio: 'Tu espacio de aprendizaje',
   patologias: 'Patologías',
   biblioteca: 'Biblioteca científica',
-  estudio: 'Casos de estudio',
+  estudio: 'Estudio y autoevaluación',
   conocimientos: 'Conocimientos y apuntes',
   progreso: 'Mi progreso',
   papelera: 'Papelera',
