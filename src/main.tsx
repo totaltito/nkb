@@ -162,7 +162,7 @@ function App() {
   }, [tema, modo])
 
   async function guardarPin(pin:string,confirmar:string){
-    if(!/^\\d{6}$/.test(pin)||pin!==confirmar)return false
+    if(!/^\d{6}$/.test(pin)||pin!==confirmar)return false
     try{const verificador=await crearVerificadorPin(pin);localStorage.setItem('nkb-pin-verificador',verificador);setPinGuardado(verificador);setBloqueado(false);return true}catch{return false}
   }
   async function quitarPin(pin:string){
