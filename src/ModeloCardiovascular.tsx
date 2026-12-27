@@ -47,7 +47,8 @@ export const RECORRIDO_SANGUINEO = [
 export function obtenerFlujosFase(fase: number, modo: 'normal' | 'estenosis' | 'insuficiencia') {
   const flujoMitral = fase === 1 || fase === 2 || fase === 3
   const flujoAortico = fase === 5
-  const flujoRegurgitante = modo === 'insuficiencia' && fase === 5
+  // La regurgitación mitral puede comenzar durante la contracción isovolumétrica y continuar en la eyección.
+  const flujoRegurgitante = modo === 'insuficiencia' && (fase === 4 || fase === 5)
   return { flujoMitral, flujoAortico, flujoRegurgitante }
 }
 
@@ -81,6 +82,12 @@ export default function ModeloCardiovascular() {
 
   const actual = fases[fase]
   const { flujoMitral, flujoAortico, flujoRegurgitante } = obtenerFlujosFase(fase, modo)
+  const valvulasActuales = modo === 'insuficiencia' && fase === 4
+    ? 'Mitral con cierre insuficiente · Aórtica cerrada'
+    : actual.valvula
+  const flujoActual = modo === 'insuficiencia' && fase === 4
+    ? 'Parte de la sangre puede regresar del ventrículo izquierdo a la aurícula izquierda.'
+    : actual.flujo
   const detalle = estructuras.find(x => x.id === estructura) ?? estructuras[1]
 
   return <section className="cardiac-model" aria-labelledby="cardiac-model-title">
@@ -149,7 +156,7 @@ export default function ModeloCardiovascular() {
       <p className="eyebrow">{actual.momento} · FASE {fase + 1} DE {fases.length}</p>
       <h4>{actual.nombre}</h4>
       <p>{actual.descripcion}</p>
-      <div className="phase-facts"><div><strong>Válvulas</strong><span>{actual.valvula}</span></div><div><strong>Movimiento de sangre</strong><span>{actual.flujo}</span></div></div>
+      <div className="phase-facts"><div><strong>Válvulas</strong><span>{valvulasActuales}</span></div><div><strong>Movimiento de sangre</strong><span>{flujoActual}</span></div></div>
     </article>
 
     <div className="structure-explorer">
