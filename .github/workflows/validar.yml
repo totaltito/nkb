@@ -38,3 +38,327 @@ jobs:
           "
       - run: npm test
       - run: npm run build
+
+  integracion-prs-funcionales:
+    name: Integrar PR 59-68 (excepto #66) y validar conjunto
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Obtener el workflow temporal
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Preparar Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Combinar PR funcionales en el runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          git checkout -B integracion origin/main
+          for pr in 59 60 61 62 63 64 65 67 68; do
+            echo "::group::Integrando PR #$pr"
+            git fetch origin "pull/$pr/head:refs/remotes/origin/pr-$pr"
+            if ! git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" merge --no-edit --no-ff "origin/pr-$pr"; then
+              if [ "$pr" = "62" ]; then
+                echo "Resolviendo en el runner el solapamiento conocido de src/main.tsx entre #61 y #62."
+                git checkout --ours -- src/main.tsx
+                python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/main.tsx")
+          s = p.read_text()
+          changes = [
+              ("import Inicio from './Inicio'\n", "import Inicio from './Inicio'\nimport Tutorial from './Tutorial'\n"),
+              ("type Seccion = 'inicio' | 'patologias'", "type Seccion = 'inicio' | 'tutorial' | 'patologias'"),
+              ("  inicio: 'Tu espacio de aprendizaje',\n", "  inicio: 'Tu espacio de aprendizaje',\n  tutorial: 'Ruta guiada de aprendizaje',\n"),
+              ("      {seccion === 'inicio' && <Inicio onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} />}\n",
+               "      {seccion === 'inicio' && <Inicio onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} />}\n      {seccion === 'tutorial' && <Tutorial onNavigate={(destino) => { location.hash = destino }} />}\n"),
+          ]
+          for old, new in changes:
+              if old not in s:
+                  raise SystemExit("No se encontró el anclaje esperado al combinar PR #62: " + old[:80])
+              s = s.replace(old, new, 1)
+          p.write_text(s)
+          PY
+                git add src/main.tsx
+                git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" commit --no-edit
+              elif [ "$pr" = "68" ]; then
+                echo "Combinando en el runner las actualizaciones independientes de tslib (#67) y vite-plugin-pwa (#68)."
+                git checkout --ours -- package.json
+                python3 - <<'PY'
+          import json
+          from pathlib import Path
+          package_path = Path("package.json")
+          lock_path = Path("package-lock.json")
+          package = json.loads(package_path.read_text())
+          lock = json.loads(lock_path.read_text())
+          package["devDependencies"]["vite-plugin-pwa"] = "2.0.0"
+          assert package["dependencies"]["tslib"] == "2.9.1"
+          assert lock["packages"][""]["dependencies"]["tslib"] == "2.9.1"
+          assert lock["packages"][""]["devDependencies"]["vite-plugin-pwa"] == "2.0.0"
+          assert lock["packages"]["node_modules/tslib"]["version"] == "2.9.1"
+          assert lock["packages"]["node_modules/vite-plugin-pwa"]["version"] == "2.0.0"
+          package_path.write_text(json.dumps(package, indent=2) + "\n")
+          PY
+                git add package.json package-lock.json
+                git -c user.name="NKB integration check" -c user.email="actions@users.noreply.github.com" commit --no-edit
+              else
+                echo "Conflicto no previsto al integrar PR #$pr"
+                git status --short
+                exit 1
+              fi
+            fi
+            echo "::endgroup::"
+          done
+      - name: Evaluar candidato vite-plugin-pwa 1.1.0 solo en runner
+        shell: bash
+        run: |
+          echo "La combinación anterior con vite-plugin-pwa 2.0.0 ya pasó; esta ejecución prueba el candidato 1.1.0 sugerido por npm audit sin modificar ramas remotas."
+          npm pkg set devDependencies.vite-plugin-pwa=1.1.0
+          npm install --package-lock-only --ignore-scripts
+      - name: Instalar dependencias de la combinación
+        run: npm ci
+      - name: Auditar dependencias de la combinación
+        shell: bash
+        run: |
+          npm audit --json > /tmp/nkb-audit.json 2>/tmp/nkb-audit.stderr || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('/tmp/nkb-audit.json', 'utf8'));
+          console.log('Vulnerabilidades en dependencias combinadas:', JSON.stringify(audit.metadata?.vulnerabilities ?? audit.error ?? {}, null, 2));
+          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable, via: item.via.map(v => typeof v === 'string' ? v : v.title) }));
+          }
+          NODE
+          npm audit --omit=dev --json > /tmp/nkb-audit-prod.json 2>/tmp/nkb-audit-prod.stderr || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('/tmp/nkb-audit-prod.json', 'utf8'));
+          console.log('Vulnerabilidades en dependencias de producción:', JSON.stringify(audit.metadata?.vulnerabilities ?? audit.error ?? {}, null, 2));
+          NODE
+      - name: Ensayar mitigación transitiva con npm audit fix (solo runner)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp package.json /tmp/nkb-package.json
+          cp package-lock.json /tmp/nkb-package-lock.json
+          echo "Prueba aislada: npm audit fix sin forzar actualizaciones mayores ni modificar ramas de producto."
+          if npm audit fix; then
+            if ! cmp -s package.json /tmp/nkb-package.json; then
+              echo "npm audit fix modificó package.json; se descarta el candidato y se restaura el manifiesto."
+              cp /tmp/nkb-package.json package.json
+              cp /tmp/nkb-package-lock.json package-lock.json
+              npm ci
+            else
+              echo "El manifiesto directo permanece intacto; se valida el lockfile resultante."
+              npm ci
+              npm audit --json > /tmp/nkb-audit-fixed.json 2>/tmp/nkb-audit-fixed.stderr || true
+              node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('/tmp/nkb-audit-fixed.json', 'utf8'));
+          console.log('Resultado tras npm audit fix:', JSON.stringify(audit.metadata?.vulnerabilities ?? audit.error ?? {}, null, 2));
+          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable }));
+          }
+          NODE
+              echo "Cambios transitivos del lockfile (solo runner):"
+              git diff --stat -- package-lock.json
+              git diff -- package-lock.json | head -n 100
+            fi
+          else
+            echo "npm audit fix no pudo aplicar una mitigación segura; se restaura el lockfile original del candidato 1.1.0."
+            cp /tmp/nkb-package.json package.json
+            cp /tmp/nkb-package-lock.json package-lock.json
+            npm ci
+          fi
+      - name: Ensayar override transitivo de glob solo para Workbox (solo runner)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp package.json /tmp/nkb-package-before-override.json
+          cp package-lock.json /tmp/nkb-lock-before-override.json
+          echo "Ensayo aislado de glob 14.0.3 para workbox-build; no se modifica ninguna rama de producto."
+          if npm pkg set 'overrides.workbox-build.glob=14.0.6' && npm install --package-lock-only --ignore-scripts && npm ci; then
+            npm audit --json > /tmp/nkb-audit-override.json 2>/tmp/nkb-audit-override.stderr || true
+            node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const audit = JSON.parse(fs.readFileSync('/tmp/nkb-audit-override.json', 'utf8'));
+          const counts = audit.metadata?.vulnerabilities ?? {};
+          console.log('Auditoría tras override de glob para Workbox:', JSON.stringify(counts, null, 2));
+          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, fixAvailable: item.fixAvailable }));
+          }
+          NODE
+            echo "Override ensayado; tests, build y smoke PWA posteriores validarán esta combinación."
+          else
+            echo "El override no pudo instalarse; se restaura el candidato base y se continúa con la validación original."
+            cp /tmp/nkb-package-before-override.json package.json
+            cp /tmp/nkb-lock-before-override.json package-lock.json
+            npm ci
+          fi
+      - name: Ejecutar pruebas de la combinación
+        run: npm test
+      - name: Compilar la combinación
+        run: npm run build
+      - name: Verificar endpoint RSS y CORS de SciELO
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const params = new URLSearchParams({
+            output: 'rss',
+            site: 'scielo',
+            col: 'org',
+            lang: 'es',
+            q: 'estenosis mitral'
+          });
+          const url = 'https://search.scielo.org/index.php?' + params.toString();
+          const response = await fetch(url, {
+            headers: {
+              Accept: 'application/rss+xml, application/xml, text/xml',
+              Origin: 'https://totaltito.github.io'
+            },
+            signal: AbortSignal.timeout(20000)
+          });
+          const xml = await response.text();
+          const allowOrigin = response.headers.get('access-control-allow-origin');
+          const items = [...xml.matchAll(/<item(?:\s[^>]*)?>/gi)].length;
+          console.log(JSON.stringify({
+            status: response.status,
+            contentType: response.headers.get('content-type'),
+            accessControlAllowOrigin: allowOrigin,
+            isRss: /<rss[\s>]/i.test(xml),
+            itemCount: items,
+            preview: xml.slice(0, 300)
+          }, null, 2));
+          if (!response.ok || !/<rss[\s>]/i.test(xml)) {
+            console.warn('Resultado no concluyente: SciELO no entregó RSS al runner. No se puede inferir que el servicio esté caído ni que CORS falle; revisar bloqueo anti-bot o repetir desde navegador real.');
+          } else if (allowOrigin !== '*' && allowOrigin !== 'https://totaltito.github.io') {
+            console.warn('El feed RSS respondió, pero esta respuesta no incluye una cabecera CORS válida para https://totaltito.github.io.');
+          } else if (items === 0) {
+            console.warn('El feed RSS respondió, pero la consulta de prueba no devolvió elementos.');
+          } else {
+            console.log('SciELO respondió con RSS y una cabecera CORS compatible con el dominio de NKB.');
+          }
+          NODE
+
+      - name: Instalar Chromium para prueba PWA
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.0
+          npx playwright install chromium
+      - name: Probar service worker y navegación offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx vite preview --host 127.0.0.1 --port 4173 > /tmp/nkb-preview.log 2>&1 &
+          for intento in {1..30}; do
+            if curl -fsS http://127.0.0.1:4173/nkb/ > /dev/null; then break; fi
+            sleep 1
+          done
+          if ! curl -fsS http://127.0.0.1:4173/nkb/ > /dev/null; then
+            cat /tmp/nkb-preview.log
+            exit 1
+          fi
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const password = 'NkbPruebaSegura2026!';
+          const browser = await chromium.launch({ headless: true });
+          try {
+            const context = await browser.newContext();
+            const page = await context.newPage();
+            const errores = [];
+            page.on('pageerror', error => errores.push(error.message));
+            const response = await page.goto('http://127.0.0.1:4173/nkb/', { waitUntil: 'networkidle' });
+            if (!response?.ok()) throw new Error('La PWA no respondió correctamente al abrirse.');
+
+            const registro = await page.evaluate(async () => {
+              if (!('serviceWorker' in navigator)) return null;
+              const r = await Promise.race([
+                navigator.serviceWorker.ready,
+                new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout esperando service worker')), 20000))
+              ]);
+              return { scope: r.scope, script: r.active?.scriptURL ?? '', active: Boolean(r.active) };
+            });
+            if (!registro?.active) throw new Error('No se activó el service worker.');
+
+            const camposIniciales = page.locator('.encryption-gate input');
+            await camposIniciales.first().waitFor();
+            await page.getByRole('button', { name: 'Mostrar contraseña' }).first().click();
+            if (await camposIniciales.first().getAttribute('type') !== 'text') {
+              throw new Error('El control de visibilidad no mostró la contraseña.');
+            }
+            await page.getByRole('button', { name: 'Ocultar contraseña' }).first().click();
+            if (await camposIniciales.first().getAttribute('type') !== 'password') {
+              throw new Error('El control de visibilidad no volvió a ocultar la contraseña.');
+            }
+            await camposIniciales.nth(0).fill(password);
+            await camposIniciales.nth(1).fill(password);
+            await page.getByRole('button', { name: 'Cifrar y proteger mi biblioteca' }).click();
+            await page.locator('.app-shell').waitFor({ timeout: 30000 });
+
+            // Recarga para verificar que el service worker controla la navegación.
+            await page.reload({ waitUntil: 'networkidle' });
+            const campoDesbloqueo = page.locator('.encryption-gate input').first();
+            await campoDesbloqueo.waitFor();
+            await campoDesbloqueo.fill(password);
+            await page.getByRole('button', { name: 'Desbloquear biblioteca' }).click();
+            await page.locator('.app-shell').waitFor({ timeout: 30000 });
+            await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), null, { timeout: 15000 });
+
+            // Ruta guiada y paquete de demostración.
+            await page.evaluate(() => { location.hash = 'tutorial'; });
+            await page.getByRole('heading', { name: 'Estudia de principio a fin: estenosis mitral' }).waitFor();
+            await page.getByRole('button', { name: 'Añadir datos de demostración' }).click();
+            await page.getByText(/Conjunto de demostración añadido/).waitFor({ timeout: 30000 });
+
+            // Búsqueda global y apertura directa del artículo en modo estudio.
+            await page.getByRole('button', { name: 'Buscar en NKB' }).click();
+            await page.getByRole('textbox', { name: 'Buscar en todos tus contenidos' }).fill('estenosis mitral');
+            await page.getByRole('button', { name: 'Artículos', exact: true }).click();
+            const resultadoArticulo = page.getByRole('button', { name: /Upstream and Downstream Cardiovascular Changes/ });
+            await resultadoArticulo.waitFor();
+            await resultadoArticulo.click();
+            await page.getByRole('button', { name: 'Abrir entorno de estudio' }).waitFor();
+            await page.getByRole('button', { name: 'Abrir entorno de estudio' }).click();
+            await page.getByRole('button', { name: 'Ocultar entorno de estudio' }).waitFor();
+
+            // La tarjeta de Inicio debe recuperar el artículo estudiado y su entorno.
+            await page.evaluate(() => { location.hash = 'inicio'; });
+            const continuar = page.locator('.continue-card');
+            await continuar.waitFor();
+            await continuar.click();
+            await page.getByRole('button', { name: 'Ocultar entorno de estudio' }).waitFor();
+
+            // Retirada del paquete: no deben quedar registros demo.
+            await page.evaluate(() => { location.hash = 'tutorial'; });
+            await page.getByRole('button', { name: 'Retirar datos de demostración' }).click();
+            await page.getByText(/Se retiraron los registros identificados de demostración/).waitFor({ timeout: 30000 });
+
+            // Recarga offline y desbloqueo con los datos locales cifrados.
+            await context.setOffline(true);
+            const offline = await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });
+            if (!offline?.ok()) throw new Error('La navegación offline no recuperó el shell de NKB.');
+            await page.locator('.encryption-gate input').first().waitFor();
+            await page.locator('.encryption-gate input').first().fill(password);
+            await page.getByRole('button', { name: 'Desbloquear biblioteca' }).click();
+            await page.locator('.app-shell').waitFor({ timeout: 20000 });
+            const contenido = await page.locator('body').innerText();
+            if (!contenido.trim()) throw new Error('La aplicación no mostró contenido al trabajar offline.');
+            if (errores.length) throw new Error('Errores JavaScript: ' + errores.join(' | '));
+
+            console.log(JSON.stringify({
+              serviceWorker: registro,
+              passwordVisibility: 'ok',
+              tutorialDemoAddRemove: 'ok',
+              globalSearchAndStudyOpen: 'ok',
+              resumeStudy: 'ok',
+              offlineStatus: offline.status(),
+              offlineUnlock: 'ok',
+              pageErrors: errores
+            }, null, 2));
+            await context.setOffline(false);
+          } finally {
+            await browser.close();
+          }
+          NODE
