@@ -4,7 +4,7 @@ import { cambiarEstadoCambioArticulo, clasificarCambioArticulo, coincideArticulo
 import { buscarLiteraturaMultifuente, type ResultadoLiteratura } from './literatura'
 
 type Novedad = ResultadoLiteratura & { patologiaId:string; patologiaNombre:string }
-type CacheNovedades = { fecha:number; resultados:Novedad[]; fuentes:{nombre:string;estado:string;detalle:string}[] }
+type CacheNovedades = { fecha:number; resultados:Novedad[]; fuentes:{nombre:string;estado:string;detalle:string;url?:string}[] }
 type CambioVisible = CambioCientificoArticulo & { articuloId:string; tituloArticulo:string }
 const claveCache='nkb-novedades-cientificas-v1'
 const intervalo=24*60*60*1000
@@ -173,7 +173,7 @@ export default function NovedadesCientificas() {
         <div className="update-actions"><a href={n.url} target="_blank" rel="noreferrer">Consultar fuente</a><button className="button button-secondary" disabled={guardados.includes(n.id)} onClick={()=>void guardar(n)}>{guardados.includes(n.id)?'Guardado':'Guardar artículo'}</button></div>
       </article>)}
     </div>}
-    {fuentes.length>0&&<details className="updates-sources"><summary>Fuentes consultadas y estado</summary>{fuentes.map((f,i)=><p key={f.nombre+'-'+i}><strong>{f.nombre}:</strong> {f.estado} — {f.detalle}</p>)}</details>}
+    {fuentes.length>0&&<details className="updates-sources"><summary>Fuentes consultadas y estado</summary>{fuentes.map((f,i)=><p key={f.nombre+'-'+i}><strong>{f.nombre}:</strong> {f.estado} — {f.detalle} {f.url&&<a href={f.url} target="_blank" rel="noreferrer">Abrir búsqueda en SciELO</a>}</p>)}</details>}
     <small className="updates-last">Última revisión: {ultima}. Las publicaciones encontradas no implican por sí solas un cambio de práctica o de conocimiento.</small>
   </section>
 }
