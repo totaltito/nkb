@@ -122,6 +122,11 @@ describe('estrategias de búsqueda por fuente', () => {
 })
 
 describe('resultados de SciELO', () => {
+  it('genera una búsqueda web directa y codificada como alternativa al RSS', () => {
+    const consulta = generarEstrategiaBusqueda('cuidados de enfermería & seguridad').consultas.find(x => x.fuente === 'SciELO')
+    expect(consulta?.url).toContain('https://search.scielo.org/?')
+    expect(consulta?.url).toContain('q=cuidados+de+enfermer%C3%ADa+%26+seguridad')
+  })
   it('normaliza metadatos RSS y conserva enlace y procedencia', () => {
     const xml = `<?xml version="1.0"?><rss version="2.0"><channel><item>
       <title><![CDATA[Cuidados de enfermería &amp; salud]]></title>
