@@ -3,9 +3,9 @@ export type ResultadoLiteratura = {
   resumen: string; url: string; accesoAbierto: boolean; fuente: string; tipoEstudio: string
   relevanciaPregunta: 'directa' | 'parcial' | 'contextual' | 'por revisar'; relevanciaCaso: 'alta' | 'moderada' | 'por revisar'; notaClasificacion: string
 }
-export type ConsultaFuente = { fuente: string; consulta: string; descripcion: string }
+export type ConsultaFuente = { fuente: string; consulta: string; descripcion: string; url?: string }
 export type EstrategiaBusqueda = { pregunta: string; conceptos: string[][]; consultas: ConsultaFuente[]; fecha: string; advertencias: string[] }
-export type ResultadoBusqueda = { resultados: ResultadoLiteratura[]; estrategia: EstrategiaBusqueda; fuentes: { nombre: string; estado: 'completada' | 'sin-resultados' | 'error'; detalle: string }[] }
+export type ResultadoBusqueda = { resultados: ResultadoLiteratura[]; estrategia: EstrategiaBusqueda; fuentes: { nombre: string; estado: 'completada' | 'sin-resultados' | 'error'; detalle: string; url?: string }[] }
 type Base = Omit<ResultadoLiteratura, 'tipoEstudio' | 'relevanciaPregunta' | 'relevanciaCaso' | 'notaClasificacion'> & { tipoFuente?: string }
 type Grupo = { etiqueta: string; terminos: string[]; mesh?: string[] }
 
@@ -65,7 +65,7 @@ export function generarEstrategiaBusqueda(pregunta: string, categoria = 'general
       { fuente: 'Europe PMC', consulta: epGrupos + epFoco + excluirEpmc, descripcion: foco.descripcion + (excluirEpmc ? ' Excluye reportes y series de casos por defecto.' : ' Incluye reportes/series porque se solicitaron.') },
       { fuente: 'OpenAlex', consulta: [...nucleo.flatMap(g => g.terminos), ...foco.terminos].slice(0, 8).join(' '), descripcion: 'Búsqueda por relevancia temática. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
       { fuente: 'Crossref', consulta: (p + ' ' + foco.terminos.slice(0, 2).join(' ')).trim(), descripcion: 'Consulta bibliográfica complementaria. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
-      { fuente: 'SciELO', consulta: p, descripcion: 'Busca literatura de revistas de la Red SciELO, con especial valor para investigación latinoamericana y publicaciones en español y portugués.' },
+      { fuente: 'SciELO', consulta: p, descripcion: 'Busca literatura de revistas de la Red SciELO, con especial valor para investigación latinoamericana y publicaciones en español y portugués.', url: 'https://search.scielo.org/?' + new URLSearchParams({ q: p, lang: 'es' }).toString() },
     ],
     fecha: new Date().toISOString(),
     advertencias: ['La categoría orienta la búsqueda, pero no sustituye la lectura del título, resumen y texto completo.', 'Los reportes y series de casos se excluyen por defecto cuando el tipo está identificado; registros sin tipo identificable pueden requerir revisión.', 'No se aplican exclusiones NOT sobre otros diseños para evitar perder estudios pertinentes.', 'La calidad metodológica no puede determinarse de forma fiable solo por metadatos; requiere evaluación humana.'],
@@ -228,7 +228,7 @@ export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10,
     try { const registros = await t.fn(); return { nombre: t.nombre, registros, estado: registros.length ? 'completada' as const : 'sin-resultados' as const, detalle: `${registros.length} registro(s)` } }
     catch (e) { return { nombre: t.nombre, registros: [] as Base[], estado: 'error' as const, detalle: e instanceof Error ? e.message : 'Error desconocido' } }
   }))
-  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso,incluirCasos || /case report|case series|reportes? de casos?|series? de casos?/i.test(pregunta)), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle})) }
+  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso,incluirCasos || /case report|case series|reportes? de casos?|series? de casos?/i.test(pregunta)), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle, ...(nombre === 'SciELO' ? { url: c[4].url } : {})})) }
 }
 export async function buscarLiteratura(pregunta: string, limite = 10): Promise<ResultadoLiteratura[]> {
   return (await buscarLiteraturaMultifuente(pregunta,limite)).resultados
