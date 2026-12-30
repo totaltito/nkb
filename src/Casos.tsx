@@ -163,7 +163,7 @@ export default function Casos() {
       setResultadosLiteratura([])
       setDetalleBusqueda(null)
       setBuscandoLiteratura(true)
-      setAvisoLiteratura('Buscando en PubMed, Europe PMC, OpenAlex y Crossref…')
+      setAvisoLiteratura('Buscando en PubMed, Europe PMC, OpenAlex, Crossref y SciELO…')
       const contexto = [casoActivo.titulo, casoActivo.contexto, casoActivo.objetivo].filter(Boolean).join(' ')
       const resultado = await buscarLiteraturaMultifuente(texto, 10, contexto, categoria, conCasos)
       setDetalleBusqueda(resultado)
@@ -330,12 +330,13 @@ export default function Casos() {
                   <summary>Ver criterios y estado de cada fuente</summary>
                   <p><small>Fecha de búsqueda: {new Date(detalleBusqueda.estrategia.fecha).toLocaleString('es-CL')}</small></p>
                   {detalleBusqueda.fuentes.map(f => (
-                    <p key={f.nombre}><strong>{f.nombre}:</strong> {f.estado === 'error' ? 'No disponible' : f.estado === 'sin-resultados' ? 'Sin resultados' : 'Consulta completada'} · {f.detalle}</p>
+                    <p key={f.nombre}><strong>{f.nombre}:</strong> {f.estado === 'error' ? 'No disponible' : f.estado === 'sin-resultados' ? 'Sin resultados' : 'Consulta completada'} · {f.detalle} {f.url && <a href={f.url} target="_blank" rel="noreferrer">Abrir búsqueda en SciELO</a>}</p>
                   ))}
                   {detalleBusqueda.estrategia.consultas.map(q => (
                     <div key={q.fuente} style={{ marginTop: 8 }}>
                       <strong>{q.fuente}</strong>
                       <p><small>{q.descripcion}</small></p>
+                      {q.url && <p><a href={q.url} target="_blank" rel="noreferrer">Abrir esta búsqueda directamente en SciELO</a></p>}
                       <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{q.consulta}</pre>
                     </div>
                   ))}
