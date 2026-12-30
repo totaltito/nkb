@@ -137,6 +137,7 @@ Un artículo se registra una sola vez y puede vincularse a múltiples patología
 - **Cochrane Library:** revisiones sistemáticas y otras evidencias Cochrane; disponibilidad sujeta a acceso del proveedor.
 - **OpenAlex:** descubrimiento y metadatos académicos.
 - **Crossref:** metadatos y resolución de DOI.
+- **SciELO:** búsqueda complementaria en las colecciones de la Red SciELO, especialmente útil para literatura latinoamericana y publicaciones en español y portugués. La consulta automática depende de la disponibilidad de su salida RSS; cuando no responda, se ofrece acceso directo a la búsqueda de SciELO. La procedencia no sustituye la evaluación crítica del diseño, vigencia y calidad metodológica.
 - **SciELO:** búsqueda complementaria en las colecciones de la Red SciELO, especialmente útil para literatura latinoamericana y publicaciones en español y portugués. La procedencia no sustituye la evaluación crítica del diseño, vigencia y calidad metodológica.
 - **Guías:** sociedades científicas y organismos oficiales.
 
