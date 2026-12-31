@@ -322,6 +322,19 @@ export default function Casos() {
               <h3>Literatura para esta pregunta</h3>
               <p><strong>{preguntaBusqueda.texto}</strong></p>
               <p className="muted">Fuentes consultadas: {detalleBusqueda?.fuentes.map(f => f.nombre).join(', ')}.</p>
+              {detalleBusqueda?.estrategia.consultas.find(q => q.fuente === 'SciELO')?.url && (
+                <div className="scielo-direct-search" style={{ border: '1px solid #287d70', borderRadius: 9, padding: 12, margin: '12px 0' }}>
+                  <strong>¿Quieres consultar también SciELO?</strong>
+                  <p style={{ margin: '6px 0 10px' }}><small>Abre el buscador oficial con esta misma pregunta. SciELO puede limitar las consultas automáticas; los resultados que veas allí no se importan automáticamente a NKB.</small></p>
+                  <a
+                    className="button button-primary"
+                    href={detalleBusqueda.estrategia.consultas.find(q => q.fuente === 'SciELO')!.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Buscar directamente en SciELO en una pestaña nueva"
+                  >Buscar directamente en SciELO</a>
+                </div>
+              )}
               <label className="case-filter"><input type="checkbox" checked={incluirCasos} onChange={e => { const v=e.target.checked; setIncluirCasos(v); void buscarTexto(preguntaBusqueda.texto,preguntaBusqueda.categoria,preguntaBusqueda.etapa ?? 1,preguntaBusqueda,v) }} /> Incluir reportes y series de casos en esta búsqueda</label>
               {buscandoLiteratura && <p>Buscando artículos…</p>}
               <p role="status">{avisoLiteratura}</p>
