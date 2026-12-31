@@ -138,7 +138,6 @@ Un artículo se registra una sola vez y puede vincularse a múltiples patología
 - **OpenAlex:** descubrimiento y metadatos académicos.
 - **Crossref:** metadatos y resolución de DOI.
 - **SciELO:** búsqueda complementaria en las colecciones de la Red SciELO, especialmente útil para literatura latinoamericana y publicaciones en español y portugués. La consulta automática depende de la disponibilidad de su salida RSS; cuando no responda, se ofrece acceso directo a la búsqueda de SciELO. La procedencia no sustituye la evaluación crítica del diseño, vigencia y calidad metodológica.
-- **SciELO:** búsqueda complementaria en las colecciones de la Red SciELO, especialmente útil para literatura latinoamericana y publicaciones en español y portugués. La procedencia no sustituye la evaluación crítica del diseño, vigencia y calidad metodológica.
 - **Guías:** sociedades científicas y organismos oficiales.
 
 La interfaz debe indicar qué fuentes se consultaron, cuáles no respondieron o no estuvieron disponibles y las limitaciones de cobertura. No prometer exhaustividad.

@@ -3,6 +3,7 @@ import { db } from './db'
 import NovedadesCientificas from './NovedadesCientificas'
 
 type Conteos = { casos: number; fichas: number; articulos: number; preguntas: number }
+type UltimoEstudio = { articuloId: string; titulo: string; seccion: string; posicion: number }
 type TarjetaHub = 'explora' | 'novedades' | 'actividad' | 'progreso'
 const ordenBase:TarjetaHub[]=['explora','novedades','actividad','progreso']
 const nombresTarjeta:Record<TarjetaHub,string>={explora:'Accesos principales',novedades:'Novedades científicas',actividad:'Resumen de actividad',progreso:'Acceso a mi progreso'}
@@ -24,18 +25,26 @@ function leerOcultas():TarjetaHub[]{
   }catch{return []}
 }
 
-export default function Inicio({ onNavigate }: { onNavigate: (destino: string) => void }) {
+export default function Inicio({ onNavigate }: { onNavigate: (destino: string, resultado?: { tipo: string; id: string; modo?: 'estudio' }) => void }) {
   const [conteos, setConteos] = useState<Conteos>({ casos: 0, fichas: 0, articulos: 0, preguntas: 0 })
   const [orden,setOrden]=useState<TarjetaHub[]>(leerOrden)
   const [ocultas,setOcultas]=useState<TarjetaHub[]>(leerOcultas)
   const [personalizando,setPersonalizando]=useState(false)
+  const [ultimoEstudio,setUltimoEstudio]=useState<UltimoEstudio|null>(null)
 
   useEffect(() => {
     let activo = true
     Promise.all([
-      db.casos.count(), db.fichas.count(), db.articulos.count(), db.preguntas.count(),
-    ]).then(([casos, fichas, articulos, preguntas]) => {
-      if (activo) setConteos({ casos, fichas, articulos, preguntas })
+      db.casos.count(), db.fichas.count(), db.preguntas.count(),
+      db.estudiosArticulos.toArray(), db.articulos.toArray(),
+    ]).then(([casos, fichas, preguntas, estudios, articulosGuardados]) => {
+      if (activo) {
+        setConteos({ casos, fichas, articulos: articulosGuardados.length, preguntas })
+        const idsDisponibles = new Set(articulosGuardados.map(a => a.id))
+        const ultimo = estudios.filter(e => idsDisponibles.has(e.articuloId)).sort((a,b)=>b.modificada.localeCompare(a.modificada))[0]
+        const articulo = ultimo && articulosGuardados.find(a=>a.id===ultimo.articuloId)
+        setUltimoEstudio(ultimo && articulo ? { articuloId: ultimo.articuloId, titulo: articulo.titulo, seccion: ultimo.seccionActual, posicion: ultimo.posicion } : null)
+      }
     }).catch(() => {
       // El HUB conserva su contenido aunque una consulta local no esté disponible.
     })
@@ -100,11 +109,13 @@ export default function Inicio({ onNavigate }: { onNavigate: (destino: string) =
         <div className="hub-orbit" aria-hidden="true"><span>✧</span><i /><b /></div>
       </div>
 
-      <button className="continue-card" onClick={() => onNavigate('estudio')}>
+      <button className="continue-card" onClick={() => ultimoEstudio ? onNavigate('biblioteca',{tipo:'articulo',id:ultimoEstudio.articuloId,modo:'estudio'}) : onNavigate('estudio')}>
         <span className="continue-icon" aria-hidden="true">▶</span>
-        <span className="continue-copy"><small>RETOMAR TU APRENDIZAJE</small><strong>Continuar estudiando</strong><span>Vuelve a tus casos y preguntas de estudio.</span></span>
+        <span className="continue-copy"><small>RETOMAR TU APRENDIZAJE</small><strong>{ultimoEstudio ? ultimoEstudio.titulo : 'Continuar estudiando'}</strong><span>{ultimoEstudio ? `Retomar en: ${ultimoEstudio.seccion} · punto de lectura ${ultimoEstudio.posicion}%` : 'Vuelve a tus casos y preguntas de estudio.'}</span></span>
         <span className="card-arrow" aria-hidden="true">→</span>
       </button>
+
+      <button className="guided-home-card" onClick={() => onNavigate('tutorial')}><span className="hub-card-icon">✦</span><span><strong>Estudio guiado: estenosis mitral</strong><small>Aprende a utilizar NKB con un recorrido práctico por sus módulos.</small></span><span aria-hidden="true">→</span></button>
 
       <div className="hub-customize-bar">
         <span>Organiza tu pantalla de inicio</span>

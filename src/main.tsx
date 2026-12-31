@@ -4,17 +4,19 @@ import Biblioteca from './Biblioteca'
 import Estudio from './Estudio'
 import Conocimientos from './Conocimientos'
 import Inicio from './Inicio'
+import Tutorial from './Tutorial'
 import Respaldo from './Respaldo'
 import Papelera from './Papelera'
 import Patologias from './Patologias'
 import MiProgreso from './MiProgreso'
 import BuscadorGlobal from './BuscadorGlobal'
 import { crearVerificadorPin, verificarPin } from './bloqueo'
+import CampoConVisibilidad from './CampoConVisibilidad'
 import { db } from './db'
 import { activarClaveCifrado, aHexadecimal, crearSalCifrado, derivarClaveCifrado, desdeHexadecimal } from './seguridadLocal'
 import './app.css'
 
-type Seccion = 'inicio' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
+type Seccion = 'inicio' | 'tutorial' | 'patologias' | 'biblioteca' | 'estudio' | 'conocimientos' | 'progreso' | 'papelera' | 'respaldo' | 'configuracion'
 type Tema = 'cientifico' | 'elegante'
 type Modo = 'claro' | 'oscuro'
 
@@ -29,6 +31,7 @@ const seccionesPrincipales: { id: Seccion; nombre: string; icono: string }[] = [
 
 const titulos: Record<Seccion, string> = {
   inicio: 'Tu espacio de aprendizaje',
+  tutorial: 'Ruta guiada de aprendizaje',
   patologias: 'Patologías',
   biblioteca: 'Biblioteca científica',
   estudio: 'Estudio y autoevaluación',
@@ -102,10 +105,10 @@ function Configuracion({ tema, modo, cambiarTema, cambiarModo, pinActivo, guarda
         <h3>Bloqueo de acceso por PIN</h3>
         <p>Opcional. El PIN bloquea la interfaz al abrir NKB y puedes bloquearla manualmente desde la cabecera.</p>
         <p className="muted">El contenido de tu biblioteca también está cifrado en el almacenamiento local. Este PIN es un bloqueo adicional de la interfaz. Mantén activo el bloqueo de pantalla del teléfono. Si olvidas el PIN no hay recuperación automática: conserva una copia de seguridad. El acceso biométrico no está disponible en esta versión web.</p>
-        <label>Nuevo PIN de 6 dígitos<input type="password" inputMode="numeric" maxLength={6} value={nuevoPin} onChange={e=>setNuevoPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6 dígitos" /></label>
-        <label>Confirmar PIN<input type="password" inputMode="numeric" maxLength={6} value={confirmacionPin} onChange={e=>setConfirmacionPin(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="Repite el PIN" /></label>
+        <label>Nuevo PIN de 6 dígitos<CampoConVisibilidad inputMode="numeric" maxLength={6} value={nuevoPin} onChange={v=>setNuevoPin(v.replace(/\D/g,'').slice(0,6))} placeholder="6 dígitos" /></label>
+        <label>Confirmar PIN<CampoConVisibilidad inputMode="numeric" maxLength={6} value={confirmacionPin} onChange={v=>setConfirmacionPin(v.replace(/\D/g,'').slice(0,6))} placeholder="Repite el PIN" /></label>
         <button className="button button-primary" onClick={()=>void guardarNuevoPin()}>{pinActivo?'Cambiar PIN':'Activar PIN'}</button>
-        {pinActivo && <><label>PIN actual para desactivar<input type="password" inputMode="numeric" maxLength={6} value={pinActual} onChange={e=>setPinActual(e.target.value.replace(/\D/g,'').slice(0,6))} /></label><button className="button button-secondary" onClick={()=>void desactivarPin()}>Desactivar PIN</button></>}
+        {pinActivo && <><label>PIN actual para desactivar<CampoConVisibilidad inputMode="numeric" maxLength={6} value={pinActual} onChange={v=>setPinActual(v.replace(/\D/g,'').slice(0,6))} /></label><button className="button button-secondary" onClick={()=>void desactivarPin()}>Desactivar PIN</button></>}
         <p role="status">{mensajePin}</p>
       </div>
       <div className="settings-card">
@@ -146,9 +149,14 @@ function App() {
   const [bloqueado,setBloqueado]=useState(()=>{try{return Boolean(localStorage.getItem('nkb-pin-verificador'))}catch{return false}})
   const [pinIngresado,setPinIngresado]=useState('')
   const [errorBloqueo,setErrorBloqueo]=useState('')
+  const [resultadoBusqueda,setResultadoBusqueda]=useState<{destino:string;tipo:string;id:string;modo?:'estudio'}|null>(null)
 
   useEffect(() => {
-    const cambiar = () => setSeccion(leer())
+    const cambiar = () => {
+      const siguiente = leer()
+      setSeccion(siguiente)
+      setResultadoBusqueda(actual => actual && actual.destino !== siguiente ? null : actual)
+    }
     window.addEventListener('hashchange', cambiar)
     navigator.storage?.persist?.()
     return () => window.removeEventListener('hashchange', cambiar)
@@ -179,7 +187,7 @@ function App() {
   }
   const cambiarTema = (valor: Tema) => setTema(valor)
   const cambiarModo = (valor: Modo) => setModo(valor)
-  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><input type="password" inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={e=>setPinIngresado(e.target.value.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>PIN adicional de la interfaz. El cifrado de la biblioteca se desbloquea con tu contraseña maestra.</small></section></main>
+  if(bloqueado)return <main className="pin-lock-screen"><section><span className="brand-mark">N</span><h1>NKB bloqueada</h1><p>Introduce tu PIN para acceder a tu espacio de estudio.</p><CampoConVisibilidad inputMode="numeric" autoComplete="current-password" maxLength={6} value={pinIngresado} onChange={v=>setPinIngresado(v.replace(/\D/g,'').slice(0,6))} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="PIN de 6 dígitos" /><button className="button button-primary" onClick={()=>void desbloquear()}>Desbloquear</button><p role="alert">{errorBloqueo}</p><small>PIN adicional de la interfaz. El cifrado de la biblioteca se desbloquea con tu contraseña maestra.</small></section></main>
 
 
   return (
@@ -189,14 +197,15 @@ function App() {
           <span className="brand-mark">N</span>
           <span><strong>NKB</strong><small>Nursing Knowledge Base</small></span>
         </a>
-        <div className="header-actions">{pinGuardado && <button className="lock-button" onClick={()=>location.reload()} aria-label="Bloquear NKB" title="Bloquear NKB">⌑</button>}<BuscadorGlobal onNavigate={(destino) => { location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
+        <div className="header-actions">{pinGuardado && <button className="lock-button" onClick={()=>location.reload()} aria-label="Bloquear NKB" title="Bloquear NKB">⌑</button>}<BuscadorGlobal onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} /><a className="settings-button" href="#configuracion" aria-label="Configuración" title="Configuración">⚙</a></div>
       </header>
 
       <div className="page-heading"><span>{titulos[seccion]}</span><span className="heading-dot" /></div>
 
-      {seccion === 'inicio' && <Inicio onNavigate={(destino) => { location.hash = destino }} />}
-      {seccion === 'patologias' && <Patologias />}
-      {seccion === 'biblioteca' && <div className="legacy-page"><Biblioteca key={restauraciones} visible /></div>}
+      {seccion === 'inicio' && <Inicio onNavigate={(destino,resultado) => { setResultadoBusqueda(resultado ? {...resultado,destino} : null); location.hash = destino }} />}
+      {seccion === 'tutorial' && <Tutorial onNavigate={(destino) => { location.hash = destino }} />}
+      {seccion === 'patologias' && <Patologias initialTarget={resultadoBusqueda?.destino==='patologias'?resultadoBusqueda:null} />}
+      {seccion === 'biblioteca' && <div className="legacy-page"><Biblioteca key={restauraciones} visible initialTarget={resultadoBusqueda?.destino==='biblioteca'?resultadoBusqueda:null} /></div>}
       {seccion === 'estudio' && <Estudio />}
       {seccion === 'conocimientos' && <div className="legacy-page"><Conocimientos key={restauraciones} /></div>}
       {seccion === 'progreso' && <MiProgreso />}
@@ -349,10 +358,10 @@ function AccesoCifrado({ children }: { children: ReactNode }) {
         {!config && !cifradoSinConfig && !verificando && <p className="encryption-warning">Si esta biblioteca ya estaba cifrada, introduce la contraseña que usabas. No crees una nueva. La contraseña no se guarda ni se envía a Internet.</p>}
         {!cifradoSinConfig && !verificando && <>
           <label>Contraseña maestra
-            <input type="password" autoComplete={config ? 'current-password' : 'new-password'} value={password} onChange={e=>setPassword(e.target.value)} onKeyDown={e=>{if(e.key==='Enter' && config)void desbloquear()}} placeholder="Mínimo 12 caracteres" />
+            <CampoConVisibilidad autoComplete={config ? 'current-password' : 'new-password'} value={password} onChange={setPassword} onKeyDown={e=>{if(e.key==='Enter' && config)void desbloquear()}} placeholder="Mínimo 12 caracteres" />
           </label>
           {!config && <label>Repetir contraseña
-            <input type="password" autoComplete="new-password" value={confirmacion} onChange={e=>setConfirmacion(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="Repite la contraseña" />
+            <CampoConVisibilidad autoComplete="new-password" value={confirmacion} onChange={setConfirmacion} onKeyDown={e=>{if(e.key==='Enter')void desbloquear()}} placeholder="Repite la contraseña" />
           </label>}
           <button className="button button-primary" disabled={cargando} onClick={()=>void desbloquear()}>{cargando ? 'Protegiendo y abriendo…' : config ? 'Desbloquear biblioteca' : 'Cifrar y proteger mi biblioteca'}</button>
         </>}
