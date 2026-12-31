@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buscarLiteraturaMultifuente, generarEstrategiaBusqueda, normalizarResultadosEuropePmc } from '../src/literatura'
+import { buscarLiteraturaMultifuente, generarEstrategiaBusqueda, normalizarResultadosEuropePmc, normalizarResultadosScielo } from '../src/literatura'
 
 describe('resultados de Europe PMC', () => {
   it('extrae metadatos disponibles y distingue acceso abierto', () => {
@@ -37,7 +37,7 @@ describe('resultados de Europe PMC', () => {
     expect(() => generarEstrategiaBusqueda('  ')).toThrow('demasiado breve')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     const resultado = await buscarLiteraturaMultifuente('estenosis mitral')
-    expect(resultado.fuentes).toHaveLength(4)
+    expect(resultado.fuentes).toHaveLength(5)
     expect(resultado.fuentes.every(f => f.estado === 'error')).toBe(true)
     vi.unstubAllGlobals()
   })
@@ -68,7 +68,7 @@ describe('resultados de Europe PMC', () => {
     vi.stubGlobal('fetch', fetchMock)
     const resultado = await buscarLiteraturaMultifuente('estenosis mitral y reemplazo valvular', 5, '', 'revisiones')
     expect(resultado.fuentes.map(f => f.nombre)).toContain('Cochrane (registros indexados en PubMed)')
-    expect(resultado.fuentes).toHaveLength(5)
+    expect(resultado.fuentes).toHaveLength(6)
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('Cochrane%20Database%20Syst%20Rev'))).toBe(true)
     vi.unstubAllGlobals()
   })
@@ -118,5 +118,90 @@ describe('estrategias de búsqueda por fuente', () => {
   it('explica que la calidad metodológica no se puede determinar solo por metadatos', () => {
     const estrategia = generarEstrategiaBusqueda('Estenosis mitral y hemodinámica')
     expect(estrategia.advertencias.join(' ')).toContain('calidad metodológica')
+  })
+})
+
+describe('resultados de SciELO', () => {
+  it('genera una búsqueda web directa y codificada como alternativa al RSS', () => {
+    const consulta = generarEstrategiaBusqueda('cuidados de enfermería & seguridad').consultas.find(x => x.fuente === 'SciELO')
+    expect(consulta?.url).toContain('https://search.scielo.org/?')
+    expect(consulta?.url).toContain('q=cuidados+de+enfermer%C3%ADa+%26+seguridad')
+  })
+  it('normaliza metadatos RSS y conserva enlace y procedencia', () => {
+    const xml = `<?xml version="1.0"?><rss version="2.0"><channel><item>
+      <title><![CDATA[Cuidados de enfermería &amp; salud]]></title>
+      <link>https://www.scielo.cl/scielo.php?script=sci_arttext&amp;pid=S0034-98872024000100001</link>
+      <description><![CDATA[<p>Estudio sobre cuidados &amp; salud.</p>]]></description><dc:creator>García A</dc:creator>
+      <dc:date>2024-04-10</dc:date><dc:source>Revista Médica de Chile</dc:source>
+    </item></channel></rss>`
+    const [articulo] = normalizarResultadosScielo(xml)
+    expect(articulo).toMatchObject({
+      titulo: 'Cuidados de enfermería & salud', autores: 'García A', anio: '2024',
+      revista: 'Revista Médica de Chile', url: 'https://www.scielo.cl/scielo.php?script=sci_arttext&pid=S0034-98872024000100001',
+      resumen: 'Estudio sobre cuidados & salud.',
+      fuente: 'SciELO', accesoAbierto: true,
+    })
+  })
+  it('rechaza respuestas que no son RSS y omite entradas sin título', () => {
+    expect(() => normalizarResultadosScielo('<html>error</html>')).toThrow('RSS')
+    expect(normalizarResultadosScielo('<rss><channel><item><link>https://example.org</link></item></channel></rss>')).toEqual([])
+  })
+})
+
+describe('integración multifuente y conservación de procedencia', () => {
+  it('fusiona duplicados por DOI sin perder las fuentes ni los metadatos', async () => {
+    const scielo = `<rss><channel><item>
+      <title>Artículo sobre cuidados</title>
+      <link>https://scielo.org/article/1</link>
+      <description>Resumen desde SciELO</description>
+      <dc:creator>Autora A</dc:creator><dc:date>2024-01-01</dc:date>
+      <dc:source>Revista de Enfermería</dc:source>
+      <dc:identifier>https://doi.org/10.1234/abcd.2024.1</dc:identifier>
+    </item></channel></rss>`
+    const respuestas = (url: string) => {
+      if (url.includes('eutils.ncbi.nlm.nih.gov')) {
+        if (url.includes('esearch.fcgi')) return { ok: true, json: async () => ({ esearchresult: { idlist: [] } }) }
+        return { ok: true, json: async () => ({ result: {} }) }
+      }
+      if (url.includes('europepmc')) return { ok: true, json: async () => ({ resultList: { result: [{
+        id: 'E1', source: 'MED', title: 'Artículo sobre cuidados', doi: '10.1234/abcd.2024.1',
+        authorString: 'Autora A', firstPublicationDate: '2024-01-01', abstractText: '',
+        journalTitle: '', isOpenAccess: 'Y',
+      }] } }) }
+      if (url.includes('api.openalex.org')) return { ok: true, json: async () => ({ results: [] }) }
+      if (url.includes('api.crossref.org')) return { ok: true, json: async () => ({ message: { items: [] } }) }
+      if (url.includes('search.scielo.org')) return { ok: true, text: async () => scielo }
+      throw new Error('URL no contemplada: ' + url)
+    }
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => Promise.resolve(respuestas(String(input)) as Response)))
+    const resultado = await buscarLiteraturaMultifuente('cuidados de enfermería')
+    vi.unstubAllGlobals()
+    expect(resultado.resultados).toHaveLength(1)
+    expect(resultado.resultados[0].fuente).toContain('Europe PMC')
+    expect(resultado.resultados[0].fuente).toContain('SciELO')
+    expect(resultado.resultados[0].resumen).toBe('Resumen desde SciELO')
+    expect(resultado.resultados[0].doi).toBe('10.1234/abcd.2024.1')
+  })
+
+  it('conserva resultados de otras fuentes cuando SciELO no responde', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('search.scielo.org')) throw new Error('SciELO no disponible')
+      if (url.includes('eutils.ncbi.nlm.nih.gov')) {
+        if (url.includes('esearch.fcgi')) return { ok: true, json: async () => ({ esearchresult: { idlist: [] } }) } as Response
+        return { ok: true, json: async () => ({ result: {} }) } as Response
+      }
+      if (url.includes('europepmc')) return { ok: true, json: async () => ({ resultList: { result: [{
+        id: 'E2', source: 'MED', title: 'Artículo conservado desde Europe PMC', doi: '10.1234/otro',
+      }] } }) } as Response
+      if (url.includes('api.openalex.org')) return { ok: true, json: async () => ({ results: [] }) } as Response
+      if (url.includes('api.crossref.org')) return { ok: true, json: async () => ({ message: { items: [] } }) } as Response
+      throw new Error('URL no contemplada: ' + url)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const resultado = await buscarLiteraturaMultifuente('cuidados de enfermería')
+    vi.unstubAllGlobals()
+    expect(resultado.fuentes.find(f => f.nombre === 'SciELO')?.estado).toBe('error')
+    expect(resultado.resultados.some(r => r.titulo === 'Artículo conservado desde Europe PMC')).toBe(true)
   })
 })

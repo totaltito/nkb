@@ -3,9 +3,9 @@ export type ResultadoLiteratura = {
   resumen: string; url: string; accesoAbierto: boolean; fuente: string; tipoEstudio: string
   relevanciaPregunta: 'directa' | 'parcial' | 'contextual' | 'por revisar'; relevanciaCaso: 'alta' | 'moderada' | 'por revisar'; notaClasificacion: string
 }
-export type ConsultaFuente = { fuente: string; consulta: string; descripcion: string }
+export type ConsultaFuente = { fuente: string; consulta: string; descripcion: string; url?: string }
 export type EstrategiaBusqueda = { pregunta: string; conceptos: string[][]; consultas: ConsultaFuente[]; fecha: string; advertencias: string[] }
-export type ResultadoBusqueda = { resultados: ResultadoLiteratura[]; estrategia: EstrategiaBusqueda; fuentes: { nombre: string; estado: 'completada' | 'sin-resultados' | 'error'; detalle: string }[] }
+export type ResultadoBusqueda = { resultados: ResultadoLiteratura[]; estrategia: EstrategiaBusqueda; fuentes: { nombre: string; estado: 'completada' | 'sin-resultados' | 'error'; detalle: string; url?: string }[] }
 type Base = Omit<ResultadoLiteratura, 'tipoEstudio' | 'relevanciaPregunta' | 'relevanciaCaso' | 'notaClasificacion'> & { tipoFuente?: string }
 type Grupo = { etiqueta: string; terminos: string[]; mesh?: string[] }
 
@@ -65,6 +65,7 @@ export function generarEstrategiaBusqueda(pregunta: string, categoria = 'general
       { fuente: 'Europe PMC', consulta: epGrupos + epFoco + excluirEpmc, descripcion: foco.descripcion + (excluirEpmc ? ' Excluye reportes y series de casos por defecto.' : ' Incluye reportes/series porque se solicitaron.') },
       { fuente: 'OpenAlex', consulta: [...nucleo.flatMap(g => g.terminos), ...foco.terminos].slice(0, 8).join(' '), descripcion: 'Búsqueda por relevancia temática. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
       { fuente: 'Crossref', consulta: (p + ' ' + foco.terminos.slice(0, 2).join(' ')).trim(), descripcion: 'Consulta bibliográfica complementaria. ' + foco.descripcion + ' Los tipos se revisan tras recuperar registros.' },
+      { fuente: 'SciELO', consulta: p, descripcion: 'Busca literatura de revistas de la Red SciELO, con especial valor para investigación latinoamericana y publicaciones en español y portugués.', url: 'https://search.scielo.org/?' + new URLSearchParams({ q: p, lang: 'es' }).toString() },
     ],
     fecha: new Date().toISOString(),
     advertencias: ['La categoría orienta la búsqueda, pero no sustituye la lectura del título, resumen y texto completo.', 'Los reportes y series de casos se excluyen por defecto cuando el tipo está identificado; registros sin tipo identificable pueden requerir revisión.', 'No se aplican exclusiones NOT sobre otros diseños para evitar perder estudios pertinentes.', 'La calidad metodológica no puede determinarse de forma fiable solo por metadatos; requiere evaluación humana.'],
@@ -110,6 +111,50 @@ async function json(url: string, fuente: string): Promise<any> {
   try { r = await fetch(url, { headers: { Accept: 'application/json' } }) } catch { throw new Error(`No se pudo conectar con ${fuente}. Comprueba tu conexión.`) }
   if (!r.ok) throw new Error(`${fuente} respondió HTTP ${r.status}.`)
   try { return await r.json() } catch { throw new Error(`${fuente} devolvió datos ilegibles.`) }
+}
+function decodificarXml(s: string): string {
+  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'").trim()
+}
+function campoXml(item: string, campo: string): string {
+  const etiqueta = campo.replace(':', '\\:')
+  const re = new RegExp('<(?:[\\w.-]+:)?' + etiqueta + '(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?' + etiqueta + '>', 'i')
+  const valor = item.match(re)?.[1] ?? ''
+  // CDATA debe extraerse antes de retirar etiquetas: el delimitador <![CDATA[...]]>
+  // no es HTML y, si se elimina primero, desaparece también el contenido.
+  const conCdata = valor.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  const texto = conCdata.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  return decodificarXml(texto)
+}
+export function normalizarResultadosScielo(xml: string): Base[] {
+  if (typeof xml !== 'string' || !/<rss[\s>]/i.test(xml)) throw new Error('SciELO devolvió un feed RSS no reconocido.')
+  return [...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)].flatMap(([, item]) => {
+    const titulo = campoXml(item, 'title')
+    if (!titulo) return []
+    const enlace = campoXml(item, 'link')
+    const descripcion = campoXml(item, 'description')
+    const fecha = campoXml(item, 'date') || campoXml(item, 'pubDate')
+    const anio = fecha.match(/\b(19|20)\d{2}\b/)?.[0] ?? ''
+    const autores = campoXml(item, 'creator') || campoXml(item, 'author')
+    const revista = campoXml(item, 'source')
+    const doi = (item.match(/10\.\d{4,9}\/[\w.()/:;-]+/i)?.[0] ?? '').replace(/[.,;]+$/, '')
+    const url = /^https?:\/\//i.test(enlace) ? enlace : (doi ? 'https://doi.org/' + doi : 'https://search.scielo.org/')
+    return [{ id: 'SciELO:' + (doi || url || titulo), titulo, autores, anio, revista, doi, pmid: '', resumen: descripcion, url, accesoAbierto: true, fuente: 'SciELO', tipoFuente: 'Registro de la colección SciELO; tipo documental por verificar' }]
+  })
+}
+async function buscarScielo(q: string, n: number): Promise<Base[]> {
+  const params = new URLSearchParams({ output: 'rss', site: 'scielo', col: 'org', lang: 'es', q })
+  let respuesta: Response
+  try {
+    respuesta = await fetch('https://search.scielo.org/index.php?' + params.toString(), { headers: { Accept: 'application/rss+xml, application/xml, text/xml' } })
+  } catch {
+    throw new Error('No se pudo conectar con SciELO. Comprueba tu conexión.')
+  }
+  if (!respuesta.ok) throw new Error('SciELO respondió HTTP ' + respuesta.status + '.')
+  return normalizarResultadosScielo(await respuesta.text()).slice(0, n)
 }
 function normalizarPubmed(ids: string[], datos: any): Base[] {
   return ids.flatMap(id => {
@@ -171,6 +216,7 @@ export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10,
     { nombre: 'Europe PMC', fn: async () => normalizarResultadosEuropePmc(await json(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(c[1].consulta)}&format=json&pageSize=${n}&resultType=core`,'Europe PMC')) },
     { nombre: 'OpenAlex', fn: async () => normalizarOpenAlex(await json(`https://api.openalex.org/works?search=${encodeURIComponent(c[2].consulta)}&per-page=${n}&sort=relevance_score:desc`,'OpenAlex')) },
     { nombre: 'Crossref', fn: async () => normalizarCrossref(await json(`https://api.crossref.org/works?query.bibliographic=${encodeURIComponent(c[3].consulta)}&rows=${n}`,'Crossref')) },
+    { nombre: 'SciELO', fn: () => buscarScielo(c[4].consulta, n) },
   ]
   if (categoria === 'revisiones') {
     tareas.push({
@@ -182,7 +228,7 @@ export async function buscarLiteraturaMultifuente(pregunta: string, limite = 10,
     try { const registros = await t.fn(); return { nombre: t.nombre, registros, estado: registros.length ? 'completada' as const : 'sin-resultados' as const, detalle: `${registros.length} registro(s)` } }
     catch (e) { return { nombre: t.nombre, registros: [] as Base[], estado: 'error' as const, detalle: e instanceof Error ? e.message : 'Error desconocido' } }
   }))
-  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso,incluirCasos || /case report|case series|reportes? de casos?|series? de casos?/i.test(pregunta)), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle})) }
+  return { resultados: combinar(estados.map(x => x.registros),gs,contextoCaso,incluirCasos || /case report|case series|reportes? de casos?|series? de casos?/i.test(pregunta)), estrategia, fuentes: estados.map(({nombre,estado,detalle}) => ({nombre,estado,detalle, ...(nombre === 'SciELO' ? { url: c[4].url } : {})})) }
 }
 export async function buscarLiteratura(pregunta: string, limite = 10): Promise<ResultadoLiteratura[]> {
   return (await buscarLiteraturaMultifuente(pregunta,limite)).resultados

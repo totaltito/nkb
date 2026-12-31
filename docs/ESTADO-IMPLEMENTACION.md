@@ -12,7 +12,7 @@ Este documento distingue funciones implementadas de límites que siguen pendient
 |---|---|
 | HUB, navegación, temas claro/oscuro y personalización de tarjetas | Implementado |
 | Biblioteca de patologías por sistemas, relaciones y casos | Implementado |
-| Biblioteca científica y búsqueda multifuente | PubMed, Europe PMC, OpenAlex y Crossref |
+| Biblioteca científica y búsqueda multifuente | PubMed, Europe PMC, OpenAlex, Crossref y SciELO (RSS experimental; enlace directo alternativo si no responde) |
 | Grupos Fundamentales, Aportes recientes y Guías/evidencia clínica | Implementado; clasificación manual |
 | Evaluación crítica de artículos | Cinco criterios separados, sin puntuación global automática |
 | Seguimiento de cambios científicos | Historial por artículo, comparación anterior/nuevo, fuente y fecha; aplicar/descartar y clasificación humana |

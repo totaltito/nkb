@@ -752,3 +752,15 @@ No bloquean la integración de las funciones básicas y no deben implementarse s
 - No se fusiona, cierra ni publica ningún PR por esta anotación. No se modifica `main`.
 - No abrir otra ronda de auditoría salvo cambio de código, fallo reproducible o decisión explícita de producto.
 
+
+## 34. Sincronización de SciELO con main (31-12-2026)
+
+- PR #64 continúa abierto, en borrador y sin fusionar: https://github.com/totaltito/nkb/pull/64.
+- Se integraron en la rama `feat/fuente-scielo-busqueda` los 7 commits que faltaban de `main` mediante un commit de merge `477ebfcc58de0ead3e481248572b3b33efd48923`; el commit anterior de la rama era `163b465510b96844e74924a7f5fbe622285c8863` y el segundo padre es el main `bc58af7b43a7b3d303f8df1a8fe8d63a751f9f3d`.
+- La comparación posterior confirma `ahead_by=17`, `behind_by=0`; el diff del PR sigue limitado a seis archivos: especificación, estado de implementación, `src/Casos.tsx`, `src/NovedadesCientificas.tsx`, `src/literatura.ts` y `tests/literatura.test.ts`.
+- Se resolvió el único solapamiento documental conservando la descripción más completa de SciELO (RSS experimental + enlace directo) y eliminando una segunda entrada duplicada.
+- Se actualizó la descripción del PR: ya no contiene identificadores de Actions obsoletos y registra la limitación anti-bot/CORS sin afirmar que el acceso RSS directo demuestre que `fetch()` funciona desde la PWA.
+- Nueva ejecución Actions push #52970718402 para el merge commit: estaba en cola al registrar esta nota. Debe comprobarse su resultado antes de marcar la rama validada. No había todavía ejecución `pull_request` registrada para este SHA en la consulta.
+- La prueba previa del HEAD anterior sigue siendo válida como evidencia histórica: 112 tests y build success (#837); después de integrar main hay que usar exclusivamente el resultado del nuevo CI para aceptar el HEAD actual.
+- El usuario confirmó que al abrir el RSS de SciELO ve varios elementos `item` con títulos. Esto confirma que el feed entrega contenido en esa apertura, pero no valida CORS ni la lectura del RSS desde el origen de la PWA.
+- No se fusionó el PR #64, no se tocó `main` y no se publicó nada. La fusión final requiere autorización expresa porque publica automáticamente GitHub Pages.
